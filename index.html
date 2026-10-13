@@ -4907,6 +4907,11 @@ table.matrix td.run{border-style:dashed}
 .flip-clock[data-fctheme="paper"] .flip{box-shadow:0 10px 18px rgba(74,63,40,.16),0 2px 6px rgba(74,63,40,.10)}
 .flip-clock[data-fctheme="present"] .flip{box-shadow:0 10px 22px rgba(0,0,0,.38),0 2px 6px rgba(0,0,0,.30)}
 html.focusing .orb{animation-play-state:paused} /* pause decorative ambient during focus */
+/* Focus Mode clock lives in a 580px card: cap digit size so 6 digits never clip
+   (the global :root size overflows it and the card has overflow:hidden) */
+#fcFocusClock{--digit-size:clamp(2.4rem,6.5vw,4.6rem)}
+#fcFocusClock[data-fcsize="sm"]{--digit-size:clamp(2rem,5.5vw,3.8rem)}
+#fcFocusClock[data-fcsize="lg"]{--digit-size:clamp(2.8rem,8vw,5.4rem)}
 /* laps */
 .fc-laps{width:min(560px,100%);max-height:220px;overflow:auto;border:1px solid var(--border);border-radius:12px}
 .fc-lap{display:flex;justify-content:space-between;gap:.8rem;padding:.5rem .9rem;border-bottom:1px solid var(--border);font-size:.88rem}
