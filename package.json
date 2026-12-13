@@ -1,6 +1,6 @@
 {
   "name": "habitus-os-personal",
-  "version": "5.3.1",
+  "version": "5.3.2",
   "private": true,
   "description": "Personal physics, research and quantum computing workspace (static PWA).",
   "license": "MIT",

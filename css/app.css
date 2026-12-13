@@ -378,24 +378,26 @@ body.density-compact h2.font-display{font-size:1.45rem}
   background:var(--surface2);border:1px solid var(--border);border-radius:99px;padding:.22rem .7rem}
 .mock-body{display:flex;align-items:center;gap:1.4rem;padding:1.2rem 1.3rem 1.35rem}
 .mock-main{flex:1;min-width:0;display:grid;gap:.85rem}
-.mock-must{border:1px solid color-mix(in srgb,var(--accent) 45%,transparent);border-radius:12px;
+.mock-must{display:flex;align-items:center;justify-content:space-between;gap:1rem;border:1px solid color-mix(in srgb,var(--accent) 45%,transparent);border-radius:12px;
   padding:.7rem .9rem;background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 16%,transparent),color-mix(in srgb,var(--accent2) 10%,transparent))}
 .mock-must small{display:block;font-size:.64rem;letter-spacing:.16em;text-transform:uppercase;color:var(--accent2);font-weight:700;margin-bottom:.2rem}
 .mock-must strong{font-size:.98rem}
+.mock-pill{flex-shrink:0;font-size:.7rem;font-weight:700;color:var(--accent2);border:1px solid color-mix(in srgb,var(--accent2) 45%,transparent);border-radius:99px;padding:.28rem .65rem}
 .mock-row{display:flex;align-items:center;justify-content:space-between;gap:1rem;font-size:.82rem;color:var(--muted)}
 .mock-dots{display:inline-flex;gap:.32rem}
 .mock-dots i{width:11px;height:11px;border-radius:50%;background:var(--surface2);border:1px solid var(--border)}
 .mock-dots i.on{background:linear-gradient(135deg,var(--accent),var(--accent2));border:none}
-.mock-track{flex:0 0 46%;height:8px;border-radius:99px;background:var(--surface2);overflow:hidden}
+.mock-track{flex:0 0 58%;height:8px;border-radius:99px;background:var(--surface2);overflow:hidden}
 .mock-track i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--accent2))}
 .mock-track.alt i{background:linear-gradient(90deg,var(--accent2),var(--good))}
 .mock-ring{flex-shrink:0;width:104px;height:104px;border-radius:50%;display:grid;place-content:center;text-align:center;
   background:radial-gradient(closest-side,#0d1126 78%,transparent 79% 100%),conic-gradient(var(--accent2) 82%,var(--surface2) 0)}
 .mock-ring span{font-size:1.55rem;font-weight:700;line-height:1}
 .mock-ring small{font-size:.62rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-top:.25rem}
-.show-caption{color:var(--faint);font-size:.76rem;margin:.7rem 0 1.5rem}
+.show-caption{color:var(--muted);font-size:.76rem;margin:.7rem 0 1.5rem}
 .show-feats{list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:1rem 1.6rem;margin:0 0 1.6rem;padding:0}
-.show-feats li{display:grid;gap:.25rem}
+.show-feats li{display:grid;gap:.25rem;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:.95rem 1.05rem;position:relative;overflow:hidden}
+.show-feats li::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:linear-gradient(180deg,var(--accent),var(--accent2))}
 .show-feats strong{font-size:.92rem}
 .show-feats span{color:var(--muted);font-size:.85rem;line-height:1.55}
 .show-links{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem 1.4rem;font-size:.85rem}
