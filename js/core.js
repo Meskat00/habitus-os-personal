@@ -1,5 +1,71 @@
 "use strict";
-const BUILD="5.4.0"; /* bump every release; shown in Settings + DB dialog */
+const BUILD="5.4.1"; /* bump every release; shown in Settings + DB dialog */
+const uiIco=(paths,size)=>`<svg class="ui-ico" width="${size||16}" height="${size||16}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
+const iconLabel=(s)=>{s=String(s||"");const i=s.indexOf("</svg>");return s.startsWith("<svg")&&i>=0?s.slice(0,i+6)+esc(s.slice(i+6)):esc(s);};
+const UI_I={
+  drop:uiIco('<path d="M12 3c3.5 4.2 6 7.6 6 10.5a6 6 0 1 1-12 0C6 10.6 8.5 7.2 12 3z"/>'),
+  moon:uiIco('<path d="M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a7 7 0 0 0 11 11z"/>'),
+  target:uiIco('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.4"/>'),
+  zap:uiIco('<path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5z"/>'),
+  brain:uiIco('<path d="M9.5 3A3.5 3.5 0 0 0 6 6.5c-1.7.5-3 2-3 3.9 0 1 .4 1.9 1 2.6A4 4 0 0 0 8 20.5c.8.3 1.5-.2 1.5-1.1V6A3 3 0 0 0 9.5 3z"/><path d="M14.5 3A3.5 3.5 0 0 1 18 6.5c1.7.5 3 2 3 3.9 0 1-.4 1.9-1 2.6a4 4 0 0 1-4 7.5c-.8.3-1.5-.2-1.5-1.1V6a3 3 0 0 1 0-3z"/>'),
+  search:uiIco('<circle cx="11" cy="11" r="7"/><path d="m20.5 20.5-4.8-4.8"/>'),
+  trash:uiIco('<path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-13"/><path d="M10 11v6"/><path d="M14 11v6"/>'),
+  user:uiIco('<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/>'),
+  cloud:uiIco('<path d="M7 18.5a4.5 4.5 0 1 1 .6-8.96A6 6 0 0 1 19.3 11 3.8 3.8 0 0 1 18.5 18.5z"/>'),
+  phone:uiIco('<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>'),
+  coffee:uiIco('<path d="M5 9h11v6a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z"/><path d="M16 10h2a2.5 2.5 0 0 1 0 5h-2"/><path d="M8 3.5c0 1-1 1.4-1 2.5"/><path d="M12 3.5c0 1-1 1.4-1 2.5"/>'),
+  shield:uiIco('<path d="M12 3l7 2.5v5.5c0 4.6-3 8.2-7 10-4-1.8-7-5.4-7-10V5.5z"/><path d="m9 11.5 2.2 2.2L15.5 9.5"/>'),
+  sunrise:uiIco('<path d="M12 3v3"/><path d="m5.6 5.6 2.2 2.2"/><path d="m18.4 5.6-2.2 2.2"/><path d="M7 18a5 5 0 0 1 10 0"/><path d="M3 18h18"/><path d="M2 22h20"/>'),
+  clipboard:uiIco('<rect x="6" y="4.5" width="12" height="17" rx="2"/><path d="M9.5 4.5a2.5 2.5 0 0 1 5 0"/><path d="M9.5 11h5"/><path d="M9.5 15h5"/>'),
+  atom:uiIco('<circle cx="12" cy="12" r="1.6"/><ellipse cx="12" cy="12" rx="10" ry="4.2"/><ellipse cx="12" cy="12" rx="10" ry="4.2" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="10" ry="4.2" transform="rotate(120 12 12)"/>'),
+  pen:uiIco('<path d="M17 3.5a2.8 2.8 0 1 1 4 4L8 20.5l-5 1.2 1.2-5z"/>'),
+  quote:uiIco('<path d="M5 17c-1.2-1-2-2.6-2-4.5C3 8.5 6 5.5 10 5l.5 2C8 7.6 6.6 9 6.3 11H9v6z"/><path d="M15 17c-1.2-1-2-2.6-2-4.5 0-4 3-7 7-7.5l.5 2C18 7.6 16.6 9 16.3 11H19v6z"/>'),
+  grad:uiIco('<path d="M2 9.5 12 4l10 5.5-10 5.5z"/><path d="M6 12v4.2c0 1.8 2.7 3.3 6 3.3s6-1.5 6-3.3V12"/><path d="M22 9.5V15"/>'),
+  book:uiIco('<path d="M2 4h6a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v12a3 3 0 0 1 3-3h7z"/>'),
+  file:uiIco('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 13h6"/><path d="M9 17h6"/>'),
+  code:uiIco('<path d="m8 7-5 5 5 5"/><path d="m16 7 5 5-5 5"/>'),
+  clapper:uiIco('<path d="M3.5 9.5h17V19a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><path d="m3.5 9.5 1.6-5.2A2 2 0 0 1 7 3h11.4a2 2 0 0 1 1.9 2.5l.2 4"/><path d="m8.2 3.6-1.7 5.9"/><path d="m14.2 3.4-1.7 6.1"/>'),
+  flask:uiIco('<path d="M10 2v6.2L4.6 18a2 2 0 0 0 1.8 3h11.2a2 2 0 0 0 1.8-3L14 8.2V2"/><path d="M8.5 2h7"/><path d="M7.2 15h9.6"/>'),
+  chart:uiIco('<path d="M4 3v18h17"/><path d="M8 17v-5"/><path d="M12.5 17V7"/><path d="M17 17v-8"/>'),
+  camera:uiIco('<path d="M4 8h3l2-2.5h6L17 8h3a1.5 1.5 0 0 1 1.5 1.5V19a1.5 1.5 0 0 1-1.5 1.5H4A1.5 1.5 0 0 1 2.5 19V9.5A1.5 1.5 0 0 1 4 8z"/><circle cx="12" cy="13.5" r="3.5"/>'),
+  link:uiIco('<path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>'),
+  lock:uiIco('<rect x="5" y="11" width="14" height="9.5" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.7" r="1.3"/>'),
+  key:uiIco('<circle cx="8" cy="15.5" r="4.5"/><path d="m11.2 12.3 8.3-8.3"/><path d="m16 7.5 3 3"/>'),
+  star:uiIco('<path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6L12 16.7l-5.4 2.9 1.1-6L3.2 9.4l6.1-.8z"/>'),
+  repeat:uiIco('<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>'),
+  bookmark:uiIco('<path d="M6.5 3.5h11V21L12 16.8 6.5 21z"/>'),
+  bulb:uiIco('<path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4.1 12.7c.6.5 1.1 1.4 1.1 2.3h6c0-.9.5-1.8 1.1-2.3A7 7 0 0 0 12 2z"/>'),
+  rocket:uiIco('<path d="M12 15c5-3.5 7-8.5 7-12-3.5 0-8.5 2-12 7l-3 6 6-3z"/><circle cx="14.5" cy="9.5" r="1.8"/><path d="M5 15c-1.5 1-2.5 3.5-2.5 6.5C5.5 21.5 8 20.5 9 19"/>'),
+  inbox:uiIco('<path d="M3 13.5 5.5 5h13L21 13.5V19a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 19z"/><path d="M3 13.5h6l1.2 2h3.6l1.2-2h6"/>'),
+  flame:uiIco('<path d="M12 22c4.4 0 7.5-3 7.5-7.2 0-3.2-2.1-5.7-3.7-7.3C14.3 5.9 13.2 4 13.2 2c-3.1 2-5.2 4.7-5.2 7.3-.9-.5-1.7-1.4-2.1-2.6C5.3 8.2 4.8 10.2 4.8 12.6 4.8 18 7.9 22 12 22z"/>'),
+  calendar:uiIco('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18"/><path d="M8 3v4"/><path d="M16 3v4"/>'),
+  globe:uiIco('<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18"/><path d="M12 3a14 14 0 0 0 0 18"/>'),
+  warn:uiIco('<path d="M12 3.5 22 20.5H2z"/><path d="M12 10v4.5"/><path d="M12 17.5h.01"/>'),
+  check:uiIco('<path d="m4.5 12.5 5 5 10-11"/>'),
+  x:uiIco('<path d="M6 6l12 12"/><path d="M18 6 6 18"/>'),
+  plus:uiIco('<path d="M12 5v14"/><path d="M5 12h14"/>'),
+  play:uiIco('<path d="M7 4.5v15l13-7.5z" fill="currentColor" stroke="none"/>'),
+  clock:uiIco('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/>'),
+  timer:uiIco('<path d="M10 2h4"/><path d="M12 14v-4"/><circle cx="12" cy="14" r="8"/>'),
+  focus:uiIco('<circle cx="12" cy="12" r="8"/><path d="M12 2v3"/><path d="M12 19v3"/><path d="M2 12h3"/><path d="M19 12h3"/><circle cx="12" cy="12" r="1.6"/>'),
+  download:uiIco('<path d="M12 3v12"/><path d="m6.5 10.5 5.5 5.5 5.5-5.5"/><path d="M4 21h16"/>'),
+  save:uiIco('<path d="M5 3h11l5 5v13H5z"/><path d="M8 3v5h8V3"/><rect x="8" y="14" width="8" height="7"/>'),
+  sparkle:uiIco('<path d="M12 3l1.9 5.6L19.5 10l-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.4z"/><path d="M19 16.5l.8 2.2 2.2.8-2.2.8L19 22.5l-.8-2.2-2.2-.8 2.2-.8z"/>'),
+  arrow:uiIco('<path d="M4 12h15"/><path d="m13.5 5.5 6.5 6.5-6.5 6.5"/>'),
+  puzzle:uiIco('<path d="M9 4a2.5 2.5 0 1 1 5 0h6v6a2.5 2.5 0 1 0 0 5v6h-6a2.5 2.5 0 1 1-5 0H3v-6a2.5 2.5 0 1 0 0-5V4z"/>'),
+  film:uiIco('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7.5 5v14"/><path d="M16.5 5v14"/><path d="M3 9.5h4.5"/><path d="M3 14.5h4.5"/><path d="M16.5 9.5H21"/><path d="M16.5 14.5H21"/>'),
+  mic:uiIco('<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 19v3"/>'),
+  party:uiIco('<path d="M5 21 8.5 10.5 15 17z"/><path d="M13 4.5c1.5-1 3.5-1 5 .5"/><path d="M17.5 8.5c1.5.3 2.7 1.4 3 3"/><circle cx="19" cy="4" r="1"/>'),
+  muscle:uiIco('<path d="M7 11a4 4 0 0 1 4-4h1l2.5-3.5a2.4 2.4 0 0 1 4 2.6L17 9.5c2 .6 3.5 2.4 3.5 4.5A5.5 5.5 0 0 1 15 19.5H8.5A4.5 4.5 0 0 1 4 15c0-1.7 1.2-3.2 3-4z"/>'),
+  scroll:uiIco('<path d="M8 3h11a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H8"/><path d="M8 3a2 2 0 0 0-2 2v1h4"/><path d="M6 18a3 3 0 0 0 3 3"/><path d="M12 8h5"/><path d="M12 12h5"/>'),
+  sliders:uiIco('<path d="M4 7h9"/><circle cx="16" cy="7" r="2.4"/><path d="M20.5 7H18.4"/><path d="M4 17h3"/><circle cx="10" cy="17" r="2.4"/><path d="M20.5 17h-8.1"/>'),
+  list:uiIco('<path d="m3.5 6 1.6 1.6L8 4.7"/><path d="M11 6h9.5"/><path d="m3.5 12 1.6 1.6L8 10.7"/><path d="M11 12h9.5"/><path d="m3.5 18 1.6 1.6L8 16.7"/><path d="M11 18h9.5"/>'),
+  notebook:uiIco('<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8.5 3v18"/><path d="M12.5 8.5h4"/><path d="M12.5 12.5h4"/>'),
+  maximize:uiIco('<path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M16 3h3a2 2 0 0 1 2 2v3"/><path d="M8 21H5a2 2 0 0 1-2-2v-3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/>'),
+  history:uiIco('<path d="M3 12a9 9 0 1 0 2.6-6.4L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3.2 2"/>'),
+  swap:uiIco('<path d="m7 4-3.5 3.5L7 11"/><path d="M3.5 7.5H17"/><path d="m17 13 3.5 3.5L17 20"/><path d="M20.5 16.5H7"/>'),
+  contrast:uiIco('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" stroke="none"/>'),
+};
 /* ---------- application namespace (single public surface) ---------- */
 window.Habitus=window.Habitus||{};
 /* Recoverable diagnostics log: noncritical failures land here, never thrown to the user.
@@ -127,9 +193,9 @@ const Store={
     if(this.isQuotaError(err)){
       if(!document.querySelector(".quota-banner")){
         document.body.insertAdjacentHTML("afterbegin",
-          `<div class="quota-banner" role="alert">⚠ Local storage is full — new changes may not persist. An emergency backup was downloaded; consider deleting old history or exporting & resetting.</div>`);
+          `<div class="quota-banner" role="alert">Local storage is full — new changes may not persist. An emergency backup was downloaded; consider deleting old history or exporting & resetting.</div>`);
       }
-      Toast.show("⚠ Storage full — emergency backup downloaded",4200);
+      Toast.show("Storage full — emergency backup downloaded",4200);
       exportData("habitus-EMERGENCY-backup-"+dayKey()+".json");
     }else{
       Toast.show("Couldn't save: "+(err&&err.message||"unknown error"));
@@ -237,7 +303,7 @@ function updateMiniScore(){
 const Toast={
   show(msg,ms){
     const d=document.createElement("div");d.className="toast";
-    d.innerHTML=`<span aria-hidden="true">✦</span><span></span>`;
+    d.innerHTML=`<span aria-hidden="true">${UI_I.sparkle}</span><span></span>`;
     d.lastChild.textContent=msg;
     $("#toastRoot").appendChild(d);
     setTimeout(()=>{d.style.transition="opacity .4s";d.style.opacity="0";setTimeout(()=>d.remove(),400);},ms||2600);
@@ -251,9 +317,9 @@ const Modal={
     const root=$("#modalRoot");
     root.innerHTML=
     `<div class="modal-back"><div class="modal" role="dialog" aria-modal="true" aria-label="${esc(title)}">
-      <div class="modal-head"><div class="modal-icon" aria-hidden="true">${esc(icon||"✦")}</div>
+      <div class="modal-head"><div class="modal-icon" aria-hidden="true">${icon&&String(icon).startsWith("<svg")?icon:esc(icon||"")||UI_I.sparkle}</div>
         <div><h2 class="font-display">${esc(title)}</h2>${sub?`<div class="m-sub">${esc(sub)}</div>`:""}</div>
-        <button type="button" class="icon-btn" data-action="m-close" title="Close (Esc)" aria-label="Close dialog">✕</button></div>
+        <button type="button" class="icon-btn" data-action="m-close" title="Close (Esc)" aria-label="Close dialog">${UI_I.x}</button></div>
       <form id="mForm"><div class="modal-body">${body}</div>
         <div class="modal-foot">${onSubmit
           ?`<button type="button" class="btn btn-ghost" data-action="m-close">Cancel</button>

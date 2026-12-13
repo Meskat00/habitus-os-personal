@@ -298,7 +298,7 @@ const PREMIUM_ACTIONS={
 };
 function premiumInit(){
   Cmdk.cmds.push(
-    {t:"Export calendar (.ics)",s:"Data",i:"📅",run:()=>exportCalendar()},
+    {t:"Export calendar (.ics)",s:"Data",i:UI_I.calendar,run:()=>exportCalendar()},
     {t:"Keyboard shortcuts",s:"Help",i:"⌨",run:()=>shortcutsModal()},
     {t:"Reminders",s:"Go to",i:"⏰",run:()=>{go("settings");setTimeout(()=>{const el=$("#setAnchor-premium");if(el&&el.scrollIntoView)el.scrollIntoView();},200);}}
   );

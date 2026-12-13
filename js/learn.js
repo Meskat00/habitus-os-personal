@@ -39,7 +39,7 @@ function weakTopicsHTML(){
   const rows=S.topics.map(t=>({t,acc:topicAccuracy(t.id)}))
     .filter(({t,acc})=>(acc!=null&&acc<0.6)||(t.mastery||0)<40)
     .sort((a,b)=>(a.acc??1)-(b.acc??1));
-  if(!rows.length)return emptyHTML("💪","No weak spots detected. Keep the streak.");
+  if(!rows.length)return emptyHTML(UI_I.muscle,"No weak spots detected. Keep the streak.");
   return rows.slice(0,8).map(({t,acc})=>`<div class="row-item"><div class="t"><b>${esc(t.name)}</b>
     <small>${esc(t.subject||"")} · mastery ${t.mastery||0}%${acc!=null?` · attempt accuracy ${Math.round(acc*100)}%`:" · no attempts logged"}</small></div>
     <button class="btn btn-ghost btn-xs" data-action="review-one" data-kind="topics" data-id="${t.id}">Review</button></div>`).join("");
@@ -47,7 +47,7 @@ function weakTopicsHTML(){
 function retryQueueHTML(){
   const t=dayKey();
   const list=S.problems.filter(p=>p.status==="open"&&(p.nextReview||"")<=t);
-  if(!list.length)return emptyHTML("🔁","Retry queue is clear.");
+  if(!list.length)return emptyHTML(UI_I.repeat,"Retry queue is clear.");
   return list.slice(0,8).map(p=>`<div class="row-item"><div class="t"><b>${esc((p.statement||"Problem").slice(0,70))}</b>
     <small>${esc(p.errorCat||"")} · ${(p.attempts||[]).length} attempt(s) · due ${fmtD(p.nextReview)}</small></div>
     <button class="btn btn-ghost btn-xs" data-action="review-one" data-kind="problems" data-id="${p.id}">Retry</button></div>`).join("");
@@ -63,9 +63,9 @@ function reviewSchedHTML(){
 /* ---------- Learn view ---------- */
 function learnQueueHTML(){
   const q=reviewQueue();
-  if(!q.length)return emptyHTML("🎉","Nothing due. Your memory is fresh.");
+  if(!q.length)return emptyHTML(UI_I.party,"Nothing due. Your memory is fresh.");
   return q.slice(0,8).map(e=>{const it=e.it,isT=e.kind==="topics";
-    return `<div class="row-item"><div class="habit-dot" aria-hidden="true">${isT?"🎓":"📝"}</div>
+    return `<div class="row-item"><div class="habit-dot" aria-hidden="true">${isT?UI_I.grad:UI_I.notebook}</div>
     <div class="t"><b>${esc(isT?it.name:(it.statement||"Problem").slice(0,60))}</b><small>${isT?"topic":"problem"} · ${esc(it.subject||"")} · due ${fmtD(it.nextReview)}</small></div>
     <button class="btn btn-ghost btn-xs" data-action="review-one" data-kind="${e.kind}" data-id="${it.id}">Review</button></div>`;}).join("")
     +(q.length>8?`<p class="hint">+${q.length-8} more due</p>`:"");
@@ -77,42 +77,42 @@ function topicMapHTML(){
     return `<div class="row-item" style="${depth?`margin-left:${Math.min(depth,3)*1.1}rem`:""}">
       <div class="t"><b>${esc(t.name)}</b><small>${esc(t.subject||"")} · mastery ${t.mastery||0}%${due?' · <span class="pill high">due</span>':""}</small>
       <div class="bar" style="margin-top:.3rem;max-width:220px" role="progressbar" aria-valuenow="${t.mastery||0}" aria-valuemin="0" aria-valuemax="100" aria-label="${esc(t.name)} mastery"><i style="width:${t.mastery||0}%"></i></div></div>
-      <button class="icon-btn good" data-action="review-one" data-kind="topics" data-id="${t.id}" title="Review now" aria-label="Review topic">▶</button>
-      <button class="icon-btn" data-action="add-topic" data-parent="${t.id}" title="Add subtopic" aria-label="Add subtopic">＋</button>
-      <button class="icon-btn" data-action="edit-topic" data-id="${t.id}" aria-label="Edit topic">✎</button>
-      <button class="icon-btn" data-action="del-topic" data-id="${t.id}" aria-label="Delete topic">✕</button></div>`
+      <button class="icon-btn good" data-action="review-one" data-kind="topics" data-id="${t.id}" title="Review now" aria-label="Review topic">${UI_I.play}</button>
+      <button class="icon-btn" data-action="add-topic" data-parent="${t.id}" title="Add subtopic" aria-label="Add subtopic">${UI_I.plus}</button>
+      <button class="icon-btn" data-action="edit-topic" data-id="${t.id}" aria-label="Edit topic">${UI_I.pen}</button>
+      <button class="icon-btn" data-action="del-topic" data-id="${t.id}" aria-label="Delete topic">${UI_I.x}</button></div>`
       +kids(t.id).map(c=>node(c,depth+1)).join("");
   };
   const roots=S.topics.filter(t=>!t.parentId);
-  return roots.map(t=>node(t,0)).join("")||emptyHTML("🎓","No topics yet. Map what you're learning.");
+  return roots.map(t=>node(t,0)).join("")||emptyHTML(UI_I.grad,"No topics yet. Map what you're learning.");
 }
 function problemListHTML(){
   let list=[...S.problems].reverse();
   if(probFilter!=="all")list=list.filter(p=>p.status===probFilter);
-  if(!list.length)return emptyHTML("📝","No problems logged. Errors are data — capture them.");
+  if(!list.length)return emptyHTML(UI_I.notebook,"No problems logged. Errors are data — capture them.");
   return list.map(p=>{
     const tp=p.topicId?byId(S.topics,p.topicId):null;
     const due=(p.nextReview||"")<=dayKey()&&p.status!=="mastered";
-    return `<div class="row-item ${p.status==="mastered"?"done":""}"><div class="habit-dot" aria-hidden="true">📝</div>
+    return `<div class="row-item ${p.status==="mastered"?"done":""}"><div class="habit-dot" aria-hidden="true">${UI_I.notebook}</div>
     <div class="t"><b>${esc((p.statement||"Untitled").slice(0,90))}</b>
-    <small>${esc(p.source||"")} · ${esc(p.errorCat||"")} · difficulty ${p.difficulty||3}/5 · <span class="pill ${p.status==="mastered"?"low":p.status==="reviewed"?"info":"neutral"}">${p.status}</span>${tp?` · 🎓 ${esc(tp.name)}`:""}${due?' · <span class="pill high">due</span>':""}</small>
-    ${p.lesson?`<small style="white-space:normal">💡 ${esc(p.lesson)}</small>`:""}</div>
-    <button class="icon-btn good" data-action="review-one" data-kind="problems" data-id="${p.id}" title="Review now" aria-label="Review problem">▶</button>
-    <button class="icon-btn" data-action="edit-problem" data-id="${p.id}" aria-label="Edit problem">✎</button>
-    <button class="icon-btn" data-action="del-problem" data-id="${p.id}" aria-label="Delete problem">✕</button></div>`;}).join("");
+    <small>${esc(p.source||"")} · ${esc(p.errorCat||"")} · difficulty ${p.difficulty||3}/5 · <span class="pill ${p.status==="mastered"?"low":p.status==="reviewed"?"info":"neutral"}">${p.status}</span>${tp?` · ${UI_I.grad} ${esc(tp.name)}`:""}${due?' · <span class="pill high">due</span>':""}</small>
+    ${p.lesson?`<small style="white-space:normal">${UI_I.bulb} ${esc(p.lesson)}</small>`:""}</div>
+    <button class="icon-btn good" data-action="review-one" data-kind="problems" data-id="${p.id}" title="Review now" aria-label="Review problem">${UI_I.play}</button>
+    <button class="icon-btn" data-action="edit-problem" data-id="${p.id}" aria-label="Edit problem">${UI_I.pen}</button>
+    <button class="icon-btn" data-action="del-problem" data-id="${p.id}" aria-label="Delete problem">${UI_I.x}</button></div>`;}).join("");
 }
 function resListHTML(){
   let list=[...S.resources].reverse();
   if(resFilter!=="all")list=list.filter(r=>r.kind===resFilter);
-  if(!list.length)return emptyHTML("🔖","No resources yet. Save what you read and watch.");
+  if(!list.length)return emptyHTML(UI_I.bookmark,"No resources yet. Save what you read and watch.");
   return list.map(r=>{
     const title=r.url?`<a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.title)}</a>`:esc(r.title);
     const stars=r.rating?" · "+"★".repeat(r.rating):"";
-    return `<div class="row-item"><div class="habit-dot" aria-hidden="true">${r.kind==="watching"?"▶":"📖"}</div>
+    return `<div class="row-item"><div class="habit-dot" aria-hidden="true">${r.kind==="watching"?UI_I.play:UI_I.book}</div>
     <div class="t"><b>${title}</b>
     <small>${r.kind} · <span class="pill ${r.status==="done"?"low":"neutral"}">${r.status}</span>${stars}</small></div>
-    <button class="icon-btn" data-action="edit-resource" data-id="${r.id}" aria-label="Edit resource">✎</button>
-    <button class="icon-btn" data-action="del-resource" data-id="${r.id}" aria-label="Delete resource">✕</button></div>`;
+    <button class="icon-btn" data-action="edit-resource" data-id="${r.id}" aria-label="Edit resource">${UI_I.pen}</button>
+    <button class="icon-btn" data-action="del-resource" data-id="${r.id}" aria-label="Delete resource">${UI_I.x}</button></div>`;
   }).join("");
 }
 const LEARN_TABS=[["quantum","Ψ Quantum"],["topics","Topics"],["review","Review"],["problems","Problems"]];
@@ -122,10 +122,10 @@ function learnTabsHTML(){
 function viewLearn(){
   if(learnTab==="quantum"){QuantumWorkspace.render();return;}
   const q=reviewQueue();
-  const acts=learnTab==="topics"?`<button class="btn btn-primary" data-action="add-topic">＋ Topic</button>`
-    :learnTab==="problems"?`<button class="btn btn-primary" data-action="add-problem">＋ Problem</button>`
-    :`<button class="btn btn-primary btn-sm" data-action="start-review">▶ Review${q.length?` (${q.length})`:""}</button>
-      <button class="btn btn-sm" data-action="gre-drill">🎯 GRE drill</button>`;
+  const acts=learnTab==="topics"?`<button class="btn btn-primary" data-action="add-topic">${UI_I.plus} Topic</button>`
+    :learnTab==="problems"?`<button class="btn btn-primary" data-action="add-problem">${UI_I.plus} Problem</button>`
+    :`<button class="btn btn-primary btn-sm" data-action="start-review">${UI_I.play} Review${q.length?` (${q.length})`:""}</button>
+      <button class="btn btn-sm" data-action="gre-drill">${UI_I.target} GRE drill</button>`;
   let body="";
   if(learnTab==="topics"){
     body=`<div class="card"><div class="plan-col-head"><h3>Topic map</h3><span class="sub">Mastery by topic · subject → topic</span></div><div id="topicMap" style="margin-top:.6rem">${topicMapHTML()}</div></div>
@@ -165,7 +165,7 @@ function topicModal(t,parentId){
         if(isNew)S.topics.push(Object.assign({id:uid(),lastReviewed:null,reviewCount:0,ease:2.5,prevInterval:0},obj));
         else Object.assign(t,obj);});
       Regions.topics();Regions.learnQueue();toast(isNew?"Topic added":"Topic updated");},
-    isNew?"Add topic":"Save","🎓");
+    isNew?"Add topic":"Save",UI_I.grad);
 }
 /* ---------- problem modal ---------- */
 function problemModal(p){
@@ -188,7 +188,7 @@ function problemModal(p){
         if(isNew)S.problems.push(Object.assign({id:uid(),date:dayKey(),lastReviewed:null,nextReview:dayKey(),reviewCount:0,ease:2.5,prevInterval:0},obj));
         else Object.assign(p,obj);});
       Regions.problems();Regions.learnQueue();toast(isNew?"Problem logged":"Problem updated");},
-    isNew?"Log problem":"Save","📝");
+    isNew?"Log problem":"Save",UI_I.notebook);
 }
 /* ---------- resource modal ---------- */
 function resourceModal(r){
@@ -203,7 +203,7 @@ function resourceModal(r){
     `<div class="field-row"><div><label class="f" for="mRStatus">Status</label><select class="input" id="mRStatus" name="status" style="margin-top:.32rem">${["to-do","doing","done"].map(s=>`<option${r.status===s?" selected":""}>${s}</option>`).join("")}</select></div>
     <div><label class="f" for="mRRate">Rating</label><select class="input" id="mRRate" name="rating" style="margin-top:.32rem">${[0,1,2,3,4,5].map(i=>`<option value="${i}"${+r.rating===i?" selected":""}>${i===0?"—":("★".repeat(i))}</option>`).join("")}</select></div></div>`+
     `<label class="f" for="mRNotes">Notes</label><textarea class="input" id="mRNotes" name="notes" rows="2" style="margin-top:.32rem">${esc(r.notes||"")}</textarea>`+
-    `<details style="margin-top:.6rem"><summary class="sub" style="cursor:pointer">Ψ Quantum link</summary>
+    `<details style="margin-top:.6rem"><summary class="sub" style="cursor:pointer">${UI_I.atom} Quantum link</summary>
      <div style="margin-top:.5rem"><label class="checkline"><input type="checkbox" name="quantum" ${r.quantum?"checked":""}/> Quantum computing resource</label></div>
      <div class="field-row"><div><label class="f" for="mRQTopic">Quantum topic</label><select class="input" id="mRQTopic" name="quantumTopicId" style="margin-top:.32rem">${qOpts}</select></div>
      <div><label class="f" for="mRQStage">Roadmap stage</label><select class="input" id="mRQStage" name="quantumStage" style="margin-top:.32rem"><option value="">—</option>${Q_ROADMAP.map(s=>`<option value="${s.n}"${String(r.quantumStage)===String(s.n)?" selected":""}>Stage ${s.n} · ${esc(s.name)}</option>`).join("")}</select></div></div>
@@ -216,7 +216,7 @@ function resourceModal(r){
       commit(isNew?"add-resource":"edit-resource",()=>{
         if(isNew)S.resources.push(Object.assign({id:uid()},obj));else Object.assign(r,obj);});
       Regions.resources();toast(isNew?"Resource saved":"Resource updated");},
-    isNew?"Add resource":"Save","🔖");
+    isNew?"Add resource":"Save",UI_I.bookmark);
 }
 /* ---------- review flow ---------- */
 function reviewModal(entry){
@@ -230,7 +230,7 @@ function reviewModal(entry){
   openModal("Review",isT?"How well do you know this?":"How solid is the fix?",
     body+`<div class="mood-row" id="rqRow" role="group" aria-label="Recall quality">${[1,2,3,4,5].map(q=>`<button type="button" class="mood-btn" data-q="${q}" aria-label="Quality ${q} of 5">${q}</button>`).join("")}</div>
     <p class="hint">1 = forgot · 3 = shaky · 5 = perfect recall</p>`,
-    null,"","★");
+    null,"",UI_I.star);
   const row=$("#rqRow");
   if(row)row.addEventListener("click",e=>{
     const b=e.target.closest("[data-q]");if(!b)return;
@@ -247,7 +247,7 @@ function reviewModal(entry){
     Regions.learnQueue();Regions.topics();Regions.problems();
     const nq=reviewQueue();
     if(nq.length){toast(`Rated ${q}/5 · ${nq.length} more due`);setTimeout(()=>reviewModal(nq[0]),350);}
-    else toast("All caught up 🎉");
+    else toast("All caught up");
   });
 }
 /* ---------- GRE drill ---------- */
@@ -259,7 +259,7 @@ function greDrillModal(){
   openModal("GRE drill","Mixed-topic flashcard drill.",
     `<label class="checkline"><input type="checkbox" name="timed" style="width:18px;height:18px"/> Timed mode · 90 seconds per card</label>`,
     v=>{DRILL={list:[...list].sort(()=>Math.random()-0.5).slice(0,10),i:0,show:false,timed:!!v.timed,deadline:0,timer:null};drillPaint();},
-    "Start drill","🎯");
+    "Start drill",UI_I.target);
 }
 function drillTick(){
   const d=DRILL;if(!d||!d.timed)return;
@@ -269,7 +269,7 @@ function drillTick(){
 }
 function drillPaint(){
   const d=DRILL;if(!d)return;
-  if(d.i>=d.list.length){if(d.timer)clearInterval(d.timer);Modal.close();DRILL=null;Regions.problems();Regions.learnQueue();toast("Drill complete 🎯");return;}
+  if(d.i>=d.list.length){if(d.timer)clearInterval(d.timer);Modal.close();DRILL=null;Regions.problems();Regions.learnQueue();toast("Drill complete");return;}
   const p=d.list[d.i];
   if(d.timed&&!d.show){d.deadline=Date.now()+90000;if(d.timer)clearInterval(d.timer);d.timer=setInterval(drillTick,500);}
   else if(d.timer){clearInterval(d.timer);d.timer=null;}
@@ -281,7 +281,7 @@ function drillPaint(){
         <div class="mood-row" id="dqRow" role="group" aria-label="Recall quality">${[1,2,3,4,5].map(q=>`<button type="button" class="mood-btn" data-dq="${q}" aria-label="Quality ${q}">${q}</button>`).join("")}</div>
         <p class="hint">Rate your recall 1–5</p>`
       :`<button type="button" class="btn btn-primary" id="drillShow" style="margin-top:.6rem">Show answer</button>`),
-    null,"","🎯");
+    null,"",UI_I.target);
   const sh=$("#drillShow");
   if(sh)sh.onclick=()=>{d.show=true;drillPaint();};
   const mr=$("#dqRow");

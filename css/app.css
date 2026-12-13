@@ -601,3 +601,15 @@ body:has(#appShell:not([hidden])) #bootSkeleton{display:none}
   #cmdkBtn span,.topbar [data-action="goto"][data-v="settings"]{display:none}
   .topbar .clock{font-size:.92rem}.topbar .date{font-size:.74rem;white-space:nowrap}
 }
+
+/* v5.4.1 — shared professional icon alignment */
+.ui-ico{flex-shrink:0;vertical-align:-3px}
+h3 .ui-ico,.eyebrow .ui-ico,.sub .ui-ico{color:var(--accent2)}
+.empty .big .ui-ico{width:34px;height:34px;color:var(--faint)}
+.cmdk-item .ci{display:grid;place-items:center;color:var(--accent2)}
+.cmdk-item .ci .ui-ico{width:17px;height:17px}
+.modal-icon .ui-ico{width:20px;height:20px}
+.habit-dot .ui-ico{width:16px;height:16px}
+.icon-btn .ui-ico{width:15px;height:15px;vertical-align:0}
+.water-g .ui-ico{width:17px;height:17px}
+.btn .ui-ico{vertical-align:-3px}

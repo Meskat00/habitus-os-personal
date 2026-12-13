@@ -5,15 +5,15 @@
 function cloudAccountHTML(){
   const c=window.Cloud;
   if(!c||!c.enabled){
-    return `<div class="card" id="setAnchor-account" style="margin-top:1rem"><h3>👤 Account</h3>
+    return `<div class="card" id="setAnchor-account" style="margin-top:1rem"><h3>${UI_I.user} Account</h3>
       <p class="sub">Cloud sync is not configured in this build — the app runs local-only.
       See README.md (Firebase setup) to enable Google sign-in and sync.</p></div>`;
   }
   const u=c.user||{},pd=(u.providerData&&u.providerData[0])||{};
-  return `<div class="card" id="setAnchor-account" style="margin-top:1rem"><div class="plan-col-head"><h3>👤 Account</h3></div>
+  return `<div class="card" id="setAnchor-account" style="margin-top:1rem"><div class="plan-col-head"><h3>${UI_I.user} Account</h3></div>
     <div class="kv"><span class="k">Signed in</span><span class="mono">${esc(u.email||u.uid||"—")}</span></div>
     <div class="kv"><span class="k">Provider</span><span>${esc(pd.providerId||"—")}</span></div>
-    <div class="kv"><span class="k">Owner verified</span><span>${c.uid?"✓":"—"}</span></div>
+    <div class="kv"><span class="k">Owner verified</span><span>${c.uid?UI_I.check:"—"}</span></div>
     <div class="head-actions" style="margin-top:.8rem;flex-wrap:wrap">
       <button class="btn btn-sm" data-action="cloud-signout">Sign out</button>
       <button class="btn btn-sm btn-danger" data-action="cloud-signout-wipe">Sign out and remove local data</button>
@@ -23,7 +23,7 @@ function cloudSyncHTML(){
   const c=window.Cloud,counts=c?c.counts().local:{};
   const total=Object.values(counts).reduce((a,b)=>a+(+b||0),0);
   const on=c&&c.enabled;
-  return `<div class="card" id="setAnchor-sync" style="margin-top:1rem"><div class="plan-col-head"><h3>☁ Synchronization</h3><span id="syncStatusBig"></span></div>
+  return `<div class="card" id="setAnchor-sync" style="margin-top:1rem"><div class="plan-col-head"><h3>${UI_I.cloud} Synchronization</h3><span id="syncStatusBig"></span></div>
     ${on?"":`<p class="sub">Cloud sync is not configured — local-only mode.</p>`}
     <div class="kv"><span class="k">Last server-confirmed sync</span><span class="mono">${c&&c.lastSyncAt?new Date(c.lastSyncAt).toLocaleString():"—"}</span></div>
     <div class="kv"><span class="k">Pending local changes</span><span class="mono">${on?c.pendingOps():"—"}</span></div>
@@ -32,7 +32,7 @@ function cloudSyncHTML(){
     <div class="kv"><span class="k">Active listeners</span><span class="mono">${on?c.listeners.length:"—"}</span></div>
     <div class="kv"><span class="k">Cache mode</span><span>${on?(c.trusted?"Persistent (trusted device)":"Memory only"):"—"}</span></div>
     ${on&&window.HabitusCloudCacheWarn?`<p class="sub" style="color:var(--warn)">${esc(window.HabitusCloudCacheWarn)}</p>`:""}
-    ${on&&c.conflicts.length?`<p class="sub" style="color:var(--warn)">⚠ ${c.conflicts.length} conflict(s) need review <button class="btn btn-xs" data-action="cloud-conflicts">Review</button></p>`:""}
+    ${on&&c.conflicts.length?`<p class="sub" style="color:var(--warn)">${UI_I.warn} ${c.conflicts.length} conflict(s) need review <button class="btn btn-xs" data-action="cloud-conflicts">Review</button></p>`:""}
     <div class="head-actions" style="margin-top:.8rem;flex-wrap:wrap">
       <button class="btn btn-sm btn-primary" data-action="cloud-sync-now" ${on?"":"disabled"}>Sync now</button>
       ${on?(c.paused?`<button class="btn btn-sm" data-action="cloud-resume">Resume listeners</button>`:`<button class="btn btn-sm" data-action="cloud-pause">Pause listeners</button>`):""}
@@ -41,7 +41,7 @@ function cloudSyncHTML(){
 }
 function cloudDeviceHTML(){
   const c=window.Cloud,on=c&&c.enabled;
-  return `<div class="card" id="setAnchor-device" style="margin-top:1rem"><h3>📱 Device</h3>
+  return `<div class="card" id="setAnchor-device" style="margin-top:1rem"><h3>${UI_I.phone} Device</h3>
     <div class="kv"><span class="k">Device name</span><span>${esc((c&&c.deviceName)||"—")} <button class="btn btn-xs btn-ghost" data-action="cloud-device-rename">Rename</button></span></div>
     <div class="kv"><span class="k">Device ID</span><span class="mono sub">${esc(((c&&c.deviceId)||"").slice(0,12))}…</span></div>
     <div class="kv"><span class="k">Trusted device</span><span>${on?(c.trusted?"Yes — offline storage on":"No — memory only"):"—"}</span></div>
@@ -154,7 +154,7 @@ Object.assign(Actions,{
       v=>{const nm=String(v.dname||"").trim();if(!nm)return;
         try{localStorage.setItem("habitus-device-name",nm);}catch(e){hwarn("pwa.deviceRename",e);}
         Cloud.deviceName=nm;if(Cloud.saveDevice)Cloud.saveDevice().catch(e=>hwarn("pwa.deviceRename",e));
-        render();toast("Device renamed");},"Save →","📱");},
+        render();toast("Device renamed");},"Save →","");},
   "cloud-remove-local":async()=>{
     if(!window.Cloud)return;
     const ok=await Cloud.confirmAsync("Remove local offline data (IndexedDB + caches) from this device? The cloud copy is untouched. The app will restart.");

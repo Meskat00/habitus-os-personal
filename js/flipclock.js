@@ -243,7 +243,7 @@ const TE={
     FC_Audio.breakDone(S.clock.volume);
     notifyUser("Break over","Ready for the next session?","habitus-break-done");
     a11yAnnounce("Break over. Ready for the next session.");
-    toast("☕ Break over — ready?");
+    toast("Break over — ready?");
     this.persist();
     try{if(document.getElementById("fcOverlay"))renderFcPanel();}catch(e){hwarn("flipclock.checkBreak",e);}
   },
@@ -480,18 +480,18 @@ function fcClockUI(label,sub,ui){
   /* (sub stack set below) */
   fcPanelInst.onTick=(now)=>{
     if(c.chime){const h=new Date(now).getHours(),m=new Date(now).getMinutes(),s=new Date(now).getSeconds();
-      if(m===0&&s<2&&h!==FC.lastChimeHour){FC.lastChimeHour=h;FC_Audio.chimeHour(c.volume);toast("🕰 "+h+":00");}}
+      if(m===0&&s<2&&h!==FC.lastChimeHour){FC.lastChimeHour=h;FC_Audio.chimeHour(c.volume);toast(""+h+":00");}}
   };
   let world="";
   const wcList=fcWcList();
   if(wcList.length){
-    world=`<details class="fc-world-drawer"><summary class="sub" style="cursor:pointer">🌍 World clocks (${wcList.length})</summary>
+    world=`<details class="fc-world-drawer"><summary class="sub" style="cursor:pointer">${UI_I.globe} World clocks (${wcList.length})</summary>
       <div class="fc-world">${wcList.map((w,i)=>{
       return `<div class="fc-wc"><b class="mono">${fcWcTime(w.tz)}</b><small>${esc(w.label)} · ${fcTzOffset(w.tz)}</small>
         <span style="display:flex;gap:.15rem">
         <button class="icon-btn" data-action="fc-wc-up" data-i="${i}" aria-label="Move up" style="font-size:.7rem" ${i===0?"disabled":""}>↑</button>
         <button class="icon-btn" data-action="fc-wc-dn" data-i="${i}" aria-label="Move down" style="font-size:.7rem" ${i===wcList.length-1?"disabled":""}>↓</button>
-        <button class="icon-btn" data-action="fc-wc-rename" data-i="${i}" aria-label="Rename" style="font-size:.7rem">✎</button>
+        <button class="icon-btn" data-action="fc-wc-rename" data-i="${i}" aria-label="Rename" style="font-size:.7rem">${UI_I.pen}</button>
         <button class="icon-btn" data-action="fc-wc-del" data-i="${i}" aria-label="Remove" style="font-size:.7rem">${FC_I.x}</button></span></div>`;}).join("")}</div></details>`;
   }
   ui.innerHTML=`${world}
@@ -516,8 +516,8 @@ function fcCountdownUI(label,sub,ui){
       const t=lk.taskId?byId(S.tasks,lk.taskId):null;
       const prj=lk.projectId?byId(S.projects,lk.projectId):null;
       sub.innerHTML=`<b style="font-size:1.05rem;color:var(--fc-digit)">${esc(f.subject||f.type)}</b>`
-        +(prj?`<div>Linked to: ⚛ ${esc(prj.title)}</div>`:"")
-        +(t?`<div>🎯 ${esc(t.title)}</div>`:"")
+        +(prj?`<div>Linked to: ${UI_I.atom} ${esc(prj.title)}</div>`:"")
+        +(t?`<div>${UI_I.target} ${esc(t.title)}</div>`:"")
         +(f.paused?`<div><b style="color:var(--warn)">paused</b></div>`:"")
         +(f.adjustedMin&&f.plannedMin&&f.adjustedMin!==f.plannedMin?`<div class="mono" style="font-size:.72rem">planned ${f.plannedMin}m → adjusted ${f.adjustedMin}m</div>`:"");
     };
@@ -547,7 +547,7 @@ function fcCountdownUI(label,sub,ui){
     const presets=[15,25,45,50,60,90,120];
     const fmtP=s=>s>=3600?`${Math.floor(s/3600)}h${String(Math.floor(s%3600/60)).padStart(2,"0")}`:`${Math.round(s/60)}m`;
     ui.innerHTML=`
-      <div class="fc-chips" role="group" aria-label="Duration presets">${presets.map(m=>`<button class="chip ${secs===m*60?"sel":""}" data-action="fc-preset" data-v="${m*60}">${m}m</button>`).join("")}${(c.customPresets||[]).map(p=>`<button class="chip ${secs===p.secs?"sel":""}" data-action="fc-preset" data-v="${p.secs}" title="Custom preset — save with the same name to replace">★ ${esc(p.name)}</button>`).join("")}${(c.recentDurations||[]).filter(s=>!presets.includes(s/60)&&!(c.customPresets||[]).some(p=>p.secs===s)).map(s=>`<button class="chip ${secs===s?"sel":""}" data-action="fc-preset" data-v="${s}" title="Recently used">↻ ${fmtP(s)}</button>`).join("")}</div>
+      <div class="fc-chips" role="group" aria-label="Duration presets">${presets.map(m=>`<button class="chip ${secs===m*60?"sel":""}" data-action="fc-preset" data-v="${m*60}">${m}m</button>`).join("")}${(c.customPresets||[]).map(p=>`<button class="chip ${secs===p.secs?"sel":""}" data-action="fc-preset" data-v="${p.secs}" title="Custom preset — save with the same name to replace">${UI_I.star} ${esc(p.name)}</button>`).join("")}${(c.recentDurations||[]).filter(s=>!presets.includes(s/60)&&!(c.customPresets||[]).some(p=>p.secs===s)).map(s=>`<button class="chip ${secs===s?"sel":""}" data-action="fc-preset" data-v="${s}" title="Recently used">↻ ${fmtP(s)}</button>`).join("")}</div>
       <div class="fc-controls">
         <label class="f" style="margin:0">H <input class="input mono" id="fcCustomH" type="number" min="0" max="23" value="${Math.floor(secs/3600)}" style="width:3.4rem" aria-label="Hours"/></label>
         <label class="f" style="margin:0">M <input class="input mono" id="fcCustomM" type="number" min="0" max="59" value="${Math.floor(secs%3600/60)}" style="width:3.4rem" aria-label="Minutes"/></label>
@@ -577,13 +577,13 @@ const FC_SW_KINDS=[["task","Tasks",()=>S.tasks.filter(t=>!t.done)],["block","Pla
   ["project","Research projects",()=>S.projects],["calc","Calculation runs",()=>S.calcRuns.slice(-30)],
   ["topic","Learning topics",()=>S.topics],["gre","GRE problems",()=>S.problems.slice(-30)],
   ["studio","Studio stages",()=>S.studioItems]];
-const FC_SW_KIND_ICON={task:"🎯",block:"📅",project:"⚛",calc:"🧪",topic:"🎓",gre:"📝",studio:"🎬"};
+const FC_SW_KIND_ICON={task:UI_I.target,block:UI_I.calendar,project:UI_I.atom,calc:UI_I.flask,topic:UI_I.grad,gre:UI_I.notebook,studio:UI_I.clapper};
 function fcSwLinkInfo(){
   const lk=FC_SW.link;if(!lk||!lk.id)return null;
   const k=FC_SW_KINDS.find(x=>x[0]===lk.kind);
   const it=k?byId(k[2](),lk.id):null;
   if(!it)return null;
-  return{icon:FC_SW_KIND_ICON[lk.kind]||"🔗",title:it.title||it.name||it.code||"Linked item",kind:lk.kind,id:lk.id};
+  return{icon:FC_SW_KIND_ICON[lk.kind]||UI_I.link,title:it.title||it.name||it.code||"Linked item",kind:lk.kind,id:lk.id};
 }
 function fcSwLinkOptions(){
   const cur=FC_SW.link?FC_SW.link.kind+":"+FC_SW.link.id:"";
@@ -615,7 +615,7 @@ function fcStopwatchUI(label,sub,ui){
     const ls=FC_SW.laps.map(l=>l.ms);
     const best=Math.min(...ls),slow=Math.max(...ls),avg=ls.reduce((a,b)=>a+b,0)/ls.length;
     const f=ms=>{const t=Math.floor(ms/1000);return `${String(Math.floor(t/60)).padStart(2,"0")}:${String(t%60).padStart(2,"0")}.${String(Math.floor(ms%1000/100))}`;};
-    return `<div class="sub">🏁 best <b class="mono">${f(best)}</b> · slowest <b class="mono">${f(slow)}</b> · avg <b class="mono">${f(avg)}</b></div>`;
+    return `<div class="sub">${UI_I.target} best <b class="mono">${f(best)}</b> · slowest <b class="mono">${f(slow)}</b> · avg <b class="mono">${f(avg)}</b></div>`;
   };
   const lapsHTML=FC_SW.laps.map((l,i)=>{
     const ls=FC_SW.laps.map(x=>x.ms),best=Math.min(...ls),slow=Math.max(...ls);
@@ -661,7 +661,7 @@ function fcPresWarn(which,remSecs){
   if(!c.presSilent)FC_Audio.bell(c.volume,which==="final"?660:880,0.9);
   try{if(navigator.vibrate&&c.presVibrate)navigator.vibrate(which==="final"?[200,100,200]:[140]);}catch(e){hwarn("flipclock.fcPresWarn",e);}
   a11yAnnounce(which==="final"?`Final warning. ${a11yDur(remSecs)} remaining.`:`Warning. ${a11yDur(remSecs)} remaining.`);
-  toast(which==="final"?"⚠ Final warning":"⚠ Warning");
+  toast(which==="final"?"Final warning":"Warning");
 }
 function fcPresState(now){
   const p=FC_PRES;if(p.dir!=="down")return "ok";
@@ -698,7 +698,7 @@ function fcPresentationUI(label,sub,ui){
       <button class="fc-btn" data-action="fc-pres-vib" title="Vibrate on warnings (mobile)">${S.clock.presVibrate?FC_I.vibrate+" Vibrate on":FC_I.vibrate+" Vibrate off"}</button>
     </div>
     <p class="sub" style="font-size:.78rem;color:var(--faint)">Space start/pause · F fullscreen · green → amber → red as time runs out</p>
-    ${S.presentations.length?`<details style="margin-top:.6rem"><summary class="sub" style="cursor:pointer">📜 Practice history (${S.presentations.length})</summary>
+    ${S.presentations.length?`<details style="margin-top:.6rem"><summary class="sub" style="cursor:pointer">${UI_I.scroll} Practice history (${S.presentations.length})</summary>
       <div style="display:flex;flex-direction:column;gap:.3rem;margin-top:.4rem;max-height:180px;overflow:auto">
       ${S.presentations.slice(-8).reverse().map(r=>`<div class="kv"><span class="k">${esc(r.title)} · ${new Date(r.startedAt).toLocaleDateString()}</span><span class="mono">${fmtP(r.actualSeconds||0)} / ${fmtP(r.plannedSeconds||0)}${r.overtimeSeconds?` +${fmtP(r.overtimeSeconds)} over`:""}</span></div>`).join("")}
       </div></details>`:""}`;
@@ -759,7 +759,7 @@ function fcStartBreak(long,linkedSessionId){
   FC_Audio.breakStart(S.clock.volume);
   notifyUser("Break started",`${mins} minute ${FC_BREAK.label.toLowerCase()} — rest well.`,"habitus-break-start");
   a11yAnnounce(`${FC_BREAK.label} started. ${mins} minutes.`);
-  toast(`☕ Break time — ${mins} min.`);
+  toast(`Break time — ${mins} min.`);
   TE.persistSoon();
   openClock("countdown");fcBreakUI();
 }
@@ -848,7 +848,7 @@ document.addEventListener("visibilitychange",()=>{
   try{
     const dk=dayKey();
     if(typeof _lastDayKey!=="undefined"&&dk!==_lastDayKey){
-      _lastDayKey=dk;render();toast("🌅 New day — workspace refreshed");
+      _lastDayKey=dk;render();toast("New day — workspace refreshed");
     }
   }catch(e){hwarn("flipclock.fcWakeLock",e);}
 });
@@ -863,7 +863,7 @@ function fcFullOpen(mode){
   root.className="fc-full";root.id="fcFull";
   root.innerHTML=`<div class="fc-ambient" aria-hidden="true"></div>
     <div class="fc-top">
-      <button class="fc-btn" data-action="fc-full-exit" aria-label="Exit fullscreen">✕ Exit</button>
+      <button class="fc-btn" data-action="fc-full-exit" aria-label="Exit fullscreen">${UI_I.x} Exit</button>
       <button class="fc-btn" data-action="fc-full-mode" aria-label="Switch mode">⇄ Mode</button>
     </div>
     <div class="flip-clock" id="fcFullClock" ${fcThemeAttrs()}>
@@ -902,7 +902,7 @@ function fcFullClose(){
 function fcFullTitle(){
   const m=fcFullMode;
   if(m==="countdown"&&FOCUS){const lk=FOCUS.link||{};const t=lk.taskId?byId(S.tasks,lk.taskId):null;
-    return{title:(FOCUS.subject||"Focus")+(FOCUS.overtime?" · overtime":""),link:t?("🎯 "+t.title):(FOCUS.type||"")};}
+    return{title:(FOCUS.subject||"Focus")+(FOCUS.overtime?" · overtime":""),link:t?(UI_I.target+" "+t.title):(FOCUS.type||"")};}
   if(m==="clock")return{title:fcDateLine(Date.now()),link:fcTzLabel()};
   if(m==="stopwatch")return{title:FC_SW.label||"Stopwatch",link:""};
   return{title:"Presentation",link:S.clock.presDir==="down"?"count down":"count up"};
@@ -994,12 +994,12 @@ function fcSwSaveAs(type){
       /* canonical record is the block's actuals alone — no session copy, so nothing double-counts */
     });
     Regions.plannerBlocks();updateMiniScore();
-    toast("Recorded as actual work 📅");
+    toast("Recorded as actual work");
   }else{
     const types={focus:"Stopwatch",calc:"Calculation",practice:"Practice"};
     commit("sw-save",()=>{S.focusSessions.push({...base,type:types[type]||"Stopwatch"});});
     Regions.sessions();updateMiniScore();
-    toast({focus:"Saved as focus session ◉",calc:"Saved as calculation activity 🧪",practice:"Saved as practice session 📝"}[type]||"Saved ✓");
+    toast({focus:"Saved as focus session",calc:"Saved as calculation activity",practice:"Saved as practice session"}[type]||"Saved");
   }
   FC_SW.running=false;FC_SW.elapsed=0;FC_SW.laps=[];FC_SW.label="";FC_SW.link=null;FC_SW.wallStart=0;
   TE.persistSoon();renderFcPanel();
@@ -1097,7 +1097,7 @@ const FC_ACTIONS={
       S.clock.customPresets=[{name,secs},...S.clock.customPresets.filter(p=>p.name!==name)].slice(0,8);
       S.clock.focusSecs=secs;
     });
-    renderFcPanel();toast(`Preset “${name}” saved ★`);
+    renderFcPanel();toast(`Preset “${name}” saved`);
   },
   "fc-start":()=>{
     let secs=fcReadCustomSecs();
@@ -1157,7 +1157,7 @@ const FC_ACTIONS={
     const blob=new Blob([rows.join("\n")],{type:"text/csv"});
     const a=document.createElement("a");a.href=URL.createObjectURL(blob);
     a.download="habitus-laps-"+dayKey()+".csv";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
-    toast("Laps exported ⤓");
+    toast("Laps exported");
   },
   "fc-sw-save":()=>{
     if(!FC_SW.elapsed&&!FC_SW.laps.length)return;
@@ -1165,10 +1165,10 @@ const FC_ACTIONS={
     openModal("Save stopwatch",`${a11yDur(FC_SW.elapsed/1000)} · “${esc(FC_SW.label||"Untitled activity")}”${li?` · ${li.icon} ${esc(li.title)}`:""} · ${FC_SW.laps.length} lap(s)`,
       `<p class="ob-sub2">How should this activity be recorded? It will only be counted once, under the type you choose.</p>
        <div class="grid g2" style="margin-top:.6rem">
-         <button class="btn" data-action="fc-sw-save-type" data-v="focus">◉ Focus Session</button>
-         <button class="btn" data-action="fc-sw-save-type" data-v="actual">📅 Actual Work</button>
-         <button class="btn" data-action="fc-sw-save-type" data-v="calc">🧪 Calculation Activity</button>
-         <button class="btn" data-action="fc-sw-save-type" data-v="practice">📝 Practice Session</button>
+         <button class="btn" data-action="fc-sw-save-type" data-v="focus">${UI_I.focus} Focus Session</button>
+         <button class="btn" data-action="fc-sw-save-type" data-v="actual">${UI_I.calendar} Actual Work</button>
+         <button class="btn" data-action="fc-sw-save-type" data-v="calc">${UI_I.flask} Calculation Activity</button>
+         <button class="btn" data-action="fc-sw-save-type" data-v="practice">${UI_I.notebook} Practice Session</button>
        </div>`,null,"","");
   },
   "fc-sw-save-type":(el,ds)=>fcSwSaveAs(ds.v),

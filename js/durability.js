@@ -311,7 +311,7 @@ const Snapshots={
     if(!confirm("Restore snapshot from "+new Date(s.ts).toLocaleString()+" ("+s.reason+")? Current state will be snapshotted first."))return;
     await this.take("pre-restore");
     commit("restore",()=>{const st=this._materialize(s);for(const k of Object.keys(S))delete S[k];Object.assign(S,normalizeState(st));});
-    applyTheme();applyMotion();render();toast("Snapshot restored ✓");
+    applyTheme();applyMotion();render();toast("Snapshot restored");
   }
 };
 async function maybeDailySnapshot(){
@@ -336,7 +336,7 @@ async function migrateFromLocalStorage(){
     if(back&&back.prefs)for(const k of ["habitus-os-arch:v1","habitus-full:v1","habitus-os:v1","habitusPro.state.v1","habitus-os:v1"]){
       try{localStorage.removeItem(k);}catch(e){hwarn("durability.migrateFromLocalStorage",e);}
     }
-    setTimeout(()=>toast("Workspace migrated to the durable database ✓"),800);
+    setTimeout(()=>toast("Workspace migrated to the durable database"),800);
   }catch(err){console.warn("[migrate] idb write failed:",err);}
   return st;
 }
@@ -455,7 +455,7 @@ function migrationRecoveryOffer(snapId,problems){
   openModal("Migration needs attention","Pro 5.1 upgrade verification found a problem.",
     `<p class="ob-sub2">Your data is safe — the pre-migration snapshot was preserved. You can restore it, or continue with the upgraded state and run a diagnostics scan.</p>
      <div class="kv"><span class="k">Problems</span><span class="mono">${esc(problems.slice(0,5).join("; "))}</span></div>`,
-    ()=>{Snapshots.restore(snapId);},"Restore pre-migration snapshot","⚠");
+    ()=>{Snapshots.restore(snapId);},"Restore pre-migration snapshot",UI_I.warn);
 }
 /* ---------- import validation ---------- */
 const vId=v=>typeof v==="string"&&v.length>0&&v.length<=64;
@@ -580,7 +580,7 @@ async function handleImportFile(file){
       async v=>{
         try{const dec=await decryptBackup(v.pass,parsed);Modal.close();importPreview(dec);}
         catch(e){toast("Decryption failed — wrong passphrase?");}
-      },"Decrypt","🔐");
+      },"Decrypt",UI_I.lock);
     return;
   }
   importPreview(parsed);
@@ -590,15 +590,15 @@ async function importPreview(parsed){
   if(rep.errors.length){
     openModal("Import blocked",rep.errors.length+" problem(s) found — nothing was changed.",
       `<div class="card" style="border-color:color-mix(in srgb,var(--bad) 45%,var(--border))"><ul style="padding-left:1.1rem;line-height:1.7;color:var(--bad)">${rep.errors.slice(0,12).map(e=>`<li>${esc(e)}</li>`).join("")}</ul></div>`,
-      ()=>{},"OK","⛔");
+      ()=>{},"OK",UI_I.warn);
     return;
   }
   const chk=await verifyChecksum(rep);
   const rows=Object.entries(rep.counts).map(([k,v])=>`<div class="kv"><span class="k">${k}</span><span class="mono">${v} records</span></div>`).join("")||`<p class="sub">No entity records found.</p>`;
-  const chkLine=rep.checksum?(chk===true?`<p class="hint" style="color:var(--ok)">✓ Checksum verified — backup is intact.</p>`:chk===false?`<p class="hint" style="color:var(--bad)">⚠ Checksum mismatch — file may be corrupted.</p>`:`<p class="hint">Checksum could not be verified.</p>`):`<p class="hint">No checksum in this backup (older format).</p>`;
+  const chkLine=rep.checksum?(chk===true?`<p class="hint" style="color:var(--ok)">${UI_I.check} Checksum verified — backup is intact.</p>`:chk===false?`<p class="hint" style="color:var(--bad)">${UI_I.warn} Checksum mismatch — file may be corrupted.</p>`:`<p class="hint">Checksum could not be verified.</p>`):`<p class="hint">No checksum in this backup (older format).</p>`;
   const fkLine=rep.fk.length?`<details style="margin-top:.5rem"><summary class="hint">Broken links (${rep.fk.length}) — details</summary><ul style="padding-left:1.1rem;line-height:1.6" class="sub">${rep.fk.slice(0,10).map(f=>`<li>${esc(f)}</li>`).join("")}${rep.fk.length>10?`<li>…and ${rep.fk.length-10} more</li>`:""}</ul></details>`:"";
   openModal("Import preview","A pre-import snapshot is saved automatically. Choose how to apply it.",
-    chkLine+(rep.warnings.length?`<p class="hint">⚠ ${rep.warnings.map(esc).join("<br/>⚠ ")}</p>`:"")+fkLine+rows+
+    chkLine+(rep.warnings.length?`<p class="hint">${UI_I.warn} ${rep.warnings.map(esc).join("<br/>${UI_I.warn} ")}</p>`:"")+fkLine+rows+
     `<button type="button" class="btn btn-danger" id="impReplace" style="margin-top:1rem;width:100%;justify-content:center">Replace entire workspace</button>
      <p class="hint">Merge adds new records and updates matching ids. Replace swaps the whole workspace.</p>`,
     ()=>doImport(rep.state,"merge"),"Merge into current","⤒");
@@ -625,7 +625,7 @@ function doImport(st,mode){
       normalizeState(S);
     });
     applyTheme();applyMotion();render();
-    toast(mode==="replace"?"Workspace replaced from backup ✓":"Backup merged ✓");
+    toast(mode==="replace"?"Workspace replaced from backup":"Backup merged");
   });
 }
 /* ---------- undo + trash ---------- */
@@ -667,7 +667,7 @@ function unlinkChildren(kind,id){
   for(const [ck,fk] of (FK_MAP[kind]||[]))for(const x of (S[ck]||[]))if(x&&x[fk]===id)x[fk]=null;
 }
 function recLink(kind,id,label){
-  return `<button class="btn btn-ghost btn-xs" data-action="record-open" data-kind="${kind}" data-id="${id}" style="margin:.1rem .2rem .1rem 0">${esc(label)}</button>`;
+  return `<button class="btn btn-ghost btn-xs" data-action="record-open" data-kind="${kind}" data-id="${id}" style="margin:.1rem .2rem .1rem 0">${iconLabel(label)}</button>`;
 }
 function recSec(title,inner){
   return inner?`<div style="margin-top:.9rem"><div class="sub" style="margin-bottom:.4rem">${title}</div>${inner}</div>`:"";
@@ -681,49 +681,49 @@ function openRecord(kind,id){
   let parent="",connected="",schedule="",next="",evidence="";
   const proj=id=>id?byId(S.projects,id):null, goal=id=>id?byId(S.goals,id):null, task=id=>id?byId(S.tasks,id):null;
   if(kind==="tasks"){
-    if(it.projectId&&proj(it.projectId))parent+=recLink("projects",it.projectId,"⚛ "+proj(it.projectId).title);
-    if(it.goalId&&goal(it.goalId))parent+=recLink("goals",it.goalId,"🎯 "+goal(it.goalId).title);
+    if(it.projectId&&proj(it.projectId))parent+=recLink("projects",it.projectId,UI_I.atom+" "+proj(it.projectId).title);
+    if(it.goalId&&goal(it.goalId))parent+=recLink("goals",it.goalId,UI_I.target+" "+goal(it.goalId).title);
     const bl=S.timelineBlocks.filter(b=>b.taskId===id);
     const ss=S.focusSessions.filter(s=>s.taskId===id);
-    connected=bl.map(b=>recLink("timelineBlocks",b.id,"▦ "+b.title)).join("")+ss.map(s=>recLink("focusSessions",s.id,"◉ "+(s.subject||s.date))).join("");
+    connected=bl.map(b=>recLink("timelineBlocks",b.id,UI_I.calendar+" "+b.title)).join("")+ss.map(s=>recLink("focusSessions",s.id,UI_I.focus+" "+(s.subject||s.date))).join("");
     next=`<p class="sub">${it.done?"Done ✓":"Status: "+(it.priority||"med")+" priority"+(it.due?` · due ${fmtD(it.due)}`:"")}</p>`;
   }else if(kind==="projects"){
-    if(it.goalId&&goal(it.goalId))parent+=recLink("goals",it.goalId,"🎯 "+goal(it.goalId).title);
+    if(it.goalId&&goal(it.goalId))parent+=recLink("goals",it.goalId,UI_I.target+" "+goal(it.goalId).title);
     const ts=S.tasks.filter(x=>x.projectId===id),bl=S.timelineBlocks.filter(b=>b.projectId===id),
       ss=S.focusSessions.filter(s=>s.projectId===id),ms=S.manuscripts.filter(m=>m.projectId===id),
       rn=S.calcRuns.filter(c=>c.projectId===id),pp=S.papers.filter(x=>x.projectId===id);
-    connected=ts.map(x=>recLink("tasks",x.id,"✔ "+x.title)).join("")+bl.map(b=>recLink("timelineBlocks",b.id,"▦ "+b.title)).join("")
-      +ss.map(s=>recLink("focusSessions",s.id,"◉ "+(s.subject||s.date))).join("")+ms.map(m=>recLink("manuscripts",m.id,"📝 "+m.title)).join("")
-      +rn.map(c=>recLink("calcRuns",c.id,"⚗ "+(c.code||"run"))).join("")+pp.map(x=>recLink("papers",x.id,"📄 "+x.title)).join("");
-    next=it.next?`<p class="sub">➜ <b style="color:var(--text)">${esc(it.next)}</b></p>`:`<p class="hint">No next action named.</p>`;
+    connected=ts.map(x=>recLink("tasks",x.id,UI_I.check+" "+x.title)).join("")+bl.map(b=>recLink("timelineBlocks",b.id,UI_I.calendar+" "+b.title)).join("")
+      +ss.map(s=>recLink("focusSessions",s.id,UI_I.focus+" "+(s.subject||s.date))).join("")+ms.map(m=>recLink("manuscripts",m.id,UI_I.notebook+" "+m.title)).join("")
+      +rn.map(c=>recLink("calcRuns",c.id,UI_I.flask+" "+(c.code||"run"))).join("")+pp.map(x=>recLink("papers",x.id,UI_I.file+" "+x.title)).join("");
+    next=it.next?`<p class="sub">${UI_I.arrow} <b style="color:var(--text)">${esc(it.next)}</b></p>`:`<p class="hint">No next action named.</p>`;
     const msDone=(it.milestones||[]).filter(m=>m.done).length,msTot=(it.milestones||[]).length;
     evidence=`<div class="kv"><span class="k">Progress</span><span class="mono">${it.progress||0}%</span></div>
       ${msTot?`<div class="kv"><span class="k">Milestones</span><span class="mono">${msDone}/${msTot}</span></div>`:""}
       <div class="kv"><span class="k">Focus time linked</span><span class="mono">${ss.reduce((a,s)=>a+(+s.minutes||0),0)} min</span></div>`;
-    const recent=[...ss.map(s=>({d:s.date,l:"◉ "+(s.subject||"session")+" · "+s.minutes+"m"})),...bl.filter(b=>b.done).map(b=>({d:b.date,l:"▦ "+b.title+" ✓"}))]
+    const recent=[...ss.map(s=>({d:s.date,l:UI_I.focus+" "+(s.subject||"session")+" · "+s.minutes+"m"})),...bl.filter(b=>b.done).map(b=>({d:b.date,l:UI_I.calendar+" "+b.title+" ✓"}))]
       .sort((a,b)=>String(b.d).localeCompare(String(a.d))).slice(0,5);
-    schedule=recent.map(r=>`<div class="sub" style="padding:.15rem 0">${esc(r.l)} <span class="mono" style="color:var(--faint)">${r.d}</span></div>`).join("");
+    schedule=recent.map(r=>`<div class="sub" style="padding:.15rem 0">${iconLabel(r.l)} <span class="mono" style="color:var(--faint)">${r.d}</span></div>`).join("");
   }else if(kind==="goals"){
     const pr=S.projects.filter(x=>x.goalId===id),ts=S.tasks.filter(x=>x.goalId===id),st=S.studioItems.filter(x=>x.goalId===id);
-    connected=pr.map(x=>recLink("projects",x.id,"⚛ "+x.title)).join("")+ts.map(x=>recLink("tasks",x.id,"✔ "+x.title)).join("")
-      +st.map(x=>recLink("studioItems",x.id,"🎬 "+x.title)).join("");
-    next=it.nextAction?`<p class="sub">➜ <b style="color:var(--text)">${esc(it.nextAction)}</b></p>`:`<p class="hint">No next action named.</p>`;
+    connected=pr.map(x=>recLink("projects",x.id,UI_I.atom+" "+x.title)).join("")+ts.map(x=>recLink("tasks",x.id,UI_I.check+" "+x.title)).join("")
+      +st.map(x=>recLink("studioItems",x.id,UI_I.clapper+" "+x.title)).join("");
+    next=it.nextAction?`<p class="sub">${UI_I.arrow} <b style="color:var(--text)">${esc(it.nextAction)}</b></p>`:`<p class="hint">No next action named.</p>`;
     evidence=`<div class="kv"><span class="k">Progress</span><span class="mono">${it.progress||0}%</span></div>
       ${it.metric?`<div class="kv"><span class="k">${esc(it.metric)}</span><span class="mono">${esc(it.baseline||"—")} → ${esc(it.target||"—")}</span></div>`:""}`;
   }else if(kind==="timelineBlocks"){
-    if(it.taskId&&task(it.taskId))parent+=recLink("tasks",it.taskId,"✔ "+task(it.taskId).title);
-    if(it.projectId&&proj(it.projectId))parent+=recLink("projects",it.projectId,"⚛ "+proj(it.projectId).title);
+    if(it.taskId&&task(it.taskId))parent+=recLink("tasks",it.taskId,UI_I.check+" "+task(it.taskId).title);
+    if(it.projectId&&proj(it.projectId))parent+=recLink("projects",it.projectId,UI_I.atom+" "+proj(it.projectId).title);
     const hasA=it.actualStart!=null&&it.actualEnd!=null;
     schedule=`<div class="kv"><span class="k">Planned</span><span class="mono">${minFmt(it.start)} · ${it.dur}m</span></div>
       ${hasA?`<div class="kv"><span class="k">Actual</span><span class="mono">${minFmt(it.actualStart)} → ${minFmt(it.actualEnd)} (${it.actualEnd-it.actualStart}m)</span></div>
       <div class="kv"><span class="k">State</span><span>${esc(it.execState||"completed")}</span></div>
       ${it.varianceReason?`<div class="kv"><span class="k">Reason</span><span>${esc(it.varianceReason)}</span></div>`:""}
       ${it.outcome?`<p class="sub" style="margin-top:.4rem">Outcome: ${esc(it.outcome)}</p>`:""}`:`<p class="hint">No actuals recorded yet.</p>`}`;
-    connected=(it.sessionIds||[]).map(sid=>{const s=byId(S.focusSessions,sid);return s?recLink("focusSessions",sid,"◉ "+(s.subject||s.date)):"";}).join("");
+    connected=(it.sessionIds||[]).map(sid=>{const s=byId(S.focusSessions,sid);return s?recLink("focusSessions",sid,UI_I.focus+" "+(s.subject||s.date)):"";}).join("");
   }else if(kind==="focusSessions"){
-    if(it.blockId&&byId(S.timelineBlocks,it.blockId))parent+=recLink("timelineBlocks",it.blockId,"▦ "+byId(S.timelineBlocks,it.blockId).title);
-    if(it.taskId&&task(it.taskId))parent+=recLink("tasks",it.taskId,"✔ "+task(it.taskId).title);
-    if(it.projectId&&proj(it.projectId))parent+=recLink("projects",it.projectId,"⚛ "+proj(it.projectId).title);
+    if(it.blockId&&byId(S.timelineBlocks,it.blockId))parent+=recLink("timelineBlocks",it.blockId,UI_I.calendar+" "+byId(S.timelineBlocks,it.blockId).title);
+    if(it.taskId&&task(it.taskId))parent+=recLink("tasks",it.taskId,UI_I.check+" "+task(it.taskId).title);
+    if(it.projectId&&proj(it.projectId))parent+=recLink("projects",it.projectId,UI_I.atom+" "+proj(it.projectId).title);
     evidence=`<div class="kv"><span class="k">Duration</span><span class="mono">${it.minutes||0} min</span></div>
       ${it.quality?`<div class="kv"><span class="k">Quality</span><span class="mono">${it.quality}/5</span></div>`:""}
       ${it.outcome?`<div class="kv"><span class="k">Outcome</span><span>${esc(it.outcome)}</span></div>`:""}
@@ -731,28 +731,28 @@ function openRecord(kind,id){
       ${it.energy?`<div class="kv"><span class="k">Energy</span><span class="mono">${it.energy}/5</span></div>`:""}
       ${it.note?`<p class="sub" style="margin-top:.4rem">${esc(it.note)}</p>`:""}`;
   }else if(kind==="topics"){
-    if(it.parentId&&byId(S.topics,it.parentId))parent+=recLink("topics",it.parentId,"🎓 "+byId(S.topics,it.parentId).name);
+    if(it.parentId&&byId(S.topics,it.parentId))parent+=recLink("topics",it.parentId,UI_I.grad+" "+byId(S.topics,it.parentId).name);
     const kids=S.topics.filter(t=>t.parentId===id),ps=S.problems.filter(p=>p.topicId===id),rs=S.resources.filter(r=>r.topicId===id);
-    connected=kids.map(t=>recLink("topics",t.id,"🎓 "+t.name)).join("")+ps.map(p=>recLink("problems",p.id,"🧩 "+(p.statement||"").slice(0,40))).join("")
-      +rs.map(r=>recLink("resources",r.id,"🔖 "+r.title)).join("");
+    connected=kids.map(t=>recLink("topics",t.id,UI_I.grad+" "+t.name)).join("")+ps.map(p=>recLink("problems",p.id,UI_I.puzzle+" "+(p.statement||"").slice(0,40))).join("")
+      +rs.map(r=>recLink("resources",r.id,UI_I.bookmark+" "+r.title)).join("");
     const acc=topicAccuracy(id);
     evidence=`<div class="kv"><span class="k">Mastery</span><span class="mono">${it.mastery||0}%</span></div>
       <div class="kv"><span class="k">Stage</span><span>${esc(it.stage||"learning")}</span></div>
       ${acc!=null?`<div class="kv"><span class="k">Attempt accuracy</span><span class="mono">${Math.round(acc*100)}%</span></div>`:""}
       <div class="kv"><span class="k">Reviews</span><span class="mono">${it.reviewCount||0} · next ${fmtD(it.nextReview)}</span></div>`;
   }else if(kind==="problems"){
-    if(it.topicId&&byId(S.topics,it.topicId))parent+=recLink("topics",it.topicId,"🎓 "+byId(S.topics,it.topicId).name);
+    if(it.topicId&&byId(S.topics,it.topicId))parent+=recLink("topics",it.topicId,UI_I.grad+" "+byId(S.topics,it.topicId).name);
     evidence=`<div class="kv"><span class="k">Error type</span><span>${esc(it.errorCat||"—")}</span></div>
       <div class="kv"><span class="k">Status</span><span>${esc(it.status||"open")}</span></div>
       ${(it.attempts||[]).length?`<div class="sub" style="margin:.4rem 0">Attempt history</div>`+it.attempts.map(a=>`<div class="kv"><span class="k mono">${a.date}</span><span class="mono">quality ${a.quality}/5</span></div>`).join(""):`<p class="hint">No attempts logged yet.</p>`}
       ${it.lesson?`<p class="sub" style="margin-top:.4rem">Lesson: ${esc(it.lesson)}</p>`:""}`;
   }else if(kind==="papers"||kind==="manuscripts"||kind==="calcRuns"){
-    if(it.projectId&&proj(it.projectId))parent+=recLink("projects",it.projectId,"⚛ "+proj(it.projectId).title);
+    if(it.projectId&&proj(it.projectId))parent+=recLink("projects",it.projectId,UI_I.atom+" "+proj(it.projectId).title);
     if(kind==="papers")evidence=`${it.doi?`<div class="kv"><span class="k">DOI</span><span class="mono">${esc(it.doi)}</span></div>`:""}${it.citationKey?`<div class="kv"><span class="k">Cite key</span><span class="mono">${esc(it.citationKey)}</span></div>`:""}${it.numericalResult?`<div class="kv"><span class="k">Result</span><span>${esc(it.numericalResult)}</span></div>`:""}`;
     if(kind==="manuscripts")evidence=`<div class="kv"><span class="k">Stage</span><span>${esc(it.stage||"idea")}</span></div>${it.target?`<div class="kv"><span class="k">Target</span><span>${esc(it.target)}</span></div>`:""}`;
     if(kind==="calcRuns")evidence=`<div class="kv"><span class="k">Status</span><span>${esc(it.status||"queued")}</span></div>${it.energy!=null?`<div class="kv"><span class="k">Energy</span><span class="mono">${it.energy} eV</span></div>`:""}`;
   }else if(kind==="studioItems"){
-    if(it.goalId&&goal(it.goalId))parent+=recLink("goals",it.goalId,"🎯 "+goal(it.goalId).title);
+    if(it.goalId&&goal(it.goalId))parent+=recLink("goals",it.goalId,UI_I.target+" "+goal(it.goalId).title);
     evidence=`<div class="kv"><span class="k">Stage</span><span>${esc(it.stage||"idea")}</span></div>${it.publishDate?`<div class="kv"><span class="k">Publish date</span><span class="mono">${it.publishDate}</span></div>`:""}`;
   }else if(kind==="habits"){
     evidence=`<div class="kv"><span class="k">Streak</span><span class="mono">${habitStreak(it)} days</span></div>
@@ -764,7 +764,7 @@ function openRecord(kind,id){
   openModal(esc(title),kindLabel,
     recSec("Parent",parent)+recSec("Connected",connected)+recSec("Schedule & sessions",schedule)+recSec("Next action",next)+recSec("Progress evidence",evidence)
     ||`<p class="sub">No linked records yet.</p>`,
-    ()=>{},"Close","🔗");
+    ()=>{},"Close",UI_I.link);
 }
 function trashPut(kind,id){
   const arr=S[kind];const i=arr.findIndex(x=>x.id===id);if(i<0)return null;
@@ -784,10 +784,10 @@ function trashTitle(t){
   return it.title||it.name||it.id||t.tid;
 }
 function trashListHTML(){
-  if(!S.trash.length)return emptyHTML("🗑","Trash is empty.");
+  if(!S.trash.length)return emptyHTML(UI_I.trash,"Trash is empty.");
   return [...S.trash].reverse().map(t=>`<div class="row-item"><div class="t"><b>${esc(trashTitle(t))}</b><small>${esc(t.kind)} · deleted ${new Date(t.deletedAt).toLocaleDateString()}</small></div>
     <button class="btn btn-ghost btn-xs" data-action="trash-restore" data-tid="${t.tid}">Restore</button>
-    <button class="icon-btn" data-action="trash-purge" data-tid="${t.tid}" aria-label="Delete forever">✕</button></div>`).join("");
+    <button class="icon-btn" data-action="trash-purge" data-tid="${t.tid}" aria-label="Delete forever">${UI_I.x}</button></div>`).join("");
 }
 /* ---------- focus persistence + recovery ---------- */
 /* Saves at most once a second. Not a debounce: tickFocus calls this every 500 ms
@@ -870,11 +870,11 @@ function trItemHTML(it,i){
   if(it.kind==="sw")return row("⏱","Stopwatch",`${a11yDur((r.elapsed||0)/1000)} elapsed · ${(r.laps||[]).length} laps · started ${when}`,
     B("tr-sw-resume","Resume",1)+B("tr-sw-interrupt","Save as interrupted")+B("tr-sw-discard","Discard"));
   if(it.kind==="brk"){const left=Math.max(0,Math.round((r.endsAt-Date.now())/1000));
-    return row("☕",r.label||"Break",left>0?`${a11yDur(left)} remaining`:`ended while you were away`,
+    return row(UI_I.coffee,r.label||"Break",left>0?`${a11yDur(left)} remaining`:`ended while you were away`,
     (left>0?B("tr-brk-resume","Resume",1):"")+B("tr-brk-discard","Discard"));}
-  if(it.kind==="pres")return row("🎤","Presentation",`${a11yDur(Math.max(0,(r.total||0)-(r.elapsed||0)/1000))} remaining · started ${when}`,
+  if(it.kind==="pres")return row(UI_I.mic,"Presentation",`${a11yDur(Math.max(0,(r.total||0)-(r.elapsed||0)/1000))} remaining · started ${when}`,
     B("tr-pres-resume","Resume",1)+B("tr-pres-discard","Discard"));
-  return row("⛶","Immersive view",`was open (${esc(r.mode||"clock")} mode) — reopen the clock panel?`,
+  return row(UI_I.maximize,"Immersive view",`was open (${esc(r.mode||"clock")} mode) — reopen the clock panel?`,
     B("tr-fs-open","Reopen panel",1)+B("tr-fs-dismiss","Dismiss"));
 }
 function trRender(){
@@ -923,10 +923,10 @@ const TR_ACTIONS={
       link:r.link||null,timer:null,status:"recovered",
       plannedMin:Math.round((r.originalPlannedSeconds||total*60)/60)||Math.max(1,Math.round(total/60)),
       adjustments:r.adjustments||[]};
-    trClear("focus");TE.kick();trNext();go("focus");toast("Session resumed ◉ — same session, history kept");},
+    trClear("focus");TE.kick();trNext();go("focus");toast("Session resumed — same session, history kept");},
   "tr-focus-interrupt":(el,ds)=>{const r=TR_RECOVERY[+ds.i].rec;
     commit("tr-focus",()=>{S.focusSessions.push(trInterruptedFocus(r));});
-    Regions.sessions();trClear("focus");trNext();toast("Saved as interrupted ✓");},
+    Regions.sessions();trClear("focus");trNext();toast("Saved as interrupted");},
   "tr-focus-discard":()=>{trClear("focus");trNext();},
   "tr-sw-resume":(el,ds)=>{const r=TR_RECOVERY[+ds.i].rec;
     const awayMs=Math.max(0,Date.now()-(r.savedAt||Date.now()));
@@ -934,10 +934,10 @@ const TR_ACTIONS={
     openModal("Resume stopwatch",`You were away for <b class="mono">${away}</b>. How should the missing time count?`,
       `<p class="ob-sub2">The stopwatch showed <b class="mono">${a11yDur((r.elapsed||0)/1000)}</b> when the browser closed.</p>
        <div style="display:flex;flex-direction:column;gap:.5rem;margin-top:.6rem">
-       <button class="btn btn-primary" data-action="tr-sw-inc" data-i="${ds.i}">▶ Continue — include the time away</button>
-       <button class="btn" data-action="tr-sw-exc" data-i="${ds.i}">▶ Continue — exclude the time away</button>
-       <button class="btn btn-ghost" data-action="tr-sw-interrupt" data-i="${ds.i}">💾 Save at last known time as interrupted</button>
-       <button class="btn btn-ghost" data-action="tr-sw-discard" data-i="${ds.i}">✕ Discard</button></div>`,
+       <button class="btn btn-primary" data-action="tr-sw-inc" data-i="${ds.i}">${UI_I.play} Continue — include the time away</button>
+       <button class="btn" data-action="tr-sw-exc" data-i="${ds.i}">${UI_I.play} Continue — exclude the time away</button>
+       <button class="btn btn-ghost" data-action="tr-sw-interrupt" data-i="${ds.i}">${UI_I.save} Save at last known time as interrupted</button>
+       <button class="btn btn-ghost" data-action="tr-sw-discard" data-i="${ds.i}">${UI_I.x} Discard</button></div>`,
       null,"","");},
   "tr-sw-inc":(el,ds)=>{const r=TR_RECOVERY[+ds.i].rec;
     FC_SW.running=!!r.running;FC_SW.elapsed=r.elapsed||0;FC_SW.laps=r.laps||[];
@@ -945,38 +945,38 @@ const TR_ACTIONS={
     FC_SW.startedAt=Date.now()-(r.elapsed||0); /* absence counts: keep original timeline */
     FC_SW.finished=false;trClear("sw");trNext();TE.kick();
     if(!TR_RECOVERY.length)openClock("stopwatch");
-    toast("Stopwatch resumed ⏱ — time away included");},
+    toast("Stopwatch resumed — time away included");},
   "tr-sw-exc":(el,ds)=>{const r=TR_RECOVERY[+ds.i].rec;
     FC_SW.running=!!r.running;FC_SW.elapsed=r.elapsed||0;FC_SW.laps=r.laps||[];
     FC_SW.link=r.link||null;FC_SW.label=r.label||"";FC_SW.startedAt=Date.now();FC_SW.finished=false;
     trClear("sw");trNext();TE.kick();
     if(!TR_RECOVERY.length)openClock("stopwatch");
-    toast("Stopwatch resumed ⏱ — time away excluded");},
+    toast("Stopwatch resumed — time away excluded");},
   "tr-sw-interrupt":(el,ds)=>{const r=TR_RECOVERY[+ds.i].rec;
     const mins=Math.max(1,Math.round((r.elapsed||0)/60000));
     commit("tr-sw",()=>{S.focusSessions.push({id:uid(),date:dayKey(new Date(r.savedAt||Date.now())),
       type:"Stopwatch",subject:r.label||"Timed activity",minutes:mins,distractions:0,quality:3,
       status:"interrupted",startedAt:(r.savedAt||Date.now())-(r.elapsed||0),endedAt:r.savedAt||Date.now(),
       outcome:`${(r.laps||[]).length} laps`,note:"Recovered after reload — saved as interrupted"});});
-    Regions.sessions();trClear("sw");trNext();toast("Saved as interrupted ✓");},
+    Regions.sessions();trClear("sw");trNext();toast("Saved as interrupted");},
   "tr-sw-discard":()=>{FC_SW.running=false;FC_SW.elapsed=0;FC_SW.laps=[];FC_SW.label="";FC_SW.link=null;trClear("sw");trNext();},
   "tr-brk-resume":(el,ds)=>{const r=TR_RECOVERY[+ds.i].rec;
     FC_BREAK.active=true;FC_BREAK.endsAt=r.endsAt;FC_BREAK.total=r.total;
     FC_BREAK.startedAt=r.startedAt||Date.now();FC_BREAK.label=r.label||"Break";
-    trClear("brk");TE.kick();trNext();openClock("countdown");toast("Break resumed ☕");},
+    trClear("brk");TE.kick();trNext();openClock("countdown");toast("Break resumed");},
   "tr-brk-discard":()=>{FC_BREAK.active=false;trClear("brk");trNext();},
   "tr-pres-resume":(el,ds)=>{const r=TR_RECOVERY[+ds.i].rec;
     if(!r.running||r.paused){ /* paused: elapsed is exact, nothing to decide */
       FC_PRES.running=!!r.running;FC_PRES.paused=!!r.paused;FC_PRES.pausedAcc=r.elapsed||0;
       FC_PRES.startedAt=Date.now();FC_PRES.total=r.total||0;FC_PRES.dir=r.dir||"down";FC_PRES.finished=false;
-      trClear("pres");TE.kick();trNext();openClock("presentation");toast("Presentation timer resumed 🎤");return;}
+      trClear("pres");TE.kick();trNext();openClock("presentation");toast("Presentation timer resumed");return;}
     const awayMs=Math.max(0,Date.now()-(r.savedAt||Date.now()));
     openModal("Resume presentation timer",`You were away for <b class="mono">${a11yDur(awayMs/1000)}</b>.`,
       `<p class="ob-sub2">Elapsed was <b class="mono">${a11yDur((r.elapsed||0)/1000)}</b> when the browser closed.</p>
        <div style="display:flex;flex-direction:column;gap:.5rem;margin-top:.6rem">
-       <button class="btn btn-primary" data-action="tr-pres-inc" data-i="${ds.i}">▶ Continue — include the time away</button>
-       <button class="btn" data-action="tr-pres-exc" data-i="${ds.i}">▶ Continue — exclude the time away</button>
-       <button class="btn btn-ghost" data-action="tr-pres-discard" data-i="${ds.i}">✕ Discard</button></div>`,
+       <button class="btn btn-primary" data-action="tr-pres-inc" data-i="${ds.i}">${UI_I.play} Continue — include the time away</button>
+       <button class="btn" data-action="tr-pres-exc" data-i="${ds.i}">${UI_I.play} Continue — exclude the time away</button>
+       <button class="btn btn-ghost" data-action="tr-pres-discard" data-i="${ds.i}">${UI_I.x} Discard</button></div>`,
       null,"","");},
   "tr-pres-inc":(el,ds)=>{const r=TR_RECOVERY[+ds.i].rec;
     const awayMs=Math.max(0,Date.now()-(r.savedAt||Date.now()));
@@ -984,13 +984,13 @@ const TR_ACTIONS={
     FC_PRES.startedAt=Date.now();FC_PRES.total=r.total||0;FC_PRES.dir=r.dir||"down";FC_PRES.finished=false;
     trClear("pres");trNext();TE.kick();
     if(!TR_RECOVERY.length)openClock("presentation");
-    toast("Presentation resumed 🎤 — time away included");},
+    toast("Presentation resumed — time away included");},
   "tr-pres-exc":(el,ds)=>{const r=TR_RECOVERY[+ds.i].rec;
     FC_PRES.running=true;FC_PRES.paused=false;FC_PRES.pausedAcc=r.elapsed||0;
     FC_PRES.startedAt=Date.now();FC_PRES.total=r.total||0;FC_PRES.dir=r.dir||"down";FC_PRES.finished=false;
     trClear("pres");trNext();TE.kick();
     if(!TR_RECOVERY.length)openClock("presentation");
-    toast("Presentation resumed 🎤 — time away excluded");},
+    toast("Presentation resumed — time away excluded");},
   "tr-pres-discard":()=>{FC_PRES.running=false;FC_PRES.paused=false;FC_PRES.pausedAcc=0;trClear("pres");trNext();},
   "tr-fs-open":(el,ds)=>{const r=TR_RECOVERY[+ds.i].rec;trClear("fs");trNext();openClock(r.mode||"clock");},
   "tr-fs-dismiss":()=>{trClear("fs");trNext();},
@@ -1032,8 +1032,8 @@ async function fillDataCards(){
     const snaps=await Snapshots.list();
     sl.innerHTML=snaps.length?snaps.map(s=>`<div class="row-item"><div class="t"><b>${esc(s.reason)}</b><small>${new Date(s.ts).toLocaleString()} · <span class="pill neutral">${esc(s.tier||"manual")}</span></small></div>
       <button class="btn btn-ghost btn-xs" data-action="snap-restore" data-id="${s.id}">Restore</button>
-      <button class="icon-btn" data-action="snap-del" data-id="${s.id}" aria-label="Delete snapshot">✕</button></div>`).join("")
-      :emptyHTML("📸","No snapshots yet. One is taken automatically each day.");
+      <button class="icon-btn" data-action="snap-del" data-id="${s.id}" aria-label="Delete snapshot">${UI_I.x}</button></div>`).join("")
+      :emptyHTML(UI_I.camera,"No snapshots yet. One is taken automatically each day.");
   }
   const tl=document.getElementById("trashList");
   if(tl)tl.innerHTML=trashListHTML();
@@ -1046,8 +1046,8 @@ async function verifyBackup(){
     const mism=Object.keys(c).filter(k=>(c[k]||0)!==(mem[k]||0));
     if(!mism.length){
       commit("verify",()=>{S.lastVerified=Date.now();Health.lastVerified=S.lastVerified;});
-      toast("✓ Backup verified — all record counts match");
-    }else toast("⚠ Count mismatch in: "+mism.join(", "));
+      toast("Backup verified — all record counts match");
+    }else toast("Count mismatch in: "+mism.join(", "));
   }catch(e){toast("Verification failed: "+e.message);}
   fillDataCards();
 }
@@ -1063,7 +1063,7 @@ function scanIntegrity(){
   openModal("Integrity scan",issues.length?issues.length+" issue(s) found":"Database looks clean ✓",
     issues.length?`<ul style="padding-left:1.1rem;line-height:1.7" class="sub">${issues.slice(0,20).map(i=>`<li>${esc(i)}</li>`).join("")}${issues.length>20?`<li>…and ${issues.length-20} more</li>`:""}</ul>`
     :`<p class="sub">Checked duplicate ids and every linked reference (project, goal, task, block, topic, paper, manuscript, studio) across ${DB_KINDS.length} tables.</p>`,
-    ()=>{},"Close","🔍");
+    ()=>{},"Close",UI_I.search);
 }
 DB.showFallbackBanner=function(){
   if(document.getElementById("idbBanner"))return;
@@ -1085,22 +1085,22 @@ async function dbWhyModal(){
   const fileProto=location.protocol==="file:";
   openModal("Checking the database…","Build "+BUILD+" · Running diagnostics, one moment.",
     `<div style="display:flex;flex-direction:column;gap:.7rem;font-size:.92rem;line-height:1.55"><p class="sub">Probing browser storage…</p></div>`,
-    ()=>{},"Close","💾");
+    ()=>{},"Close",UI_I.save);
   const dg=await DB.diagnose().catch(()=>null);
   const errLine=(e)=>e?`<span class="mono" style="background:var(--surface2);padding:.15rem .45rem;border-radius:6px">${esc(e.name)}: ${esc(e.message)}</span>`:`<span class="sub">none captured</span>`;
   let verdict="";
   if(dg){
-    if(dg.verdict==="no-api")verdict=`<b>⛔ This browser exposes no IndexedDB at all.</b> It may be disabled by policy or an extremely old browser. The localStorage fallback is your storage.`;
+    if(dg.verdict==="no-api")verdict=`<b>${UI_I.warn} This browser exposes no IndexedDB at all.</b> It may be disabled by policy or an extremely old browser. The localStorage fallback is your storage.`;
     else if(dg.verdict==="api-blocked"){
       const nm=(dg.openError&&dg.openError.name)||"";
-      if(/SecurityError/i.test(nm))verdict=`<b>⛔ The browser is actively blocking storage</b> (${esc(nm)}). This is a browser setting, not an app bug: check <span class="mono">chrome://settings/cookies</span> (site data must be allowed), disable privacy/ad-block extensions for this page, and avoid incognito.`;
-      else if(/blocked/i.test(nm))verdict=`<b>⛔ Another tab holds the old database open.</b> Close every other Habitus tab, then press “Retry connection”.`;
-      else verdict=`<b>⛔ IndexedDB open failed</b> (${esc(nm||"unknown")}). See the error detail below.`;
+      if(/SecurityError/i.test(nm))verdict=`<b>${UI_I.warn} The browser is actively blocking storage</b> (${esc(nm)}). This is a browser setting, not an app bug: check <span class="mono">chrome://settings/cookies</span> (site data must be allowed), disable privacy/ad-block extensions for this page, and avoid incognito.`;
+      else if(/blocked/i.test(nm))verdict=`<b>${UI_I.warn} Another tab holds the old database open.</b> Close every other Habitus tab, then press “Retry connection”.`;
+      else verdict=`<b>${UI_I.warn} IndexedDB open failed</b> (${esc(nm||"unknown")}). See the error detail below.`;
     }
     else if(dg.verdict==="api-works"){
       const missing=dg.stores&&!dg.stores.includes("meta");
-      if(missing)verdict=`<b>⚠ The database opens, but its tables are damaged</b> (missing “meta”). Press <b>“Reset database”</b> below — your data will be restored from the local backup.`;
-      else verdict=`<b>✅ Good news: IndexedDB responds now.</b> The failure may have been transient (e.g. another tab just closed). Press <b>“Retry connection”</b>.`;
+      if(missing)verdict=`<b>${UI_I.warn} The database opens, but its tables are damaged</b> (missing “meta”). Press <b>“Reset database”</b> below — your data will be restored from the local backup.`;
+      else verdict=`<b>${UI_I.check} Good news: IndexedDB responds now.</b> The failure may have been transient (e.g. another tab just closed). Press <b>“Retry connection”</b>.`;
     }
   }
   const canReset=dg&&dg.verdict==="api-works";
@@ -1128,12 +1128,12 @@ async function dbWhyModal(){
       <p>then open <b class="mono">http://localhost:8000</b> and pick the file. IndexedDB will work there.</p>`:""}
       <p class="sub">The localStorage fallback keeps every feature working. For safety, export a backup from Settings → Data &amp; Backups.</p>
       <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.4rem">
-        <button class="btn btn-sm" data-action="db-diag">📋 Copy diagnostics</button>
+        <button class="btn btn-sm" data-action="db-diag">${UI_I.clipboard} Copy diagnostics</button>
         <button class="btn btn-sm" data-action="db-retry">↻ Retry connection</button>
-        ${canReset?`<button class="btn btn-sm danger" data-action="db-reset">🗑 Reset database</button>`:""}
+        ${canReset?`<button class="btn btn-sm danger" data-action="db-reset">${UI_I.trash} Reset database</button>`:""}
       </div>
     </div>`,
-    ()=>{},"Got it","💾");
+    ()=>{},"Got it",UI_I.save);
 }
 /* ---------- boot ---------- */
 async function boot(){
@@ -1170,7 +1170,7 @@ async function boot(){
       const back=await DB.loadAll().catch(()=>null);
       const vres=verifyMigration51(back,mig.report);
       if(!vres.ok)migrationRecoveryOffer(mig.snapId,vres.problems);
-      else setTimeout(()=>toast(`Upgraded to Pro 5.1 ✓ — ${mig.report.moved} records, snapshot kept`),900);
+      else setTimeout(()=>toast(`Upgraded to Pro 5.1 — ${mig.report.moved} records, snapshot kept`),900);
     }else{Persist.soon();}
   }
   try{const h=await DB.getMeta("health");if(h)Object.assign(Health,h);}catch(e){hwarn("durability.boot",e);}

@@ -69,7 +69,7 @@ const Cloud={
     const pill=document.getElementById("syncPill");
     const map={local:["●","Local","var(--faint)"],synced:["●","Synced","var(--good)"],
       syncing:["◌","Syncing","var(--accent2)"],pending:["◌","Pending","var(--warn)"],
-      offline:["■","Offline","var(--warn)"],failed:["⚠","Failed","var(--bad)"]};
+      offline:["■","Offline","var(--warn)"],failed:[UI_I.warn,"Failed","var(--bad)"]};
     const m=map[s]||map.local;
     if(pill){pill.innerHTML=`<span style="color:${m[2]}">${m[0]}</span> ${m[1]}`;
       pill.title="Sync: "+m[1]+(err?" — "+err:"")+" (Settings → Synchronization)";}
@@ -304,7 +304,7 @@ const Cloud={
         await this.syncDirty();
         await finish("Merged ✓ — newer revisions kept, conflicts flagged");
       }
-    },"Continue →","☁");
+    },"Continue →",UI_I.cloud);
     // inject choice radios into the modal
     const mr=document.querySelector("#modalRoot");
     if(mr){
@@ -439,7 +439,7 @@ const Cloud={
     let b=document.getElementById("peerBanner");
     if(!b){b=document.createElement("div");b.id="peerBanner";b.setAttribute("role","alert");
       document.body.prepend(b);}
-    b.innerHTML=`<span>⏱ This session is active on <b>${esc(d.deviceName||"another device")}</b>${d.label?` — ${esc(d.label)}`:""}</span>
+    b.innerHTML=`<span>${UI_I.timer} This session is active on <b>${esc(d.deviceName||"another device")}</b>${d.label?` — ${esc(d.label)}`:""}</span>
       <span style="display:flex;gap:.4rem">
       <button class="btn btn-sm" data-action="cloud-timer-takeover">Take over on this device</button>
       <button class="btn btn-sm btn-ghost" data-action="cloud-timer-dismiss">Dismiss</button></span>`;
@@ -485,8 +485,8 @@ const Cloud={
           }
         }finally{this._suspended=false;}
         this.conflicts=this.conflicts.filter(x=>x!==c);
-        toast("Conflict resolved ✓");
-      },"Resolve →","⚠");
+        toast("Conflict resolved");
+      },"Resolve →",UI_I.warn);
     const mr=document.querySelector("#modalRoot form");
     if(mr){
       const div=document.createElement("div");
@@ -502,7 +502,7 @@ const Cloud={
   async syncNow(){
     if(!this.enabled||!this.api){toast("Cloud not configured");return;}
     this.setStatus("syncing");
-    try{await this.syncDirty();await this.downloadAll();this.lastSyncAt=Date.now();this.setStatus("synced");toast("Synced ✓");}
+    try{await this.syncDirty();await this.downloadAll();this.lastSyncAt=Date.now();this.setStatus("synced");toast("Synced");}
     catch(e){this.setStatus("failed",e.message);toast("Sync failed: "+e.message);}
     if(window.Regions&&Regions.syncPanel)Regions.syncPanel();
   },
@@ -563,7 +563,7 @@ const Cloud={
   },
   confirmAsync(msg){
     return new Promise(res=>{
-      openModal("Confirm",msg,"",v=>res(true),"OK","⚠");
+      openModal("Confirm",msg,"",v=>res(true),"OK",UI_I.warn);
       const mr=document.querySelector("#modalRoot");
       const obs=new MutationObserver(()=>{if(!document.querySelector("#modalRoot form")){obs.disconnect();res(false);}});
       if(mr)obs.observe(mr,{childList:true});

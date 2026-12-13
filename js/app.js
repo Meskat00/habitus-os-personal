@@ -8,7 +8,7 @@ function domainMinutes(days){
     .forEach(b=>{m[b.domain||"General"]=(m[b.domain||"General"]||0)+b.dur;});
   return m;
 }
-function todayTasksHTML(){const t=dayKey();return S.tasks.filter(x=>x.due===t).map(taskRow).join("")||emptyHTML("☕","No tasks due today.");}
+function todayTasksHTML(){const t=dayKey();return S.tasks.filter(x=>x.due===t).map(taskRow).join("")||emptyHTML(UI_I.coffee,"No tasks due today.");}
 async function sha256(str){
   const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(str));
   return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");
@@ -34,8 +34,8 @@ function exportModal(){
     `<label class="f" style="display:flex;gap:.5rem;align-items:center;margin-top:.6rem"><input type="checkbox" name="enc" style="width:18px;height:18px"/> Encrypt with passphrase (AES-256-GCM)</label>`+
     `<div id="mExpPassWrap" style="display:none"><label class="f" for="mExpPass">Passphrase</label><input class="input" id="mExpPass" name="pass" type="password" style="margin-top:.32rem" placeholder="Choose a strong passphrase" autocomplete="new-password"/></div>`+
     `<p class="sub" style="margin-top:.6rem">Backups include a checksum and record counts so imports can be verified. Store a copy outside this browser.</p>
-     <div style="margin-top:.6rem"><button class="btn btn-ghost btn-sm" data-action="q-export-portable">⤓ Quantum workspace only (portable JSON)</button></div>`,
-    v=>{exportData(v.fname,v.enc,v.pass);},"Download ⤓","💾");
+     <div style="margin-top:.6rem"><button class="btn btn-ghost btn-sm" data-action="q-export-portable">${UI_I.download} Quantum workspace only (portable JSON)</button></div>`,
+    v=>{exportData(v.fname,v.enc,v.pass);},"Download ⤓",UI_I.save);
   $("#mExpName").closest("form").querySelector('[name="enc"]').addEventListener("change",e=>{
     $("#mExpPassWrap").style.display=e.target.checked?"block":"none";
   });
@@ -56,13 +56,13 @@ async function exportData(name,encrypt,pass){
     a.download=(name||("habitus-os-backup-"+dayKey()))+"."+ext;a.click();
     setTimeout(()=>URL.revokeObjectURL(a.href),4000);
     commit("backup",()=>{S.lastExternalBackup=Date.now();});
-    toast(encrypt?"Encrypted backup downloaded ⤓":"Backup downloaded ⤓");
+    toast(encrypt?"Encrypted backup downloaded":"Backup downloaded");
   }catch(err){toast("Export failed: "+err.message);}
 }
 function backupAgeCheck(){
   const last=S.lastExternalBackup||0;if(!last)return;
   const days=Math.floor((Date.now()-last)/864e5);
-  if(days>=14)setTimeout(()=>toast(days>=30?`⚠ No external backup for ${days} days — export one from Settings → Data.`:`No external backup for ${days} days. Consider exporting from Settings → Data.`),2500);
+  if(days>=14)setTimeout(()=>toast(days>=30?`No external backup for ${days} days — export one from Settings → Data.`:`No external backup for ${days} days. Consider exporting from Settings → Data.`),2500);
 }
 function syncCollapseIcon(){const i=$("#navCollapseIco");if(i)i.style.transform=S.theme.nav==="icons"?"rotate(180deg)":"";}
 function toggleNav(){commit("nav",()=>{S.theme.nav=S.theme.nav==="icons"?"full":"icons";});applyTheme();renderNav();}
@@ -151,7 +151,7 @@ const Actions={
     commit("del-task",()=>{trashPut("tasks",ds.id);});
     Undo.push("delete task",()=>{const t=S.trash.find(t=>t.kind==="tasks"&&t.item.id===ds.id);if(t)trashRestore(t.tid);});
     Regions.tasks();Regions.dashStats();Regions.dashScore();updateMiniScore();toastUndo("Task moved to Trash");},
-  "toggle-task":(el,ds)=>{const x=byId(S.tasks,ds.id);if(!x)return;commit("toggle-task",()=>{x.done=!x.done;x.doneDate=x.done?dayKey():"";});Regions.tasks();Regions.dashStats();Regions.dashScore();updateMiniScore();toast(x.done?"Task completed ✓":"Task reopened");},
+  "toggle-task":(el,ds)=>{const x=byId(S.tasks,ds.id);if(!x)return;commit("toggle-task",()=>{x.done=!x.done;x.doneDate=x.done?dayKey():"";});Regions.tasks();Regions.dashStats();Regions.dashScore();updateMiniScore();toast(x.done?"Task completed":"Task reopened");},
   "task-filter":(el,ds)=>{taskFilter=ds.v;segSelect(el);Regions.tasks();},
   /* weekly / monthly intention planning */
   "mit-toggle":(el,ds)=>{const i=+ds.v;commit("wp-mit-toggle",()=>{S.weeklyPlan.mits[i].done=!S.weeklyPlan.mits[i].done;});render();},
@@ -205,7 +205,7 @@ const Actions={
     commit("del-goal",()=>{trashPut("goals",ds.id);});
     Undo.push("delete goal",()=>{const t=S.trash.find(t=>t.kind==="goals"&&t.item.id===ds.id);if(t)trashRestore(t.tid);});
     Regions.goals();toastUndo("Goal moved to Trash");},
-  "goal-done":(el,ds)=>{const g=byId(S.goals,ds.id);if(!g)return;commit("goal-done",()=>{g.done=true;g.progress=100;});Regions.goals();toast("Goal completed 🎯");},
+  "goal-done":(el,ds)=>{const g=byId(S.goals,ds.id);if(!g)return;commit("goal-done",()=>{g.done=true;g.progress=100;});Regions.goals();toast("Goal completed");},
   /* books */
   "add-book":()=>bookModal(),
   "edit-book":(el,ds)=>{const b=byId(S.books,ds.id);if(b)bookModal(b);},
@@ -227,14 +227,14 @@ const Actions={
     const sel=$("#jMood .mood-btn.sel");
     const obj={mood:sel?+sel.dataset.v:4,accomplished:$("#jAcc").value.trim(),well:$("#jWell").value.trim(),lessons:$("#jLes").value.trim()};
     commit("save-journal",()=>{const t=dayKey();const ex=S.journalEntries.find(j=>j.date===t);if(ex)Object.assign(ex,obj);else S.journalEntries.push(Object.assign({id:uid(),date:t},obj));});
-    Regions.journalPast();Regions.dashScore();updateMiniScore();toast("Journal saved ✓");
+    Regions.journalPast();Regions.dashScore();updateMiniScore();toast("Journal saved");
   },
   /* review */
   "save-review":()=>{
     const obj={wentWell:$("#rWell").value.trim(),improve:$("#rImp").value.trim(),nextWeek:$("#rNext").value.trim(),
       quantum:($("#rQuantum")||{value:""}).value.trim()};
     commit("save-review",()=>{const ws=mondayOf();const ex=S.weeklyReviews.find(x=>x.weekStart===ws);if(ex)Object.assign(ex,obj);else S.weeklyReviews.push(Object.assign({id:uid(),weekStart:ws},obj));});
-    Regions.reviewPast();toast("Review saved ↺");
+    Regions.reviewPast();toast("Review saved");
   },
   /* water */
   "water":(el,ds)=>{const t=dayKey(),n=+ds.n,cur=S.water[t]||0;commit("water",()=>{S.water[t]=cur>=n?n-1:n;});Regions.dashWater();},
@@ -279,10 +279,10 @@ const Actions={
   "theme-reset":()=>{commit("theme-reset",()=>{const a=S.theme.accent;S.theme=Object.assign(seedState().theme,{accent:a});});applyTheme();render();toast("Theme reset");},
   "re-onboard":()=>Onboarding.start(),
   "req-persist":async()=>{try{
-      if(navigator.storage&&navigator.storage.persist){const p=await navigator.storage.persist();Health.persisted=p;toast(p?"Persistent storage granted ✓":"Request declined — data still saved, but the browser may evict it under pressure");}
+      if(navigator.storage&&navigator.storage.persist){const p=await navigator.storage.persist();Health.persisted=p;toast(p?"Persistent storage granted":"Request declined — data still saved, but the browser may evict it under pressure");}
       else toast("Persistent-storage API not available here");
     }catch(e){toast("Request failed");}fillDataCards();},
-  "snap-now":async()=>{const id=await Snapshots.take("manual");toast(id?"Snapshot saved ✓":"Snapshots unavailable");fillDataCards();},
+  "snap-now":async()=>{const id=await Snapshots.take("manual");toast(id?"Snapshot saved":"Snapshots unavailable");fillDataCards();},
   "snap-restore":(el,ds)=>Snapshots.restore(ds.id),
   "snap-del":async(el,ds)=>{if(!confirm("Delete this snapshot?"))return;await DB.delSnap(ds.id);fillDataCards();toast("Snapshot deleted");},
   "db-verify":()=>verifyBackup(),
@@ -302,7 +302,7 @@ const Actions={
           applyTheme();applyMotion();render();
         }
       }catch(e){hwarn("app",e);}
-      toast("✓ Database connected — IndexedDB active");
+      toast("Database connected — IndexedDB active");
     }else{DB.showFallbackBanner();toast("Still unavailable — see “Why?”");}
   },
   "db-why":()=>dbWhyModal(),
@@ -327,7 +327,7 @@ const Actions={
   },
   "an-range":(el,ds)=>{analyticsRange=+ds.v;segSelect(el);viewAnalytics();},
   "an-csv":()=>analyticsCSV(),
-  "trash-restore":(el,ds)=>{if(trashRestore(ds.tid)){commit("trash-restore",()=>{});render();toast("Restored from Trash ✓");}},
+  "trash-restore":(el,ds)=>{if(trashRestore(ds.tid)){commit("trash-restore",()=>{});render();toast("Restored from Trash");}},
   "trash-purge":(el,ds)=>{
     const t=S.trash.find(x=>x.tid===ds.tid);if(!t)return;
     const kids=t.kind?linkedChildren(t.kind,t.item.id):[];
@@ -374,7 +374,7 @@ const Actions={
     Regions.resources();toastUndo("Resource moved to Trash");},
   "res-filter":(el,ds)=>{resFilter=ds.v;Regions.resources();},
   "review-one":(el,ds)=>{const arr=S[ds.kind];const it=arr?byId(arr,ds.id):null;if(it)reviewModal({kind:ds.kind,it});},
-  "start-review":()=>{const q=reviewQueue();if(!q.length){toast("All caught up 🎉");return;}reviewModal(q[0]);},
+  "start-review":()=>{const q=reviewQueue();if(!q.length){toast("All caught up");return;}reviewModal(q[0]);},
   "gre-drill":()=>greDrillModal(),
   /* --- lab --- */
   "add-calcrun":()=>calcRunModal(null),
@@ -634,8 +634,8 @@ function endFocusSession(finished){
         const todayCount=S.focusSessions.filter(s=>s.date===dayKey()&&isFocusSession(s)).length;
         fcStartBreak(todayCount>0&&todayCount%S.clock.sessionsBeforeLong===0);
       }
-      Regions.sessions();Regions.exec();Regions.dashToday();Regions.dashStats();Regions.dashScore();updateMiniScore();toast("Session logged ✓");},
-    "Save session","◉");
+      Regions.sessions();Regions.exec();Regions.dashToday();Regions.dashStats();Regions.dashScore();updateMiniScore();toast("Session logged");},
+    "Save session",UI_I.focus);
   const qr=$("#qRow");
   if(qr)qr.addEventListener("click",e=>{const b=e.target.closest("[data-q]");if(!b)return;
     $$("#qRow .mood-btn").forEach(x=>{const on=x===b;x.classList.toggle("sel",on);x.setAttribute("aria-pressed",String(on));});
@@ -647,40 +647,40 @@ function endFocusSession(finished){
 ================================================================ */
 const Cmdk={
   cmds:[
-    {t:"Today",s:"Go to",i:"◈",run:()=>go("today")},{t:"Focus Mode",s:"Go to",i:"◉",run:()=>go("focus")},
-    {t:"Planner",s:"Go to",i:"▦",run:()=>go("planner")},{t:"Tasks",s:"Go to",i:"✔",run:()=>go("tasks")},
-    {t:"Habits",s:"Go to",i:"◎",run:()=>go("habits")},{t:"Research Workspace",s:"Go to",i:"⚛",run:()=>go("research/projects")},
-    {t:"Concept Notes",s:"Go to",i:"✎",run:()=>go("notes")},{t:"Daily Journal",s:"Go to",i:"❝",run:()=>go("journal")},
-    {t:"Weekly Review",s:"Go to",i:"↺",run:()=>go("review")},{t:"Goals",s:"Go to",i:"🎯",run:()=>go("goals")},
-    {t:"Resource Hub",s:"Go to",i:"📚",run:()=>go("resources")},{t:"Studio",s:"Go to",i:"🎬",run:()=>go("studio")},
-    {t:"Learn",s:"Go to",i:"🎓",run:()=>go("learn/topics")},{t:"Lab",s:"Go to",i:"🧪",run:()=>go("lab")},
-    {t:"Analytics",s:"Go to",i:"📊",run:()=>go("analytics")},
-    {t:"Settings",s:"Go to",i:"⚙",run:()=>go("settings")},
-    {t:"Start review queue",s:"Action",i:"★",run:()=>{go("learn/topics");setTimeout(()=>{const q=reviewQueue();if(q.length)reviewModal(q[0]);},120);}},
-    {t:"GRE drill",s:"Action",i:"🎯",run:()=>{go("learn/topics");setTimeout(greDrillModal,120);}},
-    {t:"Log calculation run",s:"Create",i:"⚗️",run:()=>{go("lab");setTimeout(()=>calcRunModal(null),120);}},
-    {t:"Start focus session",s:"Action",i:"▶",run:()=>go("focus")},
-    {t:"Open flip clock",s:"Action",i:"◷",run:()=>openClock("clock")},
-    {t:"Start flip countdown",s:"Action",i:"◉",run:()=>openClock("countdown")},
-    {t:"Open stopwatch",s:"Action",i:"⏱",run:()=>openClock("stopwatch")},
-    {t:"New task",s:"Create",i:"＋",run:()=>{go("tasks");setTimeout(taskModal,90);}},
-    {t:"New habit",s:"Create",i:"＋",run:()=>{go("habits");setTimeout(habitModal,90);}},
-    {t:"Add timeline block",s:"Create",i:"＋",run:()=>{go("planner");setTimeout(blockModal,90);}},
-    {t:"New concept note",s:"Create",i:"＋",run:()=>{go("notes");setTimeout(noteModal,90);}},
-    {t:"New goal",s:"Create",i:"＋",run:()=>{go("goals");setTimeout(goalModal,90);}},
-    {t:"Add book",s:"Create",i:"＋",run:()=>{go("resources");setTimeout(bookModal,90);}},
-    {t:"Open Quantum Computing",s:"Go to",i:"Ψ",run:()=>go("learn/quantum")},
-    {t:"Add Quantum topic",s:"Create",i:"＋",run:()=>{go("learn/quantum");setTimeout(()=>qTopicModal(null),120);}},
-    {t:"Start Quantum Focus",s:"Action",i:"▶",run:()=>{go("learn/quantum");setTimeout(()=>qFocusModal(null),120);}},
-    {t:"Open quantum review queue",s:"Action",i:"🔁",run:()=>{go("learn/quantum");setTimeout(()=>{quantumTab="reviews";QuantumWorkspace.render();},120);}},
-    {t:"Add Qiskit experiment",s:"Create",i:"＋",run:()=>{go("learn/quantum");setTimeout(()=>qExperimentModal(null),120);}},
-    {t:"Add Quantum paper",s:"Create",i:"＋",run:()=>{go("resources");setTimeout(()=>paperModal(null),120);}},
-    {t:"Create Quantum project",s:"Create",i:"＋",run:()=>{go("learn/quantum");setTimeout(()=>qProjectTemplateModal(),120);}},
-    {t:"Plan Quantum study",s:"Action",i:"▦",run:()=>{go("learn/quantum");setTimeout(()=>qPlanModal(null),120);}},
-    {t:"Capture Quantum question",s:"Create",i:"⚡",run:()=>qCaptureModal()},
-    {t:"Export backup (JSON)",s:"Data",i:"⤓",run:()=>exportModal()},
-    {t:"Toggle sidebar",s:"View",i:"⇆",run:()=>toggleNav()},
-    {t:"Customize theme",s:"View",i:"◐",run:()=>go("settings")}
+    {t:"Today",s:"Go to",i:UI_I.sunrise,run:()=>go("today")},{t:"Focus Mode",s:"Go to",i:UI_I.focus,run:()=>go("focus")},
+    {t:"Planner",s:"Go to",i:UI_I.calendar,run:()=>go("planner")},{t:"Tasks",s:"Go to",i:UI_I.check,run:()=>go("tasks")},
+    {t:"Habits",s:"Go to",i:UI_I.focus,run:()=>go("habits")},{t:"Research Workspace",s:"Go to",i:UI_I.atom,run:()=>go("research/projects")},
+    {t:"Concept Notes",s:"Go to",i:UI_I.pen,run:()=>go("notes")},{t:"Daily Journal",s:"Go to",i:UI_I.quote,run:()=>go("journal")},
+    {t:"Weekly Review",s:"Go to",i:UI_I.history,run:()=>go("review")},{t:"Goals",s:"Go to",i:UI_I.target,run:()=>go("goals")},
+    {t:"Resource Hub",s:"Go to",i:UI_I.book,run:()=>go("resources")},{t:"Studio",s:"Go to",i:UI_I.clapper,run:()=>go("studio")},
+    {t:"Learn",s:"Go to",i:UI_I.grad,run:()=>go("learn/topics")},{t:"Lab",s:"Go to",i:UI_I.flask,run:()=>go("lab")},
+    {t:"Analytics",s:"Go to",i:UI_I.chart,run:()=>go("analytics")},
+    {t:"Settings",s:"Go to",i:UI_I.sliders,run:()=>go("settings")},
+    {t:"Start review queue",s:"Action",i:UI_I.star,run:()=>{go("learn/topics");setTimeout(()=>{const q=reviewQueue();if(q.length)reviewModal(q[0]);},120);}},
+    {t:"GRE drill",s:"Action",i:UI_I.target,run:()=>{go("learn/topics");setTimeout(greDrillModal,120);}},
+    {t:"Log calculation run",s:"Create",i:UI_I.flask,run:()=>{go("lab");setTimeout(()=>calcRunModal(null),120);}},
+    {t:"Start focus session",s:"Action",i:UI_I.play,run:()=>go("focus")},
+    {t:"Open flip clock",s:"Action",i:UI_I.clock,run:()=>openClock("clock")},
+    {t:"Start flip countdown",s:"Action",i:UI_I.focus,run:()=>openClock("countdown")},
+    {t:"Open stopwatch",s:"Action",i:UI_I.timer,run:()=>openClock("stopwatch")},
+    {t:"New task",s:"Create",i:UI_I.plus,run:()=>{go("tasks");setTimeout(taskModal,90);}},
+    {t:"New habit",s:"Create",i:UI_I.plus,run:()=>{go("habits");setTimeout(habitModal,90);}},
+    {t:"Add timeline block",s:"Create",i:UI_I.plus,run:()=>{go("planner");setTimeout(blockModal,90);}},
+    {t:"New concept note",s:"Create",i:UI_I.plus,run:()=>{go("notes");setTimeout(noteModal,90);}},
+    {t:"New goal",s:"Create",i:UI_I.plus,run:()=>{go("goals");setTimeout(goalModal,90);}},
+    {t:"Add book",s:"Create",i:UI_I.plus,run:()=>{go("resources");setTimeout(bookModal,90);}},
+    {t:"Open Quantum Computing",s:"Go to",i:UI_I.atom,run:()=>go("learn/quantum")},
+    {t:"Add Quantum topic",s:"Create",i:UI_I.plus,run:()=>{go("learn/quantum");setTimeout(()=>qTopicModal(null),120);}},
+    {t:"Start Quantum Focus",s:"Action",i:UI_I.play,run:()=>{go("learn/quantum");setTimeout(()=>qFocusModal(null),120);}},
+    {t:"Open quantum review queue",s:"Action",i:UI_I.repeat,run:()=>{go("learn/quantum");setTimeout(()=>{quantumTab="reviews";QuantumWorkspace.render();},120);}},
+    {t:"Add Qiskit experiment",s:"Create",i:UI_I.plus,run:()=>{go("learn/quantum");setTimeout(()=>qExperimentModal(null),120);}},
+    {t:"Add Quantum paper",s:"Create",i:UI_I.plus,run:()=>{go("resources");setTimeout(()=>paperModal(null),120);}},
+    {t:"Create Quantum project",s:"Create",i:UI_I.plus,run:()=>{go("learn/quantum");setTimeout(()=>qProjectTemplateModal(),120);}},
+    {t:"Plan Quantum study",s:"Action",i:UI_I.calendar,run:()=>{go("learn/quantum");setTimeout(()=>qPlanModal(null),120);}},
+    {t:"Capture Quantum question",s:"Create",i:UI_I.zap,run:()=>qCaptureModal()},
+    {t:"Export backup (JSON)",s:"Data",i:UI_I.download,run:()=>exportModal()},
+    {t:"Toggle sidebar",s:"View",i:UI_I.swap,run:()=>toggleNav()},
+    {t:"Customize theme",s:"View",i:UI_I.contrast,run:()=>go("settings")}
   ],
   sel:0,
   items(q){q=(q||"").trim();
@@ -688,7 +688,7 @@ const Cmdk={
     const staticHits=this.cmds.filter(c=>fuzzy(c.t+" "+c.s,q));
     /* entity search: tasks, goals, projects, notes, papers, resources, quantum */
     const dyn=[];
-    const push=(label,type,run)=>{if(fuzzy(label,q)&&dyn.length<12)dyn.push({t:label,s:type,i:"🔎",run});};
+    const push=(label,type,run)=>{if(fuzzy(label,q)&&dyn.length<12)dyn.push({t:label,s:type,i:UI_I.search,run});};
     for(const t of S.tasks)push(t.title,"Task",()=>{go("tasks");});
     for(const g of S.goals)push(g.title,"Goal",()=>{go("goals");});
     for(const p of S.projects)push(p.title,"Project",()=>{go("research/projects");});
@@ -751,7 +751,7 @@ const Onboarding={
     else if(d.step===2)body=`<div class="ob-eyebrow">Step 3 of ${n} · Focus areas</div><h2 class="font-display">Where does <span class="grad">attention</span> go?</h2><p class="ob-sub">Your deep-work subjects and planning domains.</p><div class="chips" id="obAreas" role="group" aria-label="Focus areas">${[...new Set([...OB_AREAS,...S.focusAreas])].map(a=>`<button type="button" class="chip ${d.areas.has(a)?"sel":""}" data-a="${esc(a)}" aria-pressed="${d.areas.has(a)}">${esc(a)}</button>`).join("")}</div>`;
     else if(d.step===3)body=`<div class="ob-eyebrow">Step 4 of ${n} · Deep work</div><h2 class="font-display">Daily <span class="grad">deep work</span> target</h2><p class="ob-sub">The non-negotiable minutes of real focus per day.</p><div class="dur-big mono"><span id="obDeepO">${d.deep}</span><small> min / day</small></div><div class="slider-row" style="max-width:420px"><input type="range" id="obDeep" min="15" max="300" step="15" value="${d.deep}" aria-label="Deep work target minutes"/></div>`;
     else if(d.step===4)body=`<div class="ob-eyebrow">Step 5 of ${n} · Study</div><h2 class="font-display">Daily <span class="grad">study</span> target</h2><p class="ob-sub">GRE, papers, courses — learning time per day.</p><div class="dur-big mono"><span id="obStudyO">${d.study}</span><small> min / day</small></div><div class="slider-row" style="max-width:420px"><input type="range" id="obStudy" min="15" max="300" step="15" value="${d.study}" aria-label="Study target minutes"/></div>`;
-    else if(d.step===5)body=`<div class="ob-eyebrow">Step 6 of ${n} · Rhythm</div><h2 class="font-display">When do you do your <span class="grad">best</span> work?</h2><p class="ob-sub">Your dashboard greets you and plans around this.</p><div class="seg" id="obPeriod" role="group" aria-label="Preferred study period" style="margin-top:.6rem">${OB_PERIODS.map(p=>`<button type="button" data-p="${p}" class="${d.period===p?"sel":""}" aria-pressed="${d.period===p}">${p}</button>`).join("")}</div><div class="dur-big mono" style="margin-top:1.4rem"><span id="obWaterO">${d.water}</span><small> 💧 glasses / day</small></div><div class="slider-row" style="max-width:420px"><input type="range" id="obWater" min="2" max="16" value="${d.water}" aria-label="Water target glasses"/></div>`;
+    else if(d.step===5)body=`<div class="ob-eyebrow">Step 6 of ${n} · Rhythm</div><h2 class="font-display">When do you do your <span class="grad">best</span> work?</h2><p class="ob-sub">Your dashboard greets you and plans around this.</p><div class="seg" id="obPeriod" role="group" aria-label="Preferred study period" style="margin-top:.6rem">${OB_PERIODS.map(p=>`<button type="button" data-p="${p}" class="${d.period===p?"sel":""}" aria-pressed="${d.period===p}">${p}</button>`).join("")}</div><div class="dur-big mono" style="margin-top:1.4rem"><span id="obWaterO">${d.water}</span><small> ${UI_I.drop} glasses / day</small></div><div class="slider-row" style="max-width:420px"><input type="range" id="obWater" min="2" max="16" value="${d.water}" aria-label="Water target glasses"/></div>`;
     else body=`<div class="ob-eyebrow">Step 7 of ${n} · Ready</div><h2 class="font-display">Your command center is <span class="grad">calibrated</span>.</h2><p class="ob-sub">Here's your operating contract:</p><div class="kv"><span class="k">Identity</span><span>${esc(d.identity)}</span></div><div class="kv"><span class="k">Roles</span><span>${esc([...d.roles].join(" · ")||"—")}</span></div><div class="kv"><span class="k">Focus areas</span><span>${esc([...d.areas].join(" · ")||"—")}</span></div><div class="kv"><span class="k">Deep work</span><span class="mono">${d.deep} min/day</span></div><div class="kv"><span class="k">Study</span><span class="mono">${d.study} min/day</span></div><div class="kv"><span class="k">Water</span><span class="mono">${d.water} glasses/day</span></div>`;
     document.body.insertAdjacentHTML("beforeend",`<div class="ob-back" id="obBack"><div class="ob-card" role="dialog" aria-modal="true" aria-label="Setup wizard"><div class="ob-steps" aria-hidden="true">${bar}</div>${body}<div class="ob-foot"><button class="btn btn-ghost" id="obBackBtn" ${d.step===0?"disabled style='opacity:0'":""}>← Back</button><button class="btn btn-primary" id="obNext">${d.step===n-1?"Enter Habitus OS →":"Continue →"}</button></div></div></div>`);
     this.wire();
@@ -773,7 +773,7 @@ const Onboarding={
   finish(){
     const d=this.data;
     commit("onboarding",()=>{S.identity=(d.identity||"").trim()||S.identity;S.roles=[...d.roles];S.focusAreas=[...d.areas];S.deepWorkTarget=d.deep;S.studyTarget=d.study;S.waterTarget=d.water;S.preferredStudy=d.period;S.onboarded=true;});
-    this.close();applyTheme();render();toast("Welcome to Habitus OS ✓");
+    this.close();applyTheme();render();toast("Welcome to Habitus OS");
   }
 };
 
@@ -792,7 +792,7 @@ function tick(){
     try{
       // Active timers keep running; just re-render the current view with the new day's data
       render();
-      toast("🌅 New day — workspace refreshed");
+      toast("New day — workspace refreshed");
     }catch(e){hwarn("app.tick",e);}
   }
 }

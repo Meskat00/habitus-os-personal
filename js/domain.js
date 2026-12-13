@@ -96,21 +96,21 @@ function segSelect(el){
 /* ---- tasks ---- */
 function taskRow(x){
   return `<div class="row-item ${x.done?"done":""}">
-    <button class="check ${x.done?"on":""}" role="checkbox" aria-checked="${!!x.done}" aria-label="Toggle task: ${esc(x.title)}" data-action="toggle-task" data-id="${x.id}">${x.done?"✓":""}</button>
-    <div class="t"><b>${x.top?"⚡ ":""}${x.mustWin?"🎯 ":""}${esc(x.title)}</b><small>${x.due?("Due "+fmtD(x.due)):"No due date"}${x.estimated?` · ~${esc(x.estimated)} min`:""}${x.projectId&&byId(S.projects,x.projectId)?` · ⚛ ${esc(byId(S.projects,x.projectId).title)}`:""}</small></div>
+    <button class="check ${x.done?"on":""}" role="checkbox" aria-checked="${!!x.done}" aria-label="Toggle task: ${esc(x.title)}" data-action="toggle-task" data-id="${x.id}">${x.done?UI_I.check:""}</button>
+    <div class="t"><b>${x.top?UI_I.zap+" ":""}${x.mustWin?UI_I.target+" ":""}${esc(x.title)}</b><small>${x.due?("Due "+fmtD(x.due)):"No due date"}${x.estimated?` · ~${esc(x.estimated)} min`:""}${x.projectId&&byId(S.projects,x.projectId)?` · ${UI_I.atom} ${esc(byId(S.projects,x.projectId).title)}`:""}</small></div>
     <span class="pill ${x.due&&x.due<dayKey()&&!x.done?"pri-overdue":x.priority==="high"?"pri-high":esc(x.priority)}">${esc(x.priority)}${x.due&&x.due<dayKey()&&!x.done?" · overdue":""}</span>
-    <button class="icon-btn" data-action="record-open" data-kind="tasks" data-id="${x.id}" title="Linked records" aria-label="Linked records">🔗</button>
-    <button class="icon-btn good" data-action="edit-task" data-id="${x.id}" title="Edit" aria-label="Edit task">✎</button>
-    <button class="icon-btn" data-action="del-task" data-id="${x.id}" title="Delete" aria-label="Delete task">✕</button></div>`;
+    <button class="icon-btn" data-action="record-open" data-kind="tasks" data-id="${x.id}" title="Linked records" aria-label="Linked records">${UI_I.link}</button>
+    <button class="icon-btn good" data-action="edit-task" data-id="${x.id}" title="Edit" aria-label="Edit task">${UI_I.pen}</button>
+    <button class="icon-btn" data-action="del-task" data-id="${x.id}" title="Delete" aria-label="Delete task">${UI_I.x}</button></div>`;
 }
 function tasksListHTML(){
   const list=S.tasks.filter(x=>taskFilter==="all"?true:taskFilter==="done"?x.done:!x.done);
-  return list.map(taskRow).join("")||`<div class="card">${emptyHTML("✓","Nothing here. Clear skies.")}</div>`;
+  return list.map(taskRow).join("")||`<div class="card">${emptyHTML(UI_I.check,"Nothing here. Clear skies.")}</div>`;
 }
 function topTasksHTML(){
   const top=S.tasks.filter(x=>x.top&&!x.done);
   if(!top.length)return "";
-  return `<div class="card" style="margin-bottom:1rem;border-color:color-mix(in srgb,var(--warn) 45%,var(--border))"><h3>⚡ Top Priority</h3><div style="margin-top:.6rem">${top.map(taskRow).join("")}</div></div>`;
+  return `<div class="card" style="margin-bottom:1rem;border-color:color-mix(in srgb,var(--warn) 45%,var(--border))"><h3>${UI_I.zap} Top Priority</h3><div style="margin-top:.6rem">${top.map(taskRow).join("")}</div></div>`;
 }
 /* ---- habits ---- */
 function habitCells(h,n){
@@ -120,26 +120,26 @@ function habitCells(h,n){
 function habitCardHTML(h){
   const on=h.history&&h.history[dayKey()];
   return `<div class="card lift"><div style="display:flex;gap:.85rem;align-items:center">
-    <button class="check ${on?"on":""}" role="checkbox" aria-checked="${!!on}" aria-label="Toggle habit today: ${esc(h.name)}" style="width:30px;height:30px;font-size:.9rem" data-action="toggle-habit" data-id="${h.id}">${on?"✓":""}</button>
+    <button class="check ${on?"on":""}" role="checkbox" aria-checked="${!!on}" aria-label="Toggle habit today: ${esc(h.name)}" style="width:30px;height:30px;font-size:.9rem" data-action="toggle-habit" data-id="${h.id}">${on?UI_I.check:""}</button>
     <div class="habit-dot" aria-hidden="true">${esc(h.icon||"◎")}</div>
-    <div class="t" style="flex:1"><b style="font-size:1rem">${esc(h.name)}</b><div class="sub"><span class="streak">🔥 ${habitStreak(h)} day streak</span> · ${habitPct(h)}% this week</div></div>
-    <button class="icon-btn good" data-action="edit-habit" data-id="${h.id}" aria-label="Edit habit">✎</button>
-    <button class="icon-btn" data-action="del-habit" data-id="${h.id}" aria-label="Delete habit">✕</button></div>
+    <div class="t" style="flex:1"><b style="font-size:1rem">${esc(h.name)}</b><div class="sub"><span class="streak">${UI_I.flame} ${habitStreak(h)} day streak</span> · ${habitPct(h)}% this week</div></div>
+    <button class="icon-btn good" data-action="edit-habit" data-id="${h.id}" aria-label="Edit habit">${UI_I.pen}</button>
+    <button class="icon-btn" data-action="del-habit" data-id="${h.id}" aria-label="Delete habit">${UI_I.x}</button></div>
     <div class="heat" role="img" aria-label="Last 7 days consistency">${habitCells(h,7)}</div>
     <div class="sub" style="margin-top:.35rem;font-size:.74rem">Last 7 days · toggle today to check in</div></div>`;
 }
 function habitRowMini(h){
   const on=h.history&&h.history[dayKey()];
-  return `<div class="row-item"><button class="check ${on?"on":""}" role="checkbox" aria-checked="${!!on}" aria-label="Toggle habit: ${esc(h.name)}" data-action="toggle-habit" data-id="${h.id}">${on?"✓":""}</button>
+  return `<div class="row-item"><button class="check ${on?"on":""}" role="checkbox" aria-checked="${!!on}" aria-label="Toggle habit: ${esc(h.name)}" data-action="toggle-habit" data-id="${h.id}">${on?UI_I.check:""}</button>
     <div class="habit-dot" aria-hidden="true">${esc(h.icon||"◎")}</div>
-    <div class="t"><b>${esc(h.name)}</b><small><span class="streak">🔥 ${habitStreak(h)}</span> day streak · ${habitPct(h)}% this week</small></div></div>`;
+    <div class="t"><b>${esc(h.name)}</b><small><span class="streak">${UI_I.flame} ${habitStreak(h)}</span> day streak · ${habitPct(h)}% this week</small></div></div>`;
 }
 /* ---- notes ---- */
 function noteSearchBlob(n){return (n.title+" "+(n.body||"")+" "+(n.tags||[]).join(" ")).toLowerCase();}
 function noteCardHTML(n){
   return `<div class="card lift note-card" data-search="${esc(noteSearchBlob(n))}" data-ntype="${esc(n.type||"concept")}">
     <div style="display:flex;justify-content:space-between;gap:.5rem;align-items:flex-start"><h3 class="font-display">${esc(n.title)}</h3>
-      <span><button class="icon-btn good" data-action="edit-note" data-id="${n.id}" aria-label="Edit note">✎</button><button class="icon-btn" data-action="del-note" data-id="${n.id}" aria-label="Delete note">✕</button></span></div>
+      <span><button class="icon-btn good" data-action="edit-note" data-id="${n.id}" aria-label="Edit note">${UI_I.pen}</button><button class="icon-btn" data-action="del-note" data-id="${n.id}" aria-label="Delete note">${UI_I.x}</button></span></div>
     <div class="note-body">${esc(n.body||"")}</div>
     <div class="tags"><span class="tag" style="border-color:var(--accent);color:var(--accent)">${esc(n.type||"concept")}</span>${(n.tags||[]).map(t=>`<span class="tag">${esc(t)}</span>`).join("")}</div>
     <div class="note-foot"><small>Updated ${fmtD(n.updated)}</small><button class="btn btn-ghost btn-xs" data-action="edit-note" data-id="${n.id}">Open</button></div></div>`;
@@ -158,37 +158,37 @@ function filterNotes(){
 /* ---- projects / goals / books ---- */
 function projectCardHTML(p){
   return `<div class="card lift"><div style="display:flex;justify-content:space-between;gap:.5rem;align-items:flex-start"><h3 class="font-display">${esc(p.title)}</h3>
-    <span><button class="icon-btn" data-action="record-open" data-kind="projects" data-id="${p.id}" aria-label="Linked records">🔗</button><button class="icon-btn good" data-action="edit-project" data-id="${p.id}" aria-label="Edit project">✎</button><button class="icon-btn" data-action="del-project" data-id="${p.id}" aria-label="Delete project">✕</button></span></div>
+    <span><button class="icon-btn" data-action="record-open" data-kind="projects" data-id="${p.id}" aria-label="Linked records">${UI_I.link}</button><button class="icon-btn good" data-action="edit-project" data-id="${p.id}" aria-label="Edit project">${UI_I.pen}</button><button class="icon-btn" data-action="del-project" data-id="${p.id}" aria-label="Delete project">${UI_I.x}</button></span></div>
     <div class="sub" style="margin:.4rem 0 .7rem;line-height:1.55">${esc(p.desc||"")}</div>
-    ${p.next?`<div class="sub" style="margin-bottom:.6rem">➜ <b style="color:var(--text)">Next:</b> ${esc(p.next)}</div>`:""}
-    ${p.goalId&&byId(S.goals,p.goalId)?`<div class="sub" style="margin-bottom:.5rem">🎯 <b style="color:var(--text)">Goal:</b> ${esc(byId(S.goals,p.goalId).title)}</div>`:""}
-    ${(p.milestones||[]).length?`<div style="margin-bottom:.6rem">${p.milestones.slice(0,4).map(m=>`<div class="sub" style="padding:.18rem 0">${m.done?"✓":"○"} ${esc(m.title)}${m.due?` <span class="mono" style="color:var(--faint)">${fmtD(m.due)}</span>`:""}</div>`).join("")}${p.milestones.length>4?`<div class="sub">+${p.milestones.length-4} more…</div>`:""}</div>`:""}
+    ${p.next?`<div class="sub" style="margin-bottom:.6rem">${UI_I.arrow} <b style="color:var(--text)">Next:</b> ${esc(p.next)}</div>`:""}
+    ${p.goalId&&byId(S.goals,p.goalId)?`<div class="sub" style="margin-bottom:.5rem">${UI_I.target} <b style="color:var(--text)">Goal:</b> ${esc(byId(S.goals,p.goalId).title)}</div>`:""}
+    ${(p.milestones||[]).length?`<div style="margin-bottom:.6rem">${p.milestones.slice(0,4).map(m=>`<div class="sub" style="padding:.18rem 0">${m.done?UI_I.check:"○"} ${esc(m.title)}${m.due?` <span class="mono" style="color:var(--faint)">${fmtD(m.due)}</span>`:""}</div>`).join("")}${p.milestones.length>4?`<div class="sub">+${p.milestones.length-4} more…</div>`:""}</div>`:""}
     <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill ${p.status==="Active"?"info":p.status==="Done"?"low":"neutral"}">${esc(p.status||"Active")}</span><b class="mono">${p.progress}%</b></div>
     <div class="bar" role="progressbar" aria-valuenow="${p.progress}" aria-valuemin="0" aria-valuemax="100"><i style="width:${p.progress}%"></i></div>
     <div class="tags">${(p.tags||[]).map(t=>`<span class="tag">${esc(t)}</span>`).join("")}</div></div>`;
 }
 function goalCardHTML(g){
   return `<div class="card lift"><div style="display:flex;justify-content:space-between;gap:.5rem;align-items:flex-start">
-    <h3 class="font-display">${g.done?"✓ ":""}${esc(g.title)}</h3>
-    <span><button class="icon-btn" data-action="record-open" data-kind="goals" data-id="${g.id}" aria-label="Linked records">🔗</button><button class="icon-btn good" data-action="edit-goal" data-id="${g.id}" aria-label="Edit goal">✎</button><button class="icon-btn" data-action="del-goal" data-id="${g.id}" aria-label="Delete goal">✕</button></span></div>
-    <div class="sub" style="margin:.35rem 0">🎯 Target date: <b class="mono" style="color:var(--text)">${fmtD(g.targetDate)}</b></div>
-    ${g.metric?`<div class="sub" style="margin-bottom:.35rem">📊 ${esc(g.metric)}: <b class="mono">${esc(g.baseline||"—")}</b> → <b class="mono" style="color:var(--accent)">${esc(g.target||"—")}</b></div>`:""}
-    ${g.nextAction?`<div class="sub" style="margin-bottom:.5rem">➜ <b style="color:var(--text)">Next action:</b> ${esc(g.nextAction)}</div>`:""}
-    ${S.projects.filter(p=>p.goalId===g.id).length?`<div class="tags" style="margin-bottom:.5rem">${S.projects.filter(p=>p.goalId===g.id).map(p=>`<span class="tag">⚛ ${esc(p.title)}</span>`).join("")}</div>`:""}
+    <h3 class="font-display">${g.done?UI_I.check+" ":""}${esc(g.title)}</h3>
+    <span><button class="icon-btn" data-action="record-open" data-kind="goals" data-id="${g.id}" aria-label="Linked records">${UI_I.link}</button><button class="icon-btn good" data-action="edit-goal" data-id="${g.id}" aria-label="Edit goal">${UI_I.pen}</button><button class="icon-btn" data-action="del-goal" data-id="${g.id}" aria-label="Delete goal">${UI_I.x}</button></span></div>
+    <div class="sub" style="margin:.35rem 0">${UI_I.target} Target date: <b class="mono" style="color:var(--text)">${fmtD(g.targetDate)}</b></div>
+    ${g.metric?`<div class="sub" style="margin-bottom:.35rem">${UI_I.chart} ${esc(g.metric)}: <b class="mono">${esc(g.baseline||"—")}</b> → <b class="mono" style="color:var(--accent)">${esc(g.target||"—")}</b></div>`:""}
+    ${g.nextAction?`<div class="sub" style="margin-bottom:.5rem">${UI_I.arrow} <b style="color:var(--text)">Next action:</b> ${esc(g.nextAction)}</div>`:""}
+    ${S.projects.filter(p=>p.goalId===g.id).length?`<div class="tags" style="margin-bottom:.5rem">${S.projects.filter(p=>p.goalId===g.id).map(p=>`<span class="tag">${UI_I.atom} ${esc(p.title)}</span>`).join("")}</div>`:""}
     <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill ${g.done?"low":"info"}">${g.done?"Done":"In progress"}</span><b class="mono">${g.progress}%</b></div>
     <div class="bar" role="progressbar" aria-valuenow="${g.progress}" aria-valuemin="0" aria-valuemax="100"><i style="width:${g.progress}%"></i></div>
     ${!g.done?`<button class="btn btn-ghost btn-xs" data-action="goal-done" data-id="${g.id}" style="margin-top:.7rem">Mark done ✓</button>`:""}</div>`;
 }
 function bookCardHTML(b){
   return `<div class="card lift"><div style="display:flex;justify-content:space-between;gap:.5rem;align-items:flex-start"><h3 class="font-display">${esc(b.title)}</h3>
-    <span><button class="icon-btn good" data-action="edit-book" data-id="${b.id}" aria-label="Edit book">✎</button><button class="icon-btn" data-action="del-book" data-id="${b.id}" aria-label="Delete book">✕</button></span></div>
+    <span><button class="icon-btn good" data-action="edit-book" data-id="${b.id}" aria-label="Edit book">${UI_I.pen}</button><button class="icon-btn" data-action="del-book" data-id="${b.id}" aria-label="Delete book">${UI_I.x}</button></span></div>
     <div class="sub" style="margin:.3rem 0 .6rem">${esc(b.author||"")}</div>
     <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill ${b.status==="done"?"low":b.status==="reading"?"info":"neutral"}">${esc(b.status)}</span><b class="mono">${b.progress}%</b></div>
     <div class="bar" role="progressbar" aria-valuenow="${b.progress}" aria-valuemin="0" aria-valuemax="100"><i style="width:${b.progress}%"></i></div></div>`;
 }
 function bookListHTML(){
   const list=S.books.filter(b=>bookFilter==="all"?true:b.status===bookFilter);
-  return list.map(bookCardHTML).join("")||`<div class="card">${emptyHTML("📚","No books here.")}</div>`;
+  return list.map(bookCardHTML).join("")||`<div class="card">${emptyHTML(UI_I.book,"No books here.")}</div>`;
 }
 /* ---- planner ---- */
 const ZOOMS={compact:30,normal:46,detailed:68};
@@ -209,7 +209,7 @@ function blockHTML(b,i){
   const mob=isMobileTl();
   return `<div class="tl-block ${b.done?"done":""}" data-bl="${b.id}" role="listitem" style="left:${mob?"48px":"64px"};right:${mob?"10px":"44%"};top:${b.start/60*HOUR_H}px;height:${Math.max(34,b.dur/60*HOUR_H-6)}px;background:${bg};border-color:${bd}66;border-left:3px solid ${bd};--d:${(i||0)*70}ms" aria-label="${esc(b.title)}, planned ${minFmt(b.start)} for ${b.dur} minutes${hasA?`, actual ${minFmt(b.actualStart)} to ${minFmt(b.actualEnd)}`:""}">
     <div style="display:flex;justify-content:space-between;gap:.4rem;align-items:center"><span class="tt">${esc(b.title)}</span>
-    <span style="flex-shrink:0"><button class="icon-btn good" data-action="bl-done" data-id="${b.id}" title="Toggle done" style="font-size:.75rem" aria-label="Toggle block done">${b.done?"✓":"○"}</button><button class="icon-btn" data-action="bl-del" data-id="${b.id}" title="Delete" style="font-size:.75rem" aria-label="Delete block">✕</button></span></div>
+    <span style="flex-shrink:0"><button class="icon-btn good" data-action="bl-done" data-id="${b.id}" title="Toggle done" style="font-size:.75rem" aria-label="Toggle block done">${b.done?UI_I.check:"○"}</button><button class="icon-btn" data-action="bl-del" data-id="${b.id}" title="Delete" style="font-size:.75rem" aria-label="Delete block">${UI_I.x}</button></span></div>
     <div class="tm mono">${minFmt(b.start)} – ${minFmt(b.start+b.dur)} · ${b.dur}m${hasA?` · <b style="color:var(--text)">${sv>0?"+":""}${sv}m start</b>`:""}</div></div>`;
 }
 function actualBarHTML(b,i){
@@ -226,7 +226,7 @@ function actualBarHTML(b,i){
     height=Math.max(36,(b.actualEnd-b.actualStart)/60*HOUR_H-4);
   }
   return `<div class="tl-actual" data-bl="${b.id}" aria-hidden="true" style="left:${left};right:${right};top:${top}px;height:${height}px;background:${bg};border-color:${bd}99;--d:${(i||0)*70+120}ms">
-    <span class="tt">✓ ${esc(b.title)}</span>
+    <span class="tt">${UI_I.check} ${esc(b.title)}</span>
     <span class="tm mono">${minFmt(b.actualStart)}–${minFmt(b.actualEnd)}</span></div>`;
 }
 function tlConnectorsHTML(blocks){
@@ -237,23 +237,23 @@ function tlConnectorsHTML(blocks){
   return `<svg class="tl-connect" viewBox="0 0 100 1440" preserveAspectRatio="none" aria-hidden="true">${paths}</svg>`;
 }
 function execChecklistHTML(bl){
-  return bl.map(execRowHTML).join("")||emptyHTML("◷","No blocks planned yet.");
+  return bl.map(execRowHTML).join("")||emptyHTML(UI_I.clock,"No blocks planned yet.");
 }
 function sessRowHTML(s){
   const linked=s.blockId||s.taskId||s.projectId;
-  return `<div class="row-item"><div class="habit-dot" aria-hidden="true">◉</div><div class="t"><b>${esc(s.type)} · ${esc(s.subject||"General")}</b><small>${s.minutes} min · ${s.distractions} distraction(s) · quality ${s.quality}/5${linked?` · <span class="tag">🔗 linked</span>`:""}</small>${s.outcome?`<small style="white-space:normal">“${esc(s.outcome)}”</small>`:""}</div><button class="icon-btn" data-action="del-sess" data-id="${s.id}" aria-label="Delete session">✕</button></div>`;
+  return `<div class="row-item"><div class="habit-dot" aria-hidden="true">${UI_I.focus}</div><div class="t"><b>${esc(s.type)} · ${esc(s.subject||"General")}</b><small>${s.minutes} min · ${s.distractions} distraction(s) · quality ${s.quality}/5${linked?` · <span class="tag">${UI_I.link} linked</span>`:""}</small>${s.outcome?`<small style="white-space:normal">“${esc(s.outcome)}”</small>`:""}</div><button class="icon-btn" data-action="del-sess" data-id="${s.id}" aria-label="Delete session">${UI_I.x}</button></div>`;
 }
 /* ---- region patchers: surgical updates, never a full wipe ---- */
 const Regions={
   tasks(){setHTML("#taskList",tasksListHTML());setHTML("#taskTop",topTasksHTML());setHTML("#dashTodayTasks",todayTasksHTML());setHTML("#dashMustWin",mustWinHTML());},
-  habits(){setHTML("#habitGrid",S.habits.map(habitCardHTML).join("")||`<div class="card">${emptyHTML("◎","No habits yet.")}</div>`);},
+  habits(){setHTML("#habitGrid",S.habits.map(habitCardHTML).join("")||`<div class="card">${emptyHTML(UI_I.focus,"No habits yet.")}</div>`);},
   notes(){setHTML("#noteGrid",S.notes.map(noteCardHTML).join(""));filterNotes();},
-  projects(){setHTML("#projGrid",S.projects.map(projectCardHTML).join("")||`<div class="card">${emptyHTML("⚛","No projects yet.")}</div>`);},
-  goals(){setHTML("#goalGrid",S.goals.map(goalCardHTML).join("")||`<div class="card">${emptyHTML("🎯","No goals yet.")}</div>`);},
+  projects(){setHTML("#projGrid",S.projects.map(projectCardHTML).join("")||`<div class="card">${emptyHTML(UI_I.atom,"No projects yet.")}</div>`);},
+  goals(){setHTML("#goalGrid",S.goals.map(goalCardHTML).join("")||`<div class="card">${emptyHTML(UI_I.target,"No goals yet.")}</div>`);},
   books(){setHTML("#bookGrid",bookListHTML());},
   plannerBlocks(){setHTML("#tlBlocks",plannerBlocks(S.blocksDate||dayKey()).map((b,i)=>blockHTML(b,i)).join(""));},
   exec(){setHTML("#execCol",execColHTML());},
-  sessions(){const t=dayKey();setHTML("#sessList",S.focusSessions.filter(s=>s.date===t).map(sessRowHTML).join("")||emptyHTML("◉","No sessions yet today."));},
+  sessions(){const t=dayKey();setHTML("#sessList",S.focusSessions.filter(s=>s.date===t).map(sessRowHTML).join("")||emptyHTML(UI_I.focus,"No sessions yet today."));},
   dashScore(){setHTML("#dashScore",dashScoreHTML());},
   dashStats(){setHTML("#dashStats",dashStatsHTML());},
   dashWater(){setHTML("#dashWater",dashWaterHTML());},

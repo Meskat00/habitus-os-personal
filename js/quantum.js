@@ -12,13 +12,13 @@
 const Q_TOPIC_STATUSES=["not-started","should-learn","planned","learning","practicing","review-due","demonstrated","mastered","paused","skipped"];
 const Q_TOPIC_STATUS_META={
   "not-started":{label:"Not started",color:"var(--faint)",icon:"○"},
-  "should-learn":{label:"Should learn",color:"#8ea2c9",icon:"◎"},
-  "planned":{label:"Planned",color:"#60a5fa",icon:"▦"},
-  "learning":{label:"Learning",color:"#a78bfa",icon:"✎"},
-  "practicing":{label:"Practicing",color:"#22d3ee",icon:"⚗"},
-  "review-due":{label:"Review due",color:"#fbbf24",icon:"🔁"},
-  "demonstrated":{label:"Demonstrated",color:"#2dd4bf",icon:"✓"},
-  "mastered":{label:"Mastered",color:"#34d399",icon:"★"},
+  "should-learn":{label:"Should learn",color:"#8ea2c9",icon:UI_I.focus},
+  "planned":{label:"Planned",color:"#60a5fa",icon:UI_I.calendar},
+  "learning":{label:"Learning",color:"#a78bfa",icon:UI_I.pen},
+  "practicing":{label:"Practicing",color:"#22d3ee",icon:UI_I.flask},
+  "review-due":{label:"Review due",color:"#fbbf24",icon:UI_I.repeat},
+  "demonstrated":{label:"Demonstrated",color:"#2dd4bf",icon:UI_I.check},
+  "mastered":{label:"Mastered",color:"#34d399",icon:UI_I.star},
   "paused":{label:"Paused",color:"#9ca3af",icon:"⏸"},
   "skipped":{label:"Skipped",color:"#6b7280",icon:"⏭"}};
 const Q_EVIDENCE_DIMS=["explain","derive","solve","implement","retain"];
@@ -212,9 +212,9 @@ function qTopicModal(t){
         Repos.update("quantumTopics",t.id,obj,"q-edit-topic");
         if(!t.firstStudiedAt&&["learning","practicing"].includes(obj.status))Repos.update("quantumTopics",t.id,{firstStudiedAt:Date.now()},"q-topic-start");
       }
-      QuantumWorkspace.render();toast(isNew?"Quantum topic added ✓":"Topic updated ✓");
+      QuantumWorkspace.render();toast(isNew?"Quantum topic added":"Topic updated");
     },
-    isNew?"Add topic":"Save","Ψ");
+    isNew?"Add topic":"Save",UI_I.atom);
 }
 function qExerciseModal(e){
   const isNew=!e||!e.id;
@@ -234,8 +234,8 @@ function qExerciseModal(e){
         confidenceBefore:null,confidenceAfter:null,timeSpentSeconds:0,attemptCount:0,errorCategories:[],
         lesson:"",nextAttemptAt:null,codePath:"",notebookPath:"",repositoryUrl:"",createdAt:Date.now(),completedAt:null},obj),"q-add-exercise");
       else Repos.update("quantumExercises",e.id,obj,"q-edit-exercise");
-      QuantumWorkspace.render();toast(isNew?"Exercise added ✓":"Exercise updated ✓");
-    },isNew?"Add exercise":"Save","⚗");
+      QuantumWorkspace.render();toast(isNew?"Exercise added":"Exercise updated");
+    },isNew?"Add exercise":"Save",UI_I.flask);
 }
 function qExperimentModal(x){
   const isNew=!x;
@@ -272,8 +272,8 @@ function qExperimentModal(x){
         observables:"",expectedResult:"",actualResult:"",resultSummary:"",noiseModel:"",errorMitigation:"",
         errorMessage:"",interpretation:"",limitations:"",nextExperiment:"",startedAt:null,completedAt:null},obj),"q-add-experiment");
       else Repos.update("quantumExperiments",x.id,obj,"q-edit-experiment");
-      QuantumWorkspace.render();toast(isNew?"Experiment logged ✓":"Experiment updated ✓");
-    },isNew?"Log experiment":"Save","🧪");
+      QuantumWorkspace.render();toast(isNew?"Experiment logged":"Experiment updated");
+    },isNew?"Log experiment":"Save",UI_I.flask);
 }
 function qProjectModal(p,template){
   const isNew=!p;
@@ -300,8 +300,8 @@ function qProjectModal(p,template){
       if(isNew)Repos.add("quantumProjects",Object.assign({tasks:[],learningTopicIds:[],paperIds:[],experimentIds:[],
         codeRepositories:[],notebooks:[],observedResult:"",limitations:"",finalReport:""},obj),"q-add-project");
       else Repos.update("quantumProjects",p.id,obj,"q-edit-project");
-      QuantumWorkspace.render();toast(isNew?"Project created ✓":"Project updated ✓");
-    },isNew?"Create project":"Save","🚀");
+      QuantumWorkspace.render();toast(isNew?"Project created":"Project updated");
+    },isNew?"Create project":"Save",UI_I.rocket);
 }
 /* ---------- 19.6 project templates (user-editable) ---------- */
 const Q_PROJECT_TEMPLATES=[
@@ -328,8 +328,8 @@ function qProjectTemplateModal(){
       <div class="row-item"><div class="t"><b>${esc(t.title)}</b><small>${esc(t.question)}</small>
       <small style="color:var(--faint)">${t.brief.length} milestones</small></div>
       <button class="btn btn-sm btn-primary" data-action="q-proj-from-template" data-v="${i}">Use</button></div>`).join("")}</div>
-      <div style="margin-top:.7rem"><button class="btn btn-ghost" data-action="q-proj-blank">＋ Blank project instead</button></div>`,
-    ()=>{},"Close","🚀");
+      <div style="margin-top:.7rem"><button class="btn btn-ghost" data-action="q-proj-blank">${UI_I.plus} Blank project instead</button></div>`,
+    ()=>{},"Close",UI_I.rocket);
 }
 /* ---------- 19.7 review flow ---------- */
 function qReviewModal(t){
@@ -369,7 +369,7 @@ function qReviewModal(t){
       Repos.update("quantumTopics",t.id,patch,"q-review-topic");
       QuantumWorkspace.render();
       toast(`Review recorded: ${Q_REVIEW_LABELS[result]} · next ${next}`);
-    },"Record review","🔁");
+    },"Record review",UI_I.repeat);
 }
 function qSkillModal(s){
   const isNew=!s;s=s||{title:"",category:"circuit",level:"not-started",description:""};
@@ -383,8 +383,8 @@ function qSkillModal(s){
         description:String(v.description||"").trim()};
       if(isNew)Repos.add("quantumSkills",Object.assign({linkedTopicIds:[],linkedExperimentIds:[],evidence:""},obj),"q-add-skill");
       else Repos.update("quantumSkills",s.id,obj,"q-edit-skill");
-      QuantumWorkspace.render();toast(isNew?"Skill added ✓":"Skill updated ✓");
-    },isNew?"Add skill":"Save","🎯");
+      QuantumWorkspace.render();toast(isNew?"Skill added":"Skill updated");
+    },isNew?"Add skill":"Save",UI_I.target);
 }
 /* ---------- 19.20 Today + Weekly Review integration ---------- */
 function quantumTodayHTML(){
@@ -396,14 +396,14 @@ function quantumTodayHTML(){
   const ms=(proj?.milestones||[]).filter(m=>!m.done)[0];
   const qBlocks=S.timelineBlocks.filter(b=>b.date===dayKey()&&(b.quantumTopicId||b.quantumProjectId||b.domain==="Quantum Computing")&&!b.done);
   if(!rec&&!due&&!proj&&!qBlocks.length)return "";
-  return `<div class="card q-card" style="margin-bottom:1rem"><div class="plan-col-head"><h3>Ψ Quantum today</h3>
+  return `<div class="card q-card" style="margin-bottom:1rem"><div class="plan-col-head"><h3>${UI_I.atom} Quantum today</h3>
     <button class="btn btn-ghost btn-xs" data-route="learn/quantum">Workspace →</button></div>
     <div class="grid g3">
       <div>${rec?`<p class="sub" style="margin-bottom:.2rem">Next action</p><b>${esc(rec.title)}</b><p class="sub">${esc(rec.reason)}</p>`:'<p class="sub">No recommendation.</p>'}</div>
       <div>${due?`<p class="sub" style="margin-bottom:.2rem">Review due</p><b class="mono">${due} topic${due>1?"s":""}</b>`:'<p class="sub">Reviews clear.</p>'}
         ${proj&&ms?`<p class="sub" style="margin:.4rem 0 .2rem">Milestone</p><b>${esc(ms.title)}</b><p class="sub">${esc(proj.title)}</p>`:""}</div>
       <div>${qBlocks.length?`<p class="sub" style="margin-bottom:.2rem">Planned</p>${qBlocks.slice(0,3).map(b=>`<div class="kv"><span class="k mono">${minFmt(b.start)}</span><span>${esc(b.title)}</span></div>`).join("")}`:'<p class="sub">No quantum blocks planned.</p>'}
-        <div style="margin-top:.5rem"><button class="btn btn-sm btn-primary" data-action="q-focus">▶ Quantum Focus</button></div></div>
+        <div style="margin-top:.5rem"><button class="btn btn-sm btn-primary" data-action="q-focus">${UI_I.play} Quantum Focus</button></div></div>
     </div></div>`;
 }
 const Q_WEEKLY_PROMPTS=["What did I understand this week?","What can I now implement?",
@@ -415,14 +415,14 @@ const Q_WEEKLY_PROMPTS=["What did I understand this week?","What can I now imple
 function qInboxHTML(){
   const items=S.quantumReviews.filter(r=>r._inbox);
   if(!items.length)return "";
-  return `<div class="card q-card" style="margin-top:1rem"><div class="plan-col-head"><h3>📥 Quantum Inbox</h3><span class="sub">${items.length} to triage</span></div>
+  return `<div class="card q-card" style="margin-top:1rem"><div class="plan-col-head"><h3>${UI_I.inbox} Quantum Inbox</h3><span class="sub">${items.length} to triage</span></div>
     ${items.map(r=>`<div class="row-item"><div class="t"><b>${esc(r.text||"")}</b><small>${esc(r.inboxType||"")}</small></div>
       <div style="display:flex;gap:.3rem;flex-wrap:wrap">
         <button class="btn btn-xs" data-action="q-inbox-convert" data-v="${r.id}" data-k="topic">Topic</button>
         <button class="btn btn-xs" data-action="q-inbox-convert" data-v="${r.id}" data-k="note">Note</button>
         <button class="btn btn-xs" data-action="q-inbox-convert" data-v="${r.id}" data-k="task">Task</button>
         <button class="btn btn-xs" data-action="q-inbox-convert" data-v="${r.id}" data-k="exercise">Exercise</button>
-        <button class="btn btn-xs btn-ghost" data-action="q-inbox-done" data-v="${r.id}">✓ Done</button>
+        <button class="btn btn-xs btn-ghost" data-action="q-inbox-done" data-v="${r.id}">${UI_I.check} Done</button>
       </div></div>`).join("")}</div>`;
 }
 /* ---------- 19.21 Quantum settings + Diagnostics ---------- */
@@ -489,7 +489,7 @@ async function diagScan(){
   for(const e of S.quantumExercises||[])if(e.topicId&&!qTopicById(e.topicId))issues.push(["Missing topic",`exercise "${e.title}"`]);
   const html=issues.length
     ?`<p class="sub" style="color:var(--warn)">${issues.length} issue(s) found:</p>`+issues.slice(0,30).map(([k,v])=>`<div class="kv"><span class="k">${k}</span><span class="sub">${esc(v)}</span></div>`).join("")
-    :`<p class="sub" style="color:var(--good)">✓ No issues found.</p>`;
+    :`<p class="sub" style="color:var(--good)">${UI_I.check} No issues found.</p>`;
   if(out)out.innerHTML=html;
   Diag.log("diagnostics",`integrity scan: ${issues.length} issues`);
   return issues;
@@ -502,8 +502,8 @@ const DIAG_ACTIONS={
     const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
     const a=document.createElement("a");a.href=URL.createObjectURL(blob);
     a.download="habitus-diagnostics.json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
-    toast("Diagnostics exported ⤓");},
-  "diag-snap":async()=>{const id=await Snapshots.take("manual");toast(id?"Snapshot created ✓":"Snapshot failed");},
+    toast("Diagnostics exported");},
+  "diag-snap":async()=>{const id=await Snapshots.take("manual");toast(id?"Snapshot created":"Snapshot failed");},
 };
 /* portable quantum export */
 function qExportPortable(){
@@ -516,7 +516,7 @@ function qExportPortable(){
   const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
   const a=document.createElement("a");a.href=URL.createObjectURL(blob);
   a.download="habitus-quantum-export.json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
-  toast("Quantum workspace exported ⤓");
+  toast("Quantum workspace exported");
 }
 
 /* ---------- 19.8 Quantum workspace shell ---------- */
@@ -592,14 +592,14 @@ const QuantumWorkspace=(()=>{
     const bodies={overview:qOverviewHTML,roadmap:qRoadmapHTML,topics:qTopicsHTML,practice:qPracticeHTML,
       lab:qLabHTML,projects:qProjectsHTML,papers:qPapersHTML,resources:qResourcesHTML,reviews:qReviewsHTML,insights:qInsightsHTML};
     const acts=quantumTab==="overview"
-      ?`<button class="btn btn-primary btn-sm" data-action="q-topic-add">＋ Topic</button><button class="btn btn-sm" data-action="q-focus">▶ Quantum Focus</button>`
-      :quantumTab==="topics"?`<button class="btn btn-primary btn-sm" data-action="q-topic-add">＋ Topic</button>`
-      :quantumTab==="practice"?`<button class="btn btn-primary btn-sm" data-action="q-exercise-add">＋ Exercise</button>`
-      :quantumTab==="lab"?`<button class="btn btn-primary btn-sm" data-action="q-experiment-add">＋ Experiment</button>`
-      :quantumTab==="projects"?`<button class="btn btn-primary btn-sm" data-action="q-project-templates">＋ From template</button><button class="btn btn-sm" data-action="q-project-add">＋ Blank</button>`
-      :quantumTab==="papers"?`<button class="btn btn-primary btn-sm" data-action="add-paper">＋ Paper</button><button class="btn btn-sm" data-action="q-papers-csv">⤓ CSV</button>`
-      :quantumTab==="resources"?`<button class="btn btn-primary btn-sm" data-action="add-resource">＋ Resource</button>`
-      :quantumTab==="reviews"?`<button class="btn btn-primary btn-sm" data-action="q-review-start">▶ Start review queue</button>`:"";
+      ?`<button class="btn btn-primary btn-sm" data-action="q-topic-add">${UI_I.plus} Topic</button><button class="btn btn-sm" data-action="q-focus">${UI_I.play} Quantum Focus</button>`
+      :quantumTab==="topics"?`<button class="btn btn-primary btn-sm" data-action="q-topic-add">${UI_I.plus} Topic</button>`
+      :quantumTab==="practice"?`<button class="btn btn-primary btn-sm" data-action="q-exercise-add">${UI_I.plus} Exercise</button>`
+      :quantumTab==="lab"?`<button class="btn btn-primary btn-sm" data-action="q-experiment-add">${UI_I.plus} Experiment</button>`
+      :quantumTab==="projects"?`<button class="btn btn-primary btn-sm" data-action="q-project-templates">${UI_I.plus} From template</button><button class="btn btn-sm" data-action="q-project-add">${UI_I.plus} Blank</button>`
+      :quantumTab==="papers"?`<button class="btn btn-primary btn-sm" data-action="add-paper">${UI_I.plus} Paper</button><button class="btn btn-sm" data-action="q-papers-csv">${UI_I.download} CSV</button>`
+      :quantumTab==="resources"?`<button class="btn btn-primary btn-sm" data-action="add-resource">${UI_I.plus} Resource</button>`
+      :quantumTab==="reviews"?`<button class="btn btn-primary btn-sm" data-action="q-review-start">${UI_I.play} Start review queue</button>`:"";
     setHTML("#view",`${viewHead(title,sub,acts)}<div class="q-wrap">${tabStrip()}${(bodies[quantumTab]||qOverviewHTML)()}</div>`);
   }
   return{render};
@@ -621,30 +621,30 @@ function qOverviewHTML(){
   const doneMs=(proj?.milestones||[]).filter(m=>m.done).length,totalMs=(proj?.milestones||[]).length;
   return `
   <div class="grid g2">
-    <div class="card q-card"><div class="plan-col-head"><h3>Ψ Current stage</h3><span class="sub">computed, not guessed</span></div>
+    <div class="card q-card"><div class="plan-col-head"><h3>${UI_I.atom} Current stage</h3><span class="sub">computed, not guessed</span></div>
       <div class="font-display" style="font-size:1.5rem;margin:.3rem 0">${esc(stg.name)}</div>
       <p class="sub">${esc(stg.desc)}</p>
       <p class="sub" style="margin-top:.5rem;color:var(--faint)">Formula: lowest stage (0–10) with any topic not yet demonstrated, mastered, or skipped.</p></div>
-    <div class="card q-card"><div class="plan-col-head"><h3>▶ Continue learning</h3>${rec?`<button class="btn btn-sm btn-primary" data-action="q-rec-go" data-v="${rec.topic.id}">Start →</button>`:""}</div>
+    <div class="card q-card"><div class="plan-col-head"><h3>${UI_I.play} Continue learning</h3>${rec?`<button class="btn btn-sm btn-primary" data-action="q-rec-go" data-v="${rec.topic.id}">Start →</button>`:""}</div>
       ${rec?`<div class="font-display" style="font-size:1.15rem;margin:.3rem 0">${esc(rec.title)}</div>
       <p class="sub"><b>Reason:</b> ${esc(rec.reason)}</p>
       <p class="sub"><b>Estimated effort:</b> ${esc(rec.effort)}</p>`
       :`<p class="sub">Everything is demonstrated or mastered. Pick a research project.</p>`}</div>
   </div>
   <div class="grid g3" style="margin-top:1rem">
-    <div class="card q-card"><div class="plan-col-head"><h3>🔁 Review due</h3><button class="btn btn-sm btn-ghost" data-action="q-tab" data-v="reviews">Queue →</button></div>
+    <div class="card q-card"><div class="plan-col-head"><h3>${UI_I.repeat} Review due</h3><button class="btn btn-sm btn-ghost" data-action="q-tab" data-v="reviews">Queue →</button></div>
       <div class="kv"><span class="k">Due now</span><span class="mono">${queue.length}</span></div>
       <div class="kv"><span class="k">Overdue</span><span class="mono">${overdue.length}</span></div>
       <div class="kv"><span class="k">Low confidence</span><span class="mono">${lowConf.length}</span></div>
       <div class="kv"><span class="k">Failed exercises</span><span class="mono">${failed.length}</span></div></div>
-    <div class="card q-card"><div class="plan-col-head"><h3>🚀 Current project</h3>${proj?`<button class="btn btn-sm btn-ghost" data-action="q-tab" data-v="projects">Open →</button>`:""}</div>
+    <div class="card q-card"><div class="plan-col-head"><h3>${UI_I.rocket} Current project</h3>${proj?`<button class="btn btn-sm btn-ghost" data-action="q-tab" data-v="projects">Open →</button>`:""}</div>
       ${proj?`<div class="font-display" style="font-size:1.1rem;margin:.3rem 0">${esc(proj.title)}</div>
       <div class="bar" role="progressbar" aria-label="Milestones"><i style="width:${totalMs?Math.round(doneMs/totalMs*100):0}%"></i></div>
       <p class="sub" style="margin-top:.4rem">${doneMs}/${totalMs} milestones</p>
       ${proj.nextAction?`<p class="sub"><b>Next:</b> ${esc(proj.nextAction)}</p>`:""}
-      <div style="margin-top:.6rem"><button class="btn btn-sm btn-primary" data-action="q-focus-project" data-v="${proj.id}">▶ Start Focus</button></div>`
-      :`<p class="sub">No active project.</p><div style="margin-top:.6rem"><button class="btn btn-sm" data-action="q-project-templates">＋ From template</button></div>`}</div>
-    <div class="card q-card"><div class="plan-col-head"><h3>📊 This week</h3><button class="btn btn-sm btn-ghost" data-action="q-tab" data-v="insights">Details →</button></div>
+      <div style="margin-top:.6rem"><button class="btn btn-sm btn-primary" data-action="q-focus-project" data-v="${proj.id}">${UI_I.play} Start Focus</button></div>`
+      :`<p class="sub">No active project.</p><div style="margin-top:.6rem"><button class="btn btn-sm" data-action="q-project-templates">${UI_I.plus} From template</button></div>`}</div>
+    <div class="card q-card"><div class="plan-col-head"><h3>${UI_I.chart} This week</h3><button class="btn btn-sm btn-ghost" data-action="q-tab" data-v="insights">Details →</button></div>
       <div class="kv"><span class="k">Focused time</span><span class="mono">${fmtP(ws.focused)}</span></div>
       <div class="kv"><span class="k">Exercises solved</span><span class="mono">${ws.exSolved}/${ws.exAttempted}</span></div>
       <div class="kv"><span class="k">Reviews done</span><span class="mono">${ws.reviews}</span></div>
@@ -652,16 +652,16 @@ function qOverviewHTML(){
       <div class="kv"><span class="k">Papers read</span><span class="mono">${ws.papers}</span></div></div>
   </div>
   ${qInboxHTML()}
-  <div class="card q-card" style="margin-top:1rem"><div class="plan-col-head"><h3>⚡ Quick actions</h3></div>
+  <div class="card q-card" style="margin-top:1rem"><div class="plan-col-head"><h3>${UI_I.zap} Quick actions</h3></div>
     <div style="display:flex;gap:.5rem;flex-wrap:wrap">
-      <button class="btn btn-sm" data-action="q-topic-add">＋ Topic</button>
-      <button class="btn btn-sm" data-action="q-exercise-add">＋ Exercise</button>
-      <button class="btn btn-sm" data-action="add-paper">＋ Paper</button>
-      <button class="btn btn-sm" data-action="q-experiment-add">＋ Experiment</button>
-      <button class="btn btn-sm btn-primary" data-action="q-focus">▶ Quantum Focus</button>
-      <button class="btn btn-sm" data-action="add-note">✎ Concept note</button>
-      <button class="btn btn-sm" data-action="q-capture">⚡ Capture</button>
-      <button class="btn btn-sm" data-action="q-tab" data-v="reviews">🔁 Review queue</button>
+      <button class="btn btn-sm" data-action="q-topic-add">${UI_I.plus} Topic</button>
+      <button class="btn btn-sm" data-action="q-exercise-add">${UI_I.plus} Exercise</button>
+      <button class="btn btn-sm" data-action="add-paper">${UI_I.plus} Paper</button>
+      <button class="btn btn-sm" data-action="q-experiment-add">${UI_I.plus} Experiment</button>
+      <button class="btn btn-sm btn-primary" data-action="q-focus">${UI_I.play} Quantum Focus</button>
+      <button class="btn btn-sm" data-action="add-note">${UI_I.pen} Concept note</button>
+      <button class="btn btn-sm" data-action="q-capture">${UI_I.zap} Capture</button>
+      <button class="btn btn-sm" data-action="q-tab" data-v="reviews">${UI_I.repeat} Review queue</button>
     </div></div>`;
 }
 /* ---------- 19.10 Roadmap: path / kanban / compact ---------- */
@@ -716,13 +716,13 @@ function qTopicsHTML(){
     <div class="table-wrap"><table class="tbl"><thead><tr><th>Topic</th><th>Stage</th><th>Status</th><th>Evidence</th><th>Mastery</th><th>Confidence</th><th></th></tr></thead><tbody>
     ${list.map(t=>{const m=qMastery(t);const miss=qMissingPrereqs(t);
       return `<tr><td><button class="linklike" data-action="q-topic-open" data-v="${t.id}">${esc(t.title)}</button>
-      ${miss.length?`<br/><small style="color:var(--warn)" title="Missing foundations">⚠ ${miss.map(x=>esc(x.title)).join(", ")}</small>`:""}</td>
+      ${miss.length?`<br/><small style="color:var(--warn)" title="Missing foundations">${UI_I.warn} ${miss.map(x=>esc(x.title)).join(", ")}</small>`:""}</td>
       <td class="mono">${t.stage}</td><td>${qStatusPill(t.status)}</td>
       <td class="mono" title="${m.reasons.map(r=>r.dim+": "+r.level).join(", ")}">${m.tested}/${m.total}</td>
       <td><b style="color:${m.level==="mastered"?"var(--good)":m.level==="demonstrated"?"#2dd4bf":"var(--muted)"}">${m.level}</b></td>
       <td class="mono">${t.confidence||"—"}/5</td>
-      <td style="white-space:nowrap"><button class="icon-btn" data-action="q-topic-focus" data-v="${t.id}" title="Start focus on this topic" aria-label="Start focus">▶</button>
-      <button class="icon-btn" data-action="q-topic-edit" data-v="${t.id}" title="Edit" aria-label="Edit">✎</button></td></tr>`;}).join("")||`<tr><td colspan="7"><p class="sub">No topics match.</p></td></tr>`}
+      <td style="white-space:nowrap"><button class="icon-btn" data-action="q-topic-focus" data-v="${t.id}" title="Start focus on this topic" aria-label="Start focus">${UI_I.play}</button>
+      <button class="icon-btn" data-action="q-topic-edit" data-v="${t.id}" title="Edit" aria-label="Edit">${UI_I.pen}</button></td></tr>`;}).join("")||`<tr><td colspan="7"><p class="sub">No topics match.</p></td></tr>`}
     </tbody></table></div></div>`;
 }
 function qTopicDrawer(t){
@@ -733,7 +733,7 @@ function qTopicDrawer(t){
   const rev=S.quantumReviews.filter(r=>r.topicId===t.id).sort((a,b)=>b.createdAt-a.createdAt).slice(0,5);
   const sess=S.focusSessions.filter(s=>s.linkedQuantumTopicId===t.id);
   openModal(t.title,`${qStageName(t.stage)} · ${qStatusPill(t.status)}`,
-    `${miss.length?`<div class="card" style="border-color:var(--warn);margin-bottom:.7rem"><b style="color:var(--warn)">⚠ Missing foundations:</b> ${miss.map(x=>esc(x.title)).join(", ")}<div style="margin-top:.4rem"><button class="btn btn-sm" data-action="q-topic-prereq-review" data-v="${miss[0].id}">Suggest prerequisite review →</button> <span class="sub">or study anyway — nothing is blocked.</span></div></div>`:""}
+    `${miss.length?`<div class="card" style="border-color:var(--warn);margin-bottom:.7rem"><b style="color:var(--warn)">${UI_I.warn} Missing foundations:</b> ${miss.map(x=>esc(x.title)).join(", ")}<div style="margin-top:.4rem"><button class="btn btn-sm" data-action="q-topic-prereq-review" data-v="${miss[0].id}">Suggest prerequisite review →</button> <span class="sub">or study anyway — nothing is blocked.</span></div></div>`:""}
      <div class="kv"><span class="k">Mastery</span><span><b>${m.level}</b> <small style="color:var(--faint)">· ${qMasteryLine(t)}</small></span></div>
      <div class="kv"><span class="k">Formula</span><span class="sub">demonstrated = every dimension ≥ adequate · mastered = demonstrated + retain ≥ adequate + ≥1 review</span></div>
      <div style="margin:.5rem 0"><b>Evidence</b><div class="grid g2" style="margin-top:.3rem;gap:.4rem">
@@ -749,13 +749,13 @@ function qTopicDrawer(t){
      <div class="kv"><span class="k">Focus sessions</span><span class="mono">${sess.length} · ${fmtP(sess.reduce((a,s)=>a+(s.actualFocusedSeconds||0),0))}</span></div>
      ${rev.length?`<div style="margin-top:.5rem"><b>Recent reviews</b>${rev.map(r=>`<div class="kv"><span class="k">${new Date(r.createdAt).toLocaleDateString()}</span><span>${Q_REVIEW_LABELS[r.result]}${r.mistakes&&r.mistakes.length?` · ${r.mistakes.map(c=>Q_ERROR_LABELS[c]).join(", ")}`:""}</span></div>`).join("")}</div>`:""}
      <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.8rem">
-       <button class="btn btn-primary btn-sm" data-action="q-topic-focus" data-v="${t.id}">▶ Start Focus</button>
-       <button class="btn btn-sm" data-action="q-topic-plan" data-v="${t.id}">▦ Plan session</button>
-       <button class="btn btn-sm" data-action="q-topic-review" data-v="${t.id}">🔁 Review now</button>
-       <button class="btn btn-sm" data-action="q-topic-note" data-v="${t.id}">✎ Note</button>
+       <button class="btn btn-primary btn-sm" data-action="q-topic-focus" data-v="${t.id}">${UI_I.play} Start Focus</button>
+       <button class="btn btn-sm" data-action="q-topic-plan" data-v="${t.id}">${UI_I.calendar} Plan session</button>
+       <button class="btn btn-sm" data-action="q-topic-review" data-v="${t.id}">${UI_I.repeat} Review now</button>
+       <button class="btn btn-sm" data-action="q-topic-note" data-v="${t.id}">${UI_I.pen} Note</button>
        <button class="btn btn-sm" data-action="q-topic-edit" data-v="${t.id}">Edit</button>
      </div>`,
-    ()=>{},"Close","Ψ");
+    ()=>{},"Close",UI_I.atom);
 }
 /* ---------- 19.12 Practice ---------- */
 function qPracticeHTML(){
@@ -766,23 +766,23 @@ function qPracticeHTML(){
   const highConfFail=ex.filter(e=>(e.confidenceBefore||0)>=4&&e.result==="failed");
   return `
   <div class="grid g2">
-    <div class="card"><div class="plan-col-head"><h3>🔁 Retry queue</h3><span class="sub">${retry.length} due</span></div>
+    <div class="card"><div class="plan-col-head"><h3>${UI_I.repeat} Retry queue</h3><span class="sub">${retry.length} due</span></div>
       ${retry.map(e=>{const t=qTopicById(e.topicId);
         return `<div class="row-item"><div class="t"><b>${esc(e.title)}</b><small>${Q_EXERCISE_TYPE_LABELS[e.type]}${t?` · ${esc(t.title)}`:""} · ${e.attemptCount||0} attempt(s)</small></div>
         <button class="btn btn-sm" data-action="q-exercise-attempt" data-v="${e.id}">Attempt →</button></div>`;}).join("")||'<p class="sub">Queue clear. Add exercises to keep it honest.</p>'}
     </div>
-    <div class="card"><div class="plan-col-head"><h3>⚠ Error patterns</h3><span class="sub">real frequencies</span></div>
+    <div class="card"><div class="plan-col-head"><h3>${UI_I.warn} Error patterns</h3><span class="sub">real frequencies</span></div>
       ${topErr.map(([c,n])=>`<div class="kv"><span class="k">${Q_ERROR_LABELS[c]}</span><span class="mono">×${n}</span></div>`).join("")||'<p class="sub">No errors logged yet.</p>'}
       ${highConfFail.length?`<p class="sub" style="color:var(--warn);margin-top:.5rem">${highConfFail.length} high-confidence failure(s) — confidence ≠ evidence.</p>`:""}
     </div>
   </div>
-  <div class="card" style="margin-top:1rem"><div class="plan-col-head"><h3>Exercise log</h3><button class="btn btn-sm btn-primary" data-action="q-exercise-add">＋ Exercise</button></div>
+  <div class="card" style="margin-top:1rem"><div class="plan-col-head"><h3>Exercise log</h3><button class="btn btn-sm btn-primary" data-action="q-exercise-add">${UI_I.plus} Exercise</button></div>
     <div class="table-wrap"><table class="tbl"><thead><tr><th>Exercise</th><th>Type</th><th>Topic</th><th>Status</th><th>Attempts</th><th>Time</th><th></th></tr></thead><tbody>
     ${ex.map(e=>{const t=qTopicById(e.topicId);
       return `<tr><td>${esc(e.title)}</td><td>${Q_EXERCISE_TYPE_LABELS[e.type]}</td><td>${t?esc(t.title):"—"}</td>
       <td><span class="pill">${e.status}</span></td><td class="mono">${e.attemptCount||0}</td><td class="mono">${fmtP(e.timeSpentSeconds||0)}</td>
-      <td style="white-space:nowrap"><button class="icon-btn" data-action="q-exercise-attempt" data-v="${e.id}" title="Log attempt" aria-label="Log attempt">⚗</button>
-      <button class="icon-btn" data-action="q-exercise-edit" data-v="${e.id}" title="Edit" aria-label="Edit">✎</button></td></tr>`;}).join("")||`<tr><td colspan="7"><p class="sub">No exercises yet. <button class="linklike" data-action="q-exercise-add">Add one →</button></p></td></tr>`}
+      <td style="white-space:nowrap"><button class="icon-btn" data-action="q-exercise-attempt" data-v="${e.id}" title="Log attempt" aria-label="Log attempt">${UI_I.flask}</button>
+      <button class="icon-btn" data-action="q-exercise-edit" data-v="${e.id}" title="Edit" aria-label="Edit">${UI_I.pen}</button></td></tr>`;}).join("")||`<tr><td colspan="7"><p class="sub">No exercises yet. <button class="linklike" data-action="q-exercise-add">Add one →</button></p></td></tr>`}
     </tbody></table></div></div>`;
 }
 function qExerciseAttemptModal(e){
@@ -816,8 +816,8 @@ function qExerciseAttemptModal(e){
           Repos.update("quantumTopics",t.id,{evidence:ev,lastStudiedAt:Date.now(),
             totalStudySeconds:(t.totalStudySeconds||0)+mins*60},"q-exercise-evidence");}
       }
-      QuantumWorkspace.render();toast("Attempt logged ✓");
-    },"Log attempt","⚗");
+      QuantumWorkspace.render();toast("Attempt logged");
+    },"Log attempt",UI_I.flask);
 }
 /* ---------- 19.13 Qiskit Lab ---------- */
 function qReproChecklist(x){
@@ -831,23 +831,23 @@ function qReproChecklist(x){
   const done=items.filter(i=>i[1]).length;
   return `<div class="kv"><span class="k">Reproducibility</span><span class="mono">${done}/${items.length}</span></div>
     <div style="display:flex;flex-wrap:wrap;gap:.3rem;margin-top:.3rem">
-    ${items.map(([l,ok])=>`<span class="pill ${ok?"low":""}" title="${l}">${ok?"✓":"○"} ${l}</span>`).join("")}</div>`;
+    ${items.map(([l,ok])=>`<span class="pill ${ok?"low":""}" title="${l}">${ok?UI_I.check:"○"} ${l}</span>`).join("")}</div>`;
 }
 function qLabHTML(){
   const xp=S.quantumExperiments.slice().sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
-  return `<div class="card"><div class="plan-col-head"><h3>Experiment log</h3><button class="btn btn-sm btn-primary" data-action="q-experiment-add">＋ Experiment</button></div>
+  return `<div class="card"><div class="plan-col-head"><h3>Experiment log</h3><button class="btn btn-sm btn-primary" data-action="q-experiment-add">${UI_I.plus} Experiment</button></div>
     <div class="table-wrap"><table class="tbl"><thead><tr><th>Experiment</th><th>Status</th><th>Backend</th><th>Qubits</th><th>Shots</th><th>Result</th><th></th></tr></thead><tbody>
     ${xp.map(x=>`<tr><td><button class="linklike" data-action="q-experiment-open" data-v="${x.id}">${esc(x.title)}</button>
       <br/><small style="color:var(--faint)">${esc(x.qiskitVersion||"")}${x.qiskitVersion&&x.backend?" · ":""}${esc(x.backend||x.simulator||"")}</small></td>
       <td><span class="pill">${x.status}</span></td><td class="mono">${esc(x.backend||x.simulator||"—")}</td>
       <td class="mono">${x.qubitCount||"—"}</td><td class="mono">${x.shotCount||"—"}</td>
       <td><small>${esc((x.resultSummary||"").slice(0,60))}</small></td>
-      <td style="white-space:nowrap"><button class="icon-btn" data-action="q-experiment-edit" data-v="${x.id}" aria-label="Edit">✎</button></td></tr>`).join("")
+      <td style="white-space:nowrap"><button class="icon-btn" data-action="q-experiment-edit" data-v="${x.id}" aria-label="Edit">${UI_I.pen}</button></td></tr>`).join("")
       ||`<tr><td colspan="7"><p class="sub">No experiments yet. <button class="linklike" data-action="q-experiment-add">Log your first →</button></p></td></tr>`}
     </tbody></table></div></div>
-  <div class="card" style="margin-top:1rem"><div class="plan-col-head"><h3>🎯 Demonstrable skills</h3><button class="btn btn-sm" data-action="q-skill-add">＋ Skill</button></div>
+  <div class="card" style="margin-top:1rem"><div class="plan-col-head"><h3>${UI_I.target} Demonstrable skills</h3><button class="btn btn-sm" data-action="q-skill-add">${UI_I.plus} Skill</button></div>
     <div style="display:flex;flex-wrap:wrap;gap:.4rem">
-    ${S.quantumSkills.map(s=>`<span class="pill ${s.level==="proficient"?"low":s.level==="demonstrated"?"med":""}" title="${esc(s.description||s.title)}">${s.level==="proficient"?"★":s.level==="demonstrated"?"✓":"○"} ${esc(s.title)}</span>`).join("")||'<p class="sub">No skills tracked yet.</p>'}
+    ${S.quantumSkills.map(s=>`<span class="pill ${s.level==="proficient"?"low":s.level==="demonstrated"?"med":""}" title="${esc(s.description||s.title)}">${s.level==="proficient"?UI_I.star:s.level==="demonstrated"?UI_I.check:"○"} ${esc(s.title)}</span>`).join("")||'<p class="sub">No skills tracked yet.</p>'}
     </div></div>`;
 }
 function qExperimentDrawer(x){
@@ -876,17 +876,17 @@ function qExperimentDrawer(x){
      <div style="margin-top:.6rem"><label class="f" for="qxInterp">Interpretation</label>
        <textarea class="input" id="qxInterp" rows="2" style="margin-top:.32rem">${esc(x.interpretation||"")}</textarea></div>
      <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.8rem">
-       <button class="btn btn-sm btn-primary" data-action="q-experiment-save-interp" data-v="${x.id}">💾 Save interpretation</button>
+       <button class="btn btn-sm btn-primary" data-action="q-experiment-save-interp" data-v="${x.id}">${UI_I.save} Save interpretation</button>
        <button class="btn btn-sm" data-action="q-experiment-edit" data-v="${x.id}">Edit all fields</button>
        <button class="btn btn-sm" data-action="q-experiment-compare" data-v="${x.id}">⇄ Compare runs</button>
      </div>`,
-    ()=>{},"Close","🧪");
+    ()=>{},"Close",UI_I.flask);
 }
 /* ---------- 19.14 Projects ---------- */
 function qProjectsHTML(){
   const ps=S.quantumProjects.slice().sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
   return `<div class="card" style="margin-bottom:1rem"><div class="plan-col-head"><h3>Starter templates</h3><span class="sub">editable · deletable</span></div>
-    <div style="display:flex;gap:.4rem;flex-wrap:wrap">${Q_PROJECT_TEMPLATES.map((t,i)=>`<button class="chip" data-action="q-proj-from-template" data-v="${i}" title="${esc(t.question)}">＋ ${esc(t.title)}</button>`).join("")}</div></div>
+    <div style="display:flex;gap:.4rem;flex-wrap:wrap">${Q_PROJECT_TEMPLATES.map((t,i)=>`<button class="chip" data-action="q-proj-from-template" data-v="${i}" title="${esc(t.question)}">${UI_I.plus} ${esc(t.title)}</button>`).join("")}</div></div>
   <div class="grid g2">
   ${ps.map(p=>{
     const ms=p.milestones||[],done=ms.filter(m=>m.done).length;
@@ -897,9 +897,9 @@ function qProjectsHTML(){
       <p class="sub" style="margin-top:.3rem">${done}/${ms.length} milestones · ${xp.length} experiments</p>
       ${p.nextAction?`<p class="sub"><b>Next:</b> ${esc(p.nextAction)}</p>`:""}
       <div style="display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.6rem">
-        <button class="btn btn-sm btn-primary" data-action="q-focus-project" data-v="${p.id}">▶ Focus</button>
+        <button class="btn btn-sm btn-primary" data-action="q-focus-project" data-v="${p.id}">${UI_I.play} Focus</button>
         <button class="btn btn-sm" data-action="q-project-open" data-v="${p.id}">Open →</button>
-        <button class="btn btn-sm btn-ghost" data-action="q-project-edit" data-v="${p.id}">✎</button>
+        <button class="btn btn-sm btn-ghost" data-action="q-project-edit" data-v="${p.id}">${UI_I.pen}</button>
       </div></div>`;}).join("")||'<div class="card"><p class="sub">No projects yet. Start from a template above.</p></div>'}
   </div>`;
 }
@@ -919,12 +919,12 @@ function qProjectDrawer(p){
      ${p.limitations?`<p class="sub"><b>Limitations:</b> ${esc(p.limitations)}</p>`:""}
      ${p.nextAction?`<p class="sub"><b>Next action:</b> ${esc(p.nextAction)}</p>`:""}
      <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.8rem">
-       <button class="btn btn-sm btn-primary" data-action="q-focus-project" data-v="${p.id}">▶ Start Focus</button>
-       <button class="btn btn-sm" data-action="q-project-plan" data-v="${p.id}">▦ Plan session</button>
-       <button class="btn btn-sm" data-action="q-project-note" data-v="${p.id}">✎ Note</button>
+       <button class="btn btn-sm btn-primary" data-action="q-focus-project" data-v="${p.id}">${UI_I.play} Start Focus</button>
+       <button class="btn btn-sm" data-action="q-project-plan" data-v="${p.id}">${UI_I.calendar} Plan session</button>
+       <button class="btn btn-sm" data-action="q-project-note" data-v="${p.id}">${UI_I.pen} Note</button>
        <button class="btn btn-sm" data-action="q-project-edit" data-v="${p.id}">Edit</button>
      </div>`,
-    ()=>{},"Close","🚀");
+    ()=>{},"Close",UI_I.rocket);
 }
 /* ---------- 19.15 Papers (unified library + quantum filter) ---------- */
 let qPaperCat="all",qPaperStage="all";
@@ -939,8 +939,8 @@ function qPapersHTML(){
     <div style="display:flex;gap:.4rem;flex-wrap:wrap">
     <select class="input" data-qsel="papercat" style="width:auto" aria-label="Category filter"><option value="all">All categories</option>${Object.entries(Q_PAPER_CAT_LABELS).map(([v,l])=>`<option value="${v}"${qPaperCat===v?" selected":""}>${l}</option>`).join("")}</select>
     <select class="input" data-qsel="paperstage" style="width:auto" aria-label="Reading stage filter"><option value="all">All stages</option>${Q_PAPER_STAGES.map(s=>`<option${qPaperStage===s?" selected":""}>${s}</option>`).join("")}</select>
-    <button class="btn btn-sm" data-action="q-papers-csv">⤓ CSV</button>
-    <button class="btn btn-sm btn-primary" data-action="add-paper">＋ Paper</button></div></div>
+    <button class="btn btn-sm" data-action="q-papers-csv">${UI_I.download} CSV</button>
+    <button class="btn btn-sm btn-primary" data-action="add-paper">${UI_I.plus} Paper</button></div></div>
     <p class="sub" style="margin-bottom:.5rem">Unified library — quantum papers are filtered here, never duplicated. ${list.length} shown.</p>
     <div class="table-wrap"><table class="tbl"><thead><tr><th>Paper</th><th>Year</th><th>Category</th><th>Main result</th><th>Claim</th><th>Limitation</th><th>Stage</th><th></th></tr></thead><tbody>
     ${m.map(r=>{const p=S.papers.find(x=>x.id===r[0]);
@@ -948,10 +948,10 @@ function qPapersHTML(){
       <td class="mono">${r[2]}</td><td><small>${r[3]}</small></td><td><small>${esc((r[5]||"").slice(0,80))||esc((p.mainResult||"").slice(0,80))}</small></td>
       <td><small>${esc((p.claimedAdvantage||"").slice(0,60))}</small></td><td><small>${esc((p.limitation||"").slice(0,60))}</small></td>
       <td><span class="pill">${p.readingStage||"inbox"}</span></td>
-      <td><button class="icon-btn" data-action="edit-paper" data-id="${p.id}" aria-label="Edit paper">✎</button></td></tr>`;}).join("")
+      <td><button class="icon-btn" data-action="edit-paper" data-id="${p.id}" aria-label="Edit paper">${UI_I.pen}</button></td></tr>`;}).join("")
       ||`<tr><td colspan="8"><p class="sub">No quantum papers yet. Tag a paper with a quantum category (edit any paper → Ψ Quantum fields).</p></td></tr>`}
     </tbody></table></div></div>
-  <div class="card" style="margin-top:1rem"><div class="plan-col-head"><h3>📋 Paper review template</h3><span class="sub">ask before you cite</span></div>
+  <div class="card" style="margin-top:1rem"><div class="plan-col-head"><h3>${UI_I.clipboard} Paper review template</h3><span class="sub">ask before you cite</span></div>
     <ol style="margin:.4rem 0 0 1.2rem;display:flex;flex-direction:column;gap:.25rem" class="sub">
     <li>What problem is addressed? Why is it important?</li><li>What is the quantum contribution?</li>
     <li>What assumptions are made? What hardware or simulator is used?</li><li>What are the qubit and circuit requirements?</li>
@@ -970,7 +970,7 @@ function qPapersCSV(){
   const blob=new Blob([csv],{type:"text/csv"});
   const a=document.createElement("a");a.href=URL.createObjectURL(blob);
   a.download="quantum-papers.csv";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
-  toast("Literature matrix exported ⤓");
+  toast("Literature matrix exported");
 }
 /* ---------- 19.16 Resources (unified hub + quantum views) ---------- */
 const Q_RESOURCE_TEMPLATES=[
@@ -980,28 +980,28 @@ const Q_RESOURCE_TEMPLATES=[
  ["Qiskit Machine Learning","documentation","","Quantum kernels and quantum neural networks (advanced branch)."]];
 function qResourcesHTML(){
   const list=S.resources.filter(r=>r.quantum||r.quantumStage!=null||/quantum|qiskit/i.test(r.title||""));
-  return `<div class="card"><div class="plan-col-head"><h3>Quantum resources</h3><button class="btn btn-sm btn-primary" data-action="add-resource">＋ Resource</button></div>
+  return `<div class="card"><div class="plan-col-head"><h3>Quantum resources</h3><button class="btn btn-sm btn-primary" data-action="add-resource">${UI_I.plus} Resource</button></div>
     <p class="sub" style="margin-bottom:.6rem">Unified Resource Hub — quantum views here, never a second database. Link resources to roadmap stages.</p>
     <div class="table-wrap"><table class="tbl"><thead><tr><th>Resource</th><th>Type</th><th>Stage</th><th>Progress</th><th>Rating</th><th></th></tr></thead><tbody>
     ${list.map(r=>`<tr><td><b>${esc(r.title)}</b><br/><small style="color:var(--faint)">${esc(r.author||r.provider||"")}</small></td>
       <td>${r.kind||"—"}</td><td class="mono">${r.quantumStage??"—"}</td>
       <td><div class="bar" style="min-width:80px"><i style="width:${r.progress||0}%"></i></div></td>
       <td class="mono">${r.rating||"—"}/5</td>
-      <td><button class="icon-btn" data-action="edit-resource" data-id="${r.id}" aria-label="Edit">✎</button></td></tr>`).join("")
+      <td><button class="icon-btn" data-action="edit-resource" data-id="${r.id}" aria-label="Edit">${UI_I.pen}</button></td></tr>`).join("")
       ||`<tr><td colspan="6"><p class="sub">No quantum resources yet.</p></td></tr>`}
     </tbody></table></div></div>
-  <div class="card" style="margin-top:1rem"><div class="plan-col-head"><h3>📚 Official starting templates</h3><span class="sub">empty — fill as you go, nothing pre-marked complete</span></div>
+  <div class="card" style="margin-top:1rem"><div class="plan-col-head"><h3>${UI_I.book} Official starting templates</h3><span class="sub">empty — fill as you go, nothing pre-marked complete</span></div>
     ${Q_RESOURCE_TEMPLATES.map(([t,kind,url,note],i)=>`
       <div class="row-item"><div class="t"><b>${esc(t)}</b><small>${kind} · ${esc(note)}</small>${url?`<br/><small class="mono">${esc(url)}</small>`:""}</div>
-      <button class="btn btn-sm" data-action="q-resource-from-template" data-v="${i}">＋ Add</button></div>`).join("")}</div>`;
+      <button class="btn btn-sm" data-action="q-resource-from-template" data-v="${i}">${UI_I.plus} Add</button></div>`).join("")}</div>`;
 }
 /* ---------- 19.17 Reviews ---------- */
 function qReviewsHTML(){
   const q=qReviewQueue();
   const hist=S.quantumReviews.slice().sort((a,b)=>b.createdAt-a.createdAt).slice(0,20);
-  return `<div class="card"><div class="plan-col-head"><h3>🔁 Review queue</h3>
+  return `<div class="card"><div class="plan-col-head"><h3>${UI_I.repeat} Review queue</h3>
     <span class="sub">${q.length} due · sorted: overdue → weak evidence → priority</span>
-    ${q.length?`<button class="btn btn-sm btn-primary" data-action="q-review-start">▶ Start</button>`:""}</div>
+    ${q.length?`<button class="btn btn-sm btn-primary" data-action="q-review-start">${UI_I.play} Start</button>`:""}</div>
     ${q.map(t=>{const m=qMastery(t);
       return `<div class="row-item"><div class="t"><b>${esc(t.title)}</b>
       <small>due ${t.nextReviewAt} · evidence ${m.tested}/${m.total} · ${qMasteryLine(t)}</small></div>
@@ -1038,7 +1038,7 @@ function qInsightsHTML(){
   const impl=topics.filter(t=>(Q_EVIDENCE_LEVELS[(t.evidence||{}).implement]??0)>=2).length;
   const f=(label,value,formula)=>`<div class="kv"><span class="k">${label}</span><span class="mono">${value}</span></div><p class="sub" style="color:var(--faint);margin:-.3rem 0 .5rem">${formula}</p>`;
   return `<div class="grid g2">
-  <div class="card"><div class="plan-col-head"><h3>📊 Evidence</h3></div>
+  <div class="card"><div class="plan-col-head"><h3>${UI_I.chart} Evidence</h3></div>
     ${f("Study time by stage",byStage.filter(s=>s.secs>0).map(s=>`${s.name.split(" ")[0]}: ${fmtP(s.secs)}`).join(" · ")||"No data","Σ totalStudySeconds per topic, grouped by roadmap stage")}
     ${f("Topics by status",Object.entries(byStatus).map(([k,v])=>`${k}: ${v}`).join(" · ")||"No data","count of topics per workflow status")}
     ${f("Exercise success",ex.length?`${solved}/${ex.length} solved`:"No data",`solved ÷ all exercises (${ex.length})`)}
@@ -1047,7 +1047,7 @@ function qInsightsHTML(){
     ${f("Projects completed",projDone,"status = completed")}
     ${f("Papers read & critiqued",papersRead,"quantum papers with readingStage ≥ annotated")}
   </div>
-  <div class="card"><div class="plan-col-head"><h3>🔍 Diagnosis</h3></div>
+  <div class="card"><div class="plan-col-head"><h3>${UI_I.search} Diagnosis</h3></div>
     ${f("Confidence vs evidence mismatch",mismatched.length?mismatched.slice(0,5).map(t=>t.title).join("; "):"none","confidence ≥4 but evidence avg <2 with ≥1 dimension tested")}
     ${f("Most neglected important topic",neglected?neglected.title:"none","importance ≥4, not demonstrated, oldest lastStudiedAt")}
     ${f("Prerequisite bottlenecks",bottlenecks.length?bottlenecks.map(t=>`${t.title} (needs ${qMissingPrereqs(t).map(m=>m.title).join(", ")})`).join("; "):"none","learning/practicing topics with undemonstrated prerequisites")}
@@ -1056,7 +1056,7 @@ function qInsightsHTML(){
     ${topErr.map(([c,n])=>`<div class="kv"><span class="k" style="padding-left:1rem">${Q_ERROR_LABELS[c]}</span><span class="mono">×${n}</span></div>`).join("")}
     <p class="sub" style="color:var(--faint)">frequency across exercise attempts</p>
   </div></div>
-  <div class="card" style="margin-top:1rem"><div class="plan-col-head"><h3>✅ Research readiness checklist</h3><span class="sub">objective evidence only — each item links to it</span></div>
+  <div class="card" style="margin-top:1rem"><div class="plan-col-head"><h3>${UI_I.check} Research readiness checklist</h3><span class="sub">objective evidence only — each item links to it</span></div>
     ${qReadinessHTML()}
   </div>`;
 }
@@ -1085,7 +1085,7 @@ function qReadinessHTML(){
     ["Can critique quantum-advantage claims",
       S.papers.some(p=>p.quantumCategory&&["critiqued","cited"].includes(p.readingStage)),"paper at critiqued stage or beyond"]];
   return items.map(([label,ok,ev])=>`
-    <div class="kv"><span class="k">${ok?"✅":"○"} ${label}</span><span class="sub">${ok?ev:"no evidence yet"}</span></div>`).join("");
+    <div class="kv"><span class="k">${ok?UI_I.check:"○"} ${label}</span><span class="sub">${ok?ev:"no evidence yet"}</span></div>`).join("");
 }
 /* ---------- 19.19 Quantum actions ---------- */
 function qFocusModal(preset){
@@ -1109,8 +1109,8 @@ function qFocusModal(preset){
       startFocusSession("Focus",String(v.subject||"Quantum study").trim()||"Quantum study",mins,{
         taskId:v.taskId||null,blockId:v.blockId||null,
         quantumTopicId:v.quantumTopicId||null,quantumProjectId:v.quantumProjectId||null});
-      go("focus");toast("Quantum focus started Ψ");
-    },"▶ Start focus","Ψ");
+      go("focus");toast("Quantum focus started");
+    },"▶ Start focus",UI_I.atom);
 }
 function qPlanModal(preset){
   /* preset: {title, quantumTopicId, quantumProjectId} — creates a planner block */
@@ -1128,8 +1128,8 @@ function qPlanModal(preset){
         taskId:null,projectId:null,intention:String(v.intention||"").trim(),buffer:false,status:"planned",
         quantumTopicId:(preset&&preset.quantumTopicId)||null,quantumProjectId:(preset&&preset.quantumProjectId)||null,
         actualStart:null,actualEnd:null,sessionIds:[]},"q-plan");
-      go("planner");toast("Planned ✓ — link preserved");
-    },"▦ Plan","▦");
+      go("planner");toast("Planned — link preserved");
+    },"▦ Plan",UI_I.calendar);
 }
 function qNoteModal(preset){
   /* uses the existing Notes system with a quantum type + links */
@@ -1142,8 +1142,8 @@ function qNoteModal(preset){
         body:String(v.body||"").trim(),tags:["quantum"],
         quantumTopicId:preset.quantumTopicId||null,quantumProjectId:preset.quantumProjectId||null,
         updated:dayKey()},"q-note");
-      toast("Note saved in Concept Notes ✓");
-    },"💾 Save note","✎");
+      toast("Note saved in Concept Notes");
+    },"Save note",UI_I.save);
 }
 /* quick capture → quantum inbox */
 function qCaptureModal(){
@@ -1154,8 +1154,8 @@ function qCaptureModal(){
     v=>{
       Repos.add("quantumReviews",{topicId:null,result:"forgot",timeSpentSeconds:0,createdAt:Date.now(),
         _inbox:true,inboxType:v.ctype,text:String(v.text||"").trim(),nextAction:"",nextReviewAt:null,mistakes:[]},"q-capture");
-      toast("Captured → Quantum Inbox ✓");
-    },"⚡ Capture","⚡");
+      toast("Captured → Quantum Inbox");
+    },"Capture",UI_I.zap);
 }
 const Q_ACTIONS={
   "q-tab":(el,ds)=>{quantumTab=ds.v;QuantumWorkspace.render();},
@@ -1176,7 +1176,7 @@ const Q_ACTIONS={
   "q-focus-project":(el,ds)=>{const p=S.quantumProjects.find(x=>x.id===ds.v);if(p)qFocusModal({title:p.title,quantumProjectId:p.id});},
   "q-plan":()=>qPlanModal(null),
   "q-capture":()=>qCaptureModal(),
-  "q-review-start":()=>{const q=qReviewQueue();if(q.length)qReviewModal(q[0]);else toast("Review queue is clear ✓");},
+  "q-review-start":()=>{const q=qReviewQueue();if(q.length)qReviewModal(q[0]);else toast("Review queue is clear");},
   "q-exercise-add":()=>qExerciseModal(null),
   "q-exercise-edit":(el,ds)=>{const e=S.quantumExercises.find(x=>x.id===ds.v);if(e)qExerciseModal(e);},
   "q-exercise-attempt":(el,ds)=>{const e=S.quantumExercises.find(x=>x.id===ds.v);if(e)qExerciseAttemptModal(e);},
@@ -1185,7 +1185,7 @@ const Q_ACTIONS={
   "q-experiment-edit":(el,ds)=>{const x=S.quantumExperiments.find(e=>e.id===ds.v);if(x)qExperimentModal(x);},
   "q-experiment-open":(el,ds)=>{const x=S.quantumExperiments.find(e=>e.id===ds.v);if(x)qExperimentDrawer(x);},
   "q-experiment-save-interp":(el,ds)=>{const v=(document.getElementById("qxInterp")||{}).value||"";
-    Repos.update("quantumExperiments",ds.v,{interpretation:String(v).trim()},"q-exp-interp");toast("Interpretation saved ✓");},
+    Repos.update("quantumExperiments",ds.v,{interpretation:String(v).trim()},"q-exp-interp");toast("Interpretation saved");},
   "q-experiment-compare":(el,ds)=>{const x=S.quantumExperiments.find(e=>e.id===ds.v);if(x)qCompareModal(x);},
   "q-experiment-del":(el,ds)=>{if(confirm("Delete this experiment?")){Repos.remove("quantumExperiments",ds.v,"q-exp-del");QuantumWorkspace.render();}},
   "q-skill-add":()=>qSkillModal(null),
@@ -1200,7 +1200,7 @@ const Q_ACTIONS={
   "q-project-note":(el,ds)=>{const p=S.quantumProjects.find(x=>x.id===ds.v);if(p)qNoteModal({kind:"project",title:"Note: "+p.title,quantumProjectId:p.id});},
   "q-project-del":(el,ds)=>{if(confirm("Delete this project? Experiments keep their records.")){Repos.remove("quantumProjects",ds.v,"q-project-del");QuantumWorkspace.render();}},
   "q-papers-csv":()=>qPapersCSV(),
-  "q-inbox-done":(el,ds)=>{Repos.remove("quantumReviews",ds.v,"q-inbox-done");QuantumWorkspace.render();toast("Triaged ✓");},
+  "q-inbox-done":(el,ds)=>{Repos.remove("quantumReviews",ds.v,"q-inbox-done");QuantumWorkspace.render();toast("Triaged");},
   "q-inbox-convert":(el,ds)=>{const r=S.quantumReviews.find(x=>x.id===ds.v);if(!r)return;const k=ds.k,text=r.text||"";
     if(k==="topic")qTopicModal({title:text});
     else if(k==="note")qNoteModal({kind:"topic",title:"Note: "+text});
@@ -1236,7 +1236,7 @@ document.addEventListener("change",e=>{
   const p=S.quantumProjects.find(x=>x.id===pid);if(!p||!p.milestones||!p.milestones[+idx])return;
   const ms=p.milestones.slice();ms[+idx]=Object.assign({},ms[+idx],{done:cb.checked});
   Repos.update("quantumProjects",pid,{milestones:ms},"q-milestone");
-  toast(cb.checked?"Milestone done ✓":"Milestone reopened");
+  toast(cb.checked?"Milestone done":"Milestone reopened");
 });
 /* quantum paper/reading-stage select filters */
 document.addEventListener("change",e=>{

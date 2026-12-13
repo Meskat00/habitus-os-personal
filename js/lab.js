@@ -19,7 +19,7 @@ function convMatrixHTML(){
   const runs=S.calcRuns.filter(r=>!pid||r.projectId===pid);
   const cuts=[...new Set(runs.map(r=>+r.cutoff).filter(v=>v>0))].sort((a,b)=>a-b);
   const kgs=[...new Set(runs.map(r=>r.kgrid).filter(Boolean))].sort();
-  if(!cuts.length||!kgs.length)return emptyHTML("🧪","No convergence data yet — log runs with cutoff + k-grid.");
+  if(!cuts.length||!kgs.length)return emptyHTML(UI_I.flask,"No convergence data yet — log runs with cutoff + k-grid.");
   const cell=(c,k)=>runs.filter(r=>+r.cutoff===c&&r.kgrid===k).sort((a,b)=>String(b.date||"").localeCompare(String(a.date||"")))[0];
   return `<div class="table-wrap"><table class="matrix" aria-label="Convergence matrix"><thead><tr><th>cutoff ↓ · k-grid →</th>${kgs.map(k=>`<th>${esc(k)}</th>`).join("")}</tr></thead><tbody>
   ${cuts.map(c=>`<tr><th>${c} eV</th>${kgs.map(k=>{const r=cell(c,k);
@@ -31,33 +31,33 @@ function convMatrixHTML(){
 function runListHTML(){
   let list=[...S.calcRuns].reverse();
   if(runFilter!=="all")list=list.filter(r=>r.status===runFilter);
-  if(!list.length)return emptyHTML("⚗️","No calculation runs logged.");
+  if(!list.length)return emptyHTML(UI_I.flask,"No calculation runs logged.");
   return `<div class="table-wrap"><table class="dtable"><thead><tr><th>Structure</th><th>Method</th><th>Cutoff</th><th>k-grid</th><th>Status</th><th>Energy</th><th></th></tr></thead><tbody>
   ${list.map(r=>`<tr><td><b>${esc(r.structure||"—")}</b><br/><small style="color:var(--faint)">${esc(r.code||"")}${r.version?" "+esc(r.version):""}</small></td>
     <td>${esc(r.method||"—")}</td><td class="mono">${r.cutoff||"—"}</td><td class="mono">${esc(r.kgrid||"—")}</td>
     <td><span class="pill ${r.status==="converged"?"low":r.status==="failed"?"high":r.status==="running"?"info":"neutral"}">${esc(r.status)}</span></td>
     <td class="mono">${r.energy??"—"}</td>
-    <td style="white-space:nowrap"><button class="icon-btn" data-action="edit-calcrun" data-id="${r.id}" aria-label="Edit run">✎</button><button class="icon-btn" data-action="del-calcrun" data-id="${r.id}" aria-label="Delete run">✕</button></td></tr>`).join("")}
+    <td style="white-space:nowrap"><button class="icon-btn" data-action="edit-calcrun" data-id="${r.id}" aria-label="Edit run">${UI_I.pen}</button><button class="icon-btn" data-action="del-calcrun" data-id="${r.id}" aria-label="Delete run">${UI_I.x}</button></td></tr>`).join("")}
   </tbody></table></div>`;
 }
 function paperListHTML(){
   let list=[...S.papers].reverse();
   if(paperFilter!=="all")list=list.filter(p=>p.status===paperFilter);
-  if(!list.length)return emptyHTML("📄","No papers yet. Build your literature matrix.");
-  return list.map(p=>`<div class="row-item"><div class="habit-dot" aria-hidden="true">📄</div>
+  if(!list.length)return emptyHTML(UI_I.file,"No papers yet. Build your literature matrix.");
+  return list.map(p=>`<div class="row-item"><div class="habit-dot" aria-hidden="true">${UI_I.file}</div>
     <div class="t"><b>${p.url?`<a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.title)}</a>`:esc(p.title)}</b>
     <small>${esc(p.authors||"")} ${p.year?`(${p.year})`:""}${p.journal?` · ${esc(p.journal)}`:""}${p.volume?` ${esc(p.volume)}`:""}${p.pages?`:${esc(p.pages)}`:""}${p.venue?` · ${esc(p.venue)}`:""} · <span class="pill ${p.status==="read"?"low":"neutral"}">${p.status}</span>${p.rating?` · ${"★".repeat(p.rating)}`:""}${p.relevance?` · relevance ${p.relevance}/5`:""}</small>
-    ${p.material?`<small>⚛ ${esc(p.material)}${p.method?` · ${esc(p.method)}`:""}</small>`:""}
-    ${p.numericalResult?`<small>📊 ${esc(p.numericalResult)}</small>`:""}
-    ${p.keyFindings?`<small style="white-space:normal">🔑 ${esc(p.keyFindings)}</small>`:""}</div>
-    <button class="icon-btn" data-action="edit-paper" data-id="${p.id}" aria-label="Edit paper">✎</button>
-    <button class="icon-btn" data-action="del-paper" data-id="${p.id}" aria-label="Delete paper">✕</button></div>`).join("");
+    ${p.material?`<small>${UI_I.atom} ${esc(p.material)}${p.method?` · ${esc(p.method)}`:""}</small>`:""}
+    ${p.numericalResult?`<small>${UI_I.chart} ${esc(p.numericalResult)}</small>`:""}
+    ${p.keyFindings?`<small style="white-space:normal">${UI_I.key} ${esc(p.keyFindings)}</small>`:""}</div>
+    <button class="icon-btn" data-action="edit-paper" data-id="${p.id}" aria-label="Edit paper">${UI_I.pen}</button>
+    <button class="icon-btn" data-action="del-paper" data-id="${p.id}" aria-label="Delete paper">${UI_I.x}</button></div>`).join("");
 }
 function msPipeHTML(){
   return `<div class="pipe">${MS_STAGES.map(st=>`<div class="pipe-col"><div class="pipe-head">${st}<span class="mono">${S.manuscripts.filter(m=>m.stage===st).length}</span></div>
     ${S.manuscripts.filter(m=>m.stage===st).map(m=>{const pr=m.projectId?byId(S.projects,m.projectId):null;
-      return `<div class="pipe-card"><b>${esc(m.title)}</b>${pr?`<small>⚛ ${esc(pr.title)}</small>`:""}${m.target?`<small>🎯 ${esc(m.target)}</small>`:""}
-      <div class="pipe-nav"><button class="icon-btn" data-action="ms-move" data-id="${m.id}" data-d="-1" aria-label="Move back" ${st===MS_STAGES[0]?"disabled":""}>◀</button><button class="icon-btn" data-action="edit-manuscript" data-id="${m.id}" aria-label="Edit manuscript">✎</button><button class="icon-btn" data-action="ms-move" data-id="${m.id}" data-d="1" aria-label="Move forward" ${st===MS_STAGES[MS_STAGES.length-1]?"disabled":""}>▶</button><button class="icon-btn" data-action="del-manuscript" data-id="${m.id}" aria-label="Delete manuscript">✕</button></div></div>`;}).join("")}
+      return `<div class="pipe-card"><b>${esc(m.title)}</b>${pr?`<small>${UI_I.atom} ${esc(pr.title)}</small>`:""}${m.target?`<small>${UI_I.target} ${esc(m.target)}</small>`:""}
+      <div class="pipe-nav"><button class="icon-btn" data-action="ms-move" data-id="${m.id}" data-d="-1" aria-label="Move back" ${st===MS_STAGES[0]?"disabled":""}>◀</button><button class="icon-btn" data-action="edit-manuscript" data-id="${m.id}" aria-label="Edit manuscript">${UI_I.pen}</button><button class="icon-btn" data-action="ms-move" data-id="${m.id}" data-d="1" aria-label="Move forward" ${st===MS_STAGES[MS_STAGES.length-1]?"disabled":""}>${UI_I.play}</button><button class="icon-btn" data-action="del-manuscript" data-id="${m.id}" aria-label="Delete manuscript">${UI_I.x}</button></div></div>`;}).join("")}
     </div>`).join("")}</div>`;
 }
 
@@ -90,7 +90,7 @@ function calcRunModal(r){
       commit(isNew?"add-calcrun":"edit-calcrun",()=>{
         if(isNew)S.calcRuns.push(Object.assign({id:uid()},obj));else Object.assign(r,obj);});
       Regions.runs();Regions.labMatrix();toast(isNew?"Run logged":"Run updated");},
-    isNew?"Log run":"Save","⚗️");
+    isNew?"Log run":"Save",UI_I.flask);
 }
 /* ---------- paper modal ---------- */
 function paperModal(p){
@@ -111,10 +111,10 @@ function paperModal(p){
     `<label class="f" for="mPaQuote">Quote (with page)</label><textarea class="input" id="mPaQuote" name="quote" rows="2" style="margin-top:.32rem" placeholder="“…“ (p. 4)">${esc(p.quote||"")}</textarea>`+
     `<div class="field-row"><div><label class="f" for="mPaStatus">Status</label><select class="input" id="mPaStatus" name="status" style="margin-top:.32rem">${["to-read","reading","read"].map(s=>`<option${p.status===s?" selected":""}>${s}</option>`).join("")}</select></div>
     <div><label class="f" for="mPaProj">Project</label><select class="input" id="mPaProj" name="projectId" style="margin-top:.32rem">${prOpts}</select></div></div>`+
-    `<div class="field-row"><div><label class="f" for="mPaRate">Rating</label><select class="input" id="mPaRate" name="rating" style="margin-top:.32rem">${[0,1,2,3,4,5].map(i=>`<option value="${i}"${+p.rating===i?" selected":""}>${i===0?"—":"★".repeat(i)}</option>`).join("")}</select></div>
+    `<div class="field-row"><div><label class="f" for="mPaRate">Rating</label><select class="input" id="mPaRate" name="rating" style="margin-top:.32rem">${[0,1,2,3,4,5].map(i=>`<option value="${i}"${+p.rating===i?" selected":""}>${i===0?"—":UI_I.star.repeat(i)}</option>`).join("")}</select></div>
     <div><label class="f" for="mPaRel">Relevance (1–5)</label><select class="input" id="mPaRel" name="relevance" style="margin-top:.32rem">${[1,2,3,4,5].map(i=>`<option${+p.relevance===i?" selected":""}>${i}</option>`).join("")}</select></div></div>`+
     `<label class="f" for="mPaKey">Key findings</label><textarea class="input" id="mPaKey" name="keyFindings" rows="2" style="margin-top:.32rem">${esc(p.keyFindings||"")}</textarea>`+
-    `<details style="margin-top:.7rem"><summary class="sub" style="cursor:pointer">Ψ Quantum computing fields</summary>
+    `<details style="margin-top:.7rem"><summary class="sub" style="cursor:pointer">${UI_I.atom} Quantum computing fields</summary>
      <div class="field-row" style="margin-top:.5rem"><div><label class="f" for="mPaQCat">Quantum category</label><select class="input" id="mPaQCat" name="quantumCategory" style="margin-top:.32rem"><option value="">— not quantum —</option>${qCatOpts}</select></div>
      <div><label class="f" for="mPaQStage">Reading stage</label><select class="input" id="mPaQStage" name="readingStage" style="margin-top:.32rem">${Q_PAPER_STAGES.map(s=>`<option${(p.readingStage||"inbox")===s?" selected":""}>${s}</option>`).join("")}</select></div></div>`+
      field("Research question","researchQuestion",p.researchQuestion||"","What problem is addressed?")+
@@ -138,7 +138,7 @@ function paperModal(p){
       commit(isNew?"add-paper":"edit-paper",()=>{
         if(isNew)S.papers.push(Object.assign({id:uid()},obj));else Object.assign(p,obj);});
       Regions.papers();toast(isNew?"Paper added":"Paper updated");},
-    isNew?"Add paper":"Save","📄");
+    isNew?"Add paper":"Save",UI_I.file);
 }
 /* ---------- manuscript modal ---------- */
 function manuscriptModal(m){
@@ -155,22 +155,22 @@ function manuscriptModal(m){
       commit(isNew?"add-manuscript":"edit-manuscript",()=>{
         if(isNew)S.manuscripts.push(Object.assign({id:uid()},obj));else Object.assign(m,obj);});
       Regions.manuscripts();toast(isNew?"Manuscript added":"Manuscript updated");},
-    isNew?"Add manuscript":"Save","📝");
+    isNew?"Add manuscript":"Save",UI_I.notebook);
 }
 /* ---------- Content Studio (P4) ---------- */
 function studioPipeHTML(){
   return `<div class="pipe-groups">${ST_GROUPS.map(gr=>`<section class="pipe-group" aria-label="${gr.name}"><div class="pipe-group-head">${gr.name}</div><div class="pipe pipe-scroll">${gr.stages.map(st=>`<div class="pipe-col"><div class="pipe-head">${st}<span class="mono">${S.studioItems.filter(m=>m.stage===st).length}</span></div>
     ${S.studioItems.filter(m=>m.stage===st).map(m=>{const g=m.goalId?byId(S.goals,m.goalId):null;
-      return `<div class="pipe-card"><b>${esc(m.title)}</b><small>${esc(m.kind||"")}${g?` · 🎯 ${esc(g.title)}`:""}</small>
-      ${m.renderStatus?`<small>🎞 ${esc(m.renderStatus)}</small>`:""}${m.publishDate?`<small>📅 ${esc(m.publishDate)}</small>`:""}
+      return `<div class="pipe-card"><b>${esc(m.title)}</b><small>${esc(m.kind||"")}${g?` · ${UI_I.target} ${esc(g.title)}`:""}</small>
+      ${m.renderStatus?`<small>${UI_I.film} ${esc(m.renderStatus)}</small>`:""}${m.publishDate?`<small>${UI_I.calendar} ${esc(m.publishDate)}</small>`:""}
       ${m.notes?`<small style="white-space:normal">${esc(m.notes.slice(0,80))}</small>`:""}
-      <div class="pipe-nav"><button class="icon-btn" data-action="st-move" data-id="${m.id}" data-d="-1" aria-label="Move back" ${st===ST_STAGES[0]?"disabled":""}>◀</button><button class="icon-btn" data-action="edit-studio" data-id="${m.id}" aria-label="Edit">✎</button><button class="icon-btn" data-action="st-move" data-id="${m.id}" data-d="1" aria-label="Move forward" ${st===ST_STAGES[ST_STAGES.length-1]?"disabled":""}>▶</button><button class="icon-btn" data-action="del-studio" data-id="${m.id}" aria-label="Delete">✕</button></div></div>`;}).join("")}
+      <div class="pipe-nav"><button class="icon-btn" data-action="st-move" data-id="${m.id}" data-d="-1" aria-label="Move back" ${st===ST_STAGES[0]?"disabled":""}>◀</button><button class="icon-btn" data-action="edit-studio" data-id="${m.id}" aria-label="Edit">${UI_I.pen}</button><button class="icon-btn" data-action="st-move" data-id="${m.id}" data-d="1" aria-label="Move forward" ${st===ST_STAGES[ST_STAGES.length-1]?"disabled":""}>${UI_I.play}</button><button class="icon-btn" data-action="del-studio" data-id="${m.id}" aria-label="Delete">${UI_I.x}</button></div></div>`;}).join("")}
     </div>`).join("")}</div></section>`).join("")}</div>`;
 }
 function viewStudio(){
   setHTML("#view",`
   ${viewHead(`Content <span class="grad">Studio</span>`,`Ideas → script → produce → edit → publish`,
-    `<button class="btn btn-primary btn-sm" data-action="add-studio">＋ New piece</button>`)}
+    `<button class="btn btn-primary btn-sm" data-action="add-studio">${UI_I.plus} New piece</button>`)}
   <div class="card"><div id="studioPipe">${studioPipeHTML()}</div></div>`);
 }
 function studioModal(s){
@@ -194,5 +194,5 @@ function studioModal(s){
       commit(isNew?"add-studio":"edit-studio",()=>{
         if(isNew)S.studioItems.push(Object.assign({id:uid()},obj));else Object.assign(s,obj);});
       Regions.studio();toast(isNew?"Piece added":"Piece updated");},
-    isNew?"Add piece":"Save","🎬");
+    isNew?"Add piece":"Save",UI_I.clapper);
 }

@@ -21,14 +21,14 @@ function execRowHTML(b){
     if(b.varianceReason)varPills+=`<span class="tag">${esc(b.varianceReason)}</span>`;
   }
   return `<div class="row-item ${b.done?"done":""}">
-    <button class="check ${b.done?"on":""}" role="checkbox" aria-checked="${!!b.done}" aria-label="Complete block: ${esc(b.title)}" data-action="bl-done" data-id="${b.id}">${b.done?"✓":""}</button>
-    <div class="t"><b>${b.buffer?"☕ ":""}${esc(b.title)}</b>
-      <small class="mono">◷ ${minFmt(b.start)}–${minFmt(b.start+b.dur)}${hasA?` &nbsp;▶ ${minFmt(b.actualStart)}–${minFmt(b.actualEnd)}`:""}</small>
+    <button class="check ${b.done?"on":""}" role="checkbox" aria-checked="${!!b.done}" aria-label="Complete block: ${esc(b.title)}" data-action="bl-done" data-id="${b.id}">${b.done?UI_I.check:""}</button>
+    <div class="t"><b>${b.buffer?UI_I.coffee+" ":""}${esc(b.title)}</b>
+      <small class="mono">${UI_I.clock} ${minFmt(b.start)}–${minFmt(b.start+b.dur)}${hasA?` &nbsp;▶ ${minFmt(b.actualStart)}–${minFmt(b.actualEnd)}`:""}</small>
       ${varPills?`<div style="margin-top:.3rem;display:flex;gap:.35rem;flex-wrap:wrap">${varPills}</div>`:""}
-      <small>${linkedTask?`🔗 ${esc(linkedTask.title)}`:""}${sessN?` · ${sessN} session${sessN>1?"s":""}`:""}${b.outcome?` · “${esc(b.outcome)}”`:""}</small>
+      <small>${linkedTask?`${UI_I.link} ${esc(linkedTask.title)}`:""}${sessN?` · ${sessN} session${sessN>1?"s":""}`:""}${b.outcome?` · “${esc(b.outcome)}”`:""}</small>
     </div>
-    ${!b.done?`<button class="icon-btn good" data-action="f-start-block" data-id="${b.id}" title="Start focus on this block" aria-label="Start focus on block">▶</button>`:""}
-    <button class="icon-btn" data-action="record-open" data-kind="timelineBlocks" data-id="${b.id}" title="Linked records" aria-label="Linked records">🔗</button>
+    ${!b.done?`<button class="icon-btn good" data-action="f-start-block" data-id="${b.id}" title="Start focus on this block" aria-label="Start focus on block">${UI_I.play}</button>`:""}
+    <button class="icon-btn" data-action="record-open" data-kind="timelineBlocks" data-id="${b.id}" title="Linked records" aria-label="Linked records">${UI_I.link}</button>
   </div>`;
 }
 function completeBlockModal(b){
@@ -48,8 +48,8 @@ function completeBlockModal(b){
       const as=clamp(0,1439,(+pa[0])*60+(+pa[1]||0));
       let ae=clamp(0,1440,(+qa[0])*60+(+qa[1]||0));if(ae<as)ae=as;
       commit("complete-block",()=>{b.done=true;b.status="done";b.execState=v.execState;b.actualStart=as;b.actualEnd=ae;b.varianceReason=v.varianceReason||"";b.outcome=String(v.outcome||"").trim();});
-      Regions.plannerBlocks();Regions.exec();toast("Block completed ✓");
-    },"Complete block","✓");
+      Regions.plannerBlocks();Regions.exec();toast("Block completed");
+    },"Complete block",UI_I.check);
 }
 function planFromTasksModal(){
   const date=S.blocksDate||dayKey();
@@ -79,8 +79,8 @@ function planFromTasksModal(){
           cursor+=dur+15;
         }
       });
-      Regions.plannerBlocks();Regions.exec();toast(made?`Planned ${made} block(s) ✓`:"Nothing fit in the day");
-    },"Create blocks","▦");
+      Regions.plannerBlocks();Regions.exec();toast(made?`Planned ${made} block(s)`:"Nothing fit in the day");
+    },"Create blocks",UI_I.calendar);
 }
 function varianceInsightsHTML(){
   const done=S.timelineBlocks.filter(b=>b.date>=dayKey(addDays(new Date(),-30))&&b.done&&b.actualStart!=null&&b.actualEnd!=null);
