@@ -3,35 +3,37 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data:; media-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'">
 <title>Habitus Clock — Flip Clock Timer</title>
-<meta name="description" content="Meskat's flip clock timer inside Habitus OS: split-flap clock, countdown timer, stopwatch with laps and Pomodoro focus.">
+<meta name="description" content="Meskat's flip clock timer inside Habitus OS: split-flap clock, timer, stopwatch, Pomodoro focus with a reading log, insights charts, alarms, world clocks and soft ambient sound.">
 <link rel="icon" href="./icons/icon-192.png">
-<link rel="stylesheet" href="./css/clock.css?v=5.6.0">
+<link rel="stylesheet" href="./css/clock.css?v=5.6.1">
 </head>
-<body>
-<div id="bg" class="glow"><div class="blob b1"></div><div class="blob b2"></div><div id="img"></div></div>
+<body data-mode="clock" data-style="classic">
 
+<div id="bg" class="glow"><div class="blob b1"></div><div class="blob b2"></div><div id="img"></div></div>
+<div id="nightL" aria-hidden="true"></div>
 
 <header id="top" class="fade ctl">
 <div id="brand">Flip clock</div>
 <button id="hint" type="button" hidden>Click to turn on the tick sound</button>
 <div class="ic">
+<button class="ib" id="bIns" type="button" title="Insights (I)" aria-label="Insights"><svg viewBox="0 0 24 24"><path d="M5 20v-8M12 20V5M19 20v-5"/></svg></button>
 <button class="ib" id="bSound" type="button" title="Mute (M)" aria-label="Mute sound"><svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z"/><path id="iWave" d="M15.5 9.2a4 4 0 0 1 0 5.6M18 6.8a7.5 7.5 0 0 1 0 10.4"/><path id="iMute" d="M16 9.5l5 5M21 9.5l-5 5" style="display:none"/></svg></button>
 <button class="ib" id="bFull" type="button" title="Fullscreen (F)" aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
 <button class="ib" id="bSet" type="button" title="Settings (S)" aria-label="Settings" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h3M13 17h7"/><circle cx="16" cy="7" r="2.4"/><circle cx="10" cy="17" r="2.4"/></svg></button>
 </div>
 </header>
 
-
 <section id="stage">
+<div id="board" role="img" hidden></div>
 <div id="kicker"></div>
 <div id="clock" role="timer" aria-live="off"></div>
 <div id="sub"></div>
 <div id="prog" hidden><div id="pf"></div></div>
 <div id="info"></div>
+<div id="chips"></div>
 </section>
-
 
 <section id="ctrl" class="fade ctl" aria-label="Controls">
 <div class="mp" id="pTimer">
@@ -49,25 +51,63 @@
 <div class="row"><button class="btn pri" type="button" id="wGo">Start</button><button class="btn" type="button" id="wLap">Lap</button><button class="btn" type="button" id="wReset">Reset</button></div>
 </div>
 <div class="mp" id="pFocus">
+<div class="row" id="fRead">
+<button class="btn subj" type="button" id="subjBtn" aria-haspopup="true" aria-expanded="false"><i id="subjDot"></i><span id="subjName">Choose what you're reading</span></button>
+<div class="step" role="group" aria-label="Pages read"><span id="pgLab">Pages</span><button type="button" id="pgMinus" aria-label="One page fewer">−</button><input type="number" id="pgIn" min="0" max="5000" value="0" aria-label="Pages read"><button type="button" id="pgPlus" aria-label="One page more">+</button></div>
+<button class="btn" type="button" id="insBtn">Insights</button>
+<div id="subjMenu" hidden><div id="subjList" role="menu" aria-label="What you're reading"></div><form id="subjAdd"><input type="text" id="subjNew" maxlength="60" placeholder="Add a book, course or topic" aria-label="Add a book, course or topic"><button class="btn" type="submit">Add</button></form></div>
+</div>
 <div class="seg" id="phases" role="group" aria-label="Phase"><button type="button" data-p="focus">Focus</button><button type="button" data-p="short">Short break</button><button type="button" data-p="long">Long break</button></div>
 <div class="row"><button class="btn pri" type="button" id="fGo">Start</button><button class="btn" type="button" id="fSkip">Skip</button><button class="btn" type="button" id="fReset">Reset</button></div>
 </div>
 <nav id="dock" role="tablist" aria-label="Mode"><button class="tab" role="tab" type="button" data-m="clock">Clock</button><button class="tab" role="tab" type="button" data-m="timer">Timer</button><button class="tab" role="tab" type="button" data-m="stopwatch">Stopwatch</button><button class="tab" role="tab" type="button" data-m="focus">Focus</button></nav>
 </section>
 
-
 <aside id="panel" class="ctl" aria-label="Settings">
 <div class="ph"><h2>Settings</h2><button class="ib" id="pClose" type="button" aria-label="Close settings"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
 <div id="pBody"></div>
 <h3>Keyboard</h3>
-<div class="keys"><kbd>Space</kbd><span>Start or pause</span><kbd>R</kbd><span>Reset</span><kbd>L</kbd><span>Lap (stopwatch)</span><kbd>1 – 4</kbd><span>Clock, timer, stopwatch, focus</span><kbd>↑ ↓</kbd><span>Timer ±1 minute</span><kbd>F</kbd><span>Fullscreen</span><kbd>M</kbd><span>Mute</span><kbd>H</kbd><span>Hide or show controls</span><kbd>S</kbd><span>Settings</span></div>
+<div class="keys"><kbd>Space</kbd><span>Start or pause</span><kbd>R</kbd><span>Reset</span><kbd>L</kbd><span>Lap (stopwatch)</span><kbd>1 – 4</kbd><span>Clock, timer, stopwatch, focus</span><kbd>↑ ↓</kbd><span>Timer ±1 minute</span><kbd>F</kbd><span>Fullscreen</span><kbd>M</kbd><span>Mute</span><kbd>H</kbd><span>Hide or show controls</span><kbd>S</kbd><span>Settings</span><kbd>I</kbd><span>Insights</span></div>
 <h3>As a desktop wallpaper</h3>
 <p class="note">On Windows, add the saved HTML file to Lively Wallpaper (free) or Wallpaper Engine. Settings are saved in whichever browser or wallpaper app shows the page. Add #wallpaper to the end of the address to start in wallpaper mode.</p>
 <button class="btn" type="button" id="sReset">Reset all settings</button>
 </aside>
 
+<section id="ins" aria-label="Insights" aria-hidden="true">
+<div class="iw">
+<div class="ih"><div><h2>Your reading and focus</h2><p>Every focus session is saved with the title you picked in Focus mode, so you can see how steady your habit is and where your time goes.</p></div><button class="ib" id="insClose" type="button" aria-label="Close insights"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+<div class="ibar" id="demoBar" hidden><span id="demoTxt"></span><button class="btn" type="button" id="demoBtn"></button></div>
+<div class="tiles" id="tTop"></div>
+<div class="cardi"><h3>Consistency</h3><p class="sub" id="s1"></p><div class="legend" id="l1"></div><div class="cw scroll" id="c1"></div></div>
+<div class="filters"><span>Showing</span><div class="seg" id="rng" role="group" aria-label="Time range"><button type="button" data-r="7">7 days</button><button type="button" data-r="30">30 days</button><button type="button" data-r="90">90 days</button><button type="button" data-r="365">12 months</button><button type="button" data-r="0">All time</button></div></div>
+<div class="tiles" id="tRng"></div>
+<div class="vg">
+<div class="grid2">
+<div class="cardi"><h3>Daily focus, by what you read</h3><p class="sub" id="s2"></p><div class="legend" id="l2"></div><div class="cw" id="c2"></div></div>
+<div class="cardi"><h3>What you read most</h3><p class="sub" id="s3"></p><div class="cw" id="c3"></div></div>
+<div class="cardi"><h3>Time of day</h3><p class="sub" id="s4"></p><div class="cw" id="c4"></div></div>
+<div class="cardi"><h3>Day of the week</h3><p class="sub" id="s5"></p><div class="cw" id="c5"></div></div>
+</div>
+<div class="cardi"><h3>Progress against your goal pace</h3><p class="sub" id="s6"></p><div class="legend" id="l6"></div><div class="cw" id="c6"></div></div>
+<div class="grid2">
+<div class="cardi"><h3>Sessions</h3><p class="sub" id="sLog"></p><div class="scroll" id="logT"></div>
+<form class="form" id="addF"><label for="aD">Date<input type="date" id="aD" required></label><label for="aT">Start<input type="time" id="aT" required></label><label for="aM">Minutes<input type="number" id="aM" min="1" max="600" value="25" required></label><label for="aS">What<select id="aS"></select></label><label for="aP">Pages<input type="number" id="aP" min="0" max="5000" value="0"></label><button class="btn" type="submit">Add session</button></form>
+<p class="sub">Read away from the screen? Add that session here.</p></div>
+<div class="cardi"><h3>Books and topics</h3><p class="sub">Rename a title by editing it. Hidden titles keep their history but leave the Focus list.</p><div class="scroll" id="subT"></div></div>
+</div>
+<details class="cardi"><summary>Daily totals as a table</summary><div class="scroll" id="dayT"></div></details>
+<div class="cardi"><h3>Goals and your data</h3>
+<div class="form"><label for="gGoal">Daily goal (minutes)<input type="number" id="gGoal" min="5" max="720"></label><label for="gStreak">Minutes that count a streak day<input type="number" id="gStreak" min="1" max="240"></label></div>
+<p class="sub" style="margin-top:14px">Your log stays in this browser or wallpaper app only. Download a backup now and then, and import it on another device.</p>
+<div class="row left"><button class="btn" type="button" id="exJ">Download backup</button><button class="btn" type="button" id="exC">Download CSV</button><button class="btn" type="button" id="exCp">Copy backup</button><label class="btn" for="imF">Import backup</label><input type="file" id="imF" accept=".json,application/json" hidden></div>
+</div>
+</div>
+</div>
+</section>
+<div id="tip" role="tooltip"></div>
 
 <div id="toast" role="status" aria-live="polite"></div>
-<script src="./js/clock.js?v=5.6.0"></script>
+
+<script src="./js/clock.js?v=5.6.1"></script>
 </body>
 </html>

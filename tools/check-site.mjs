@@ -5,7 +5,7 @@
 // if inline scripts or a missing security policy slip in, or if the version
 // numbers disagree.
 import { existsSync, readFileSync, readdirSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { join, resolve, dirname } from "node:path";
 
 const root = resolve(process.argv[2] || ".");
 const repo = resolve(".");
@@ -17,7 +17,8 @@ const local = (u) => !/^(https?:|data:|blob:|mailto:|#)/.test(u);
 for (const page of ["index.html", "offline.html", "clock.html", "calculator/index.html"]) {
   const html = read(page);
   const refs = [...html.matchAll(/\s(?:src|href)="([^"]+)"/g)].map((m) => m[1]).filter(local);
-  for (const r of refs) if (!has(r)) problems.push(`${page} points at a missing file: ${r}`);
+  // links resolve from the page's own folder (calculator/index.html uses ./assets/...)
+  for (const r of refs) if (!has(join(dirname(page), r.replace(/^\.\//, "")))) problems.push(`${page} points at a missing file: ${r}`);
   for (const m of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)) {
     if (!/\ssrc=/.test(m[1]) || m[2].trim()) problems.push(`${page} has an inline script; move it to a file`);
   }

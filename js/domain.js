@@ -202,49 +202,35 @@ const dColor=dom=>DOMAIN_COLORS[dom]||DOMAIN_COLORS.General;
 function plannerBlocks(date){
   return S.timelineBlocks.filter(b=>b.date===date).sort((a,b)=>a.start-b.start);
 }
-/* Mobile timeline: single stacked track (planned full-width, actual strip below).
-   Dual-track side-by-side only works on wide screens. */
+/* Narrow screens keep both tracks, with more room for the plan. */
 const isMobileTl=()=>{try{return window.matchMedia&&matchMedia("(max-width:640px)").matches;}catch(e){return false;}};
-function blockHTML(b,i){
+function blockHTML(b,i,date,acts){
+  date=date||b.date;acts=acts||pvaActuals(date);
   const[bg,bd]=dColor(b.domain);
-  const hasA=b.actualStart!=null&&b.actualEnd!=null;
-  const sv=hasA?b.actualStart-b.start:0;
+  const w=pvaWindow(b,acts),st=pvaStatus(b,date,acts),[stL,stC]=PVA_ST[st];
   const mob=isMobileTl();
-  return `<div class="tl-block ${b.done?"done":""}" data-bl="${b.id}" role="listitem" style="left:${mob?"48px":"64px"};right:${mob?"10px":"44%"};top:${b.start/60*HOUR_H}px;height:${Math.max(34,b.dur/60*HOUR_H-6)}px;background:${bg};border-color:${bd}66;border-left:3px solid ${bd};--d:${(i||0)*70}ms" aria-label="${esc(b.title)}, planned ${minFmt(b.start)} for ${b.dur} minutes${hasA?`, actual ${minFmt(b.actualStart)} to ${minFmt(b.actualEnd)}`:""}">
-    <div style="display:flex;justify-content:space-between;gap:.4rem;align-items:center"><span class="tt">${esc(b.title)}</span>
-    <span style="flex-shrink:0"><button class="icon-btn good" data-action="bl-done" data-id="${b.id}" title="Toggle done" style="font-size:.75rem" aria-label="Toggle block done">${b.done?UI_I.check:"○"}</button><button class="icon-btn" data-action="bl-del" data-id="${b.id}" title="Delete" style="font-size:.75rem" aria-label="Delete block">${UI_I.x}</button></span></div>
-    <div class="tm mono">${minFmt(b.start)} – ${minFmt(b.start+b.dur)} · ${b.dur}m${hasA?` · <b style="color:var(--text)">${sv>0?"+":""}${sv}m start</b>`:""}</div></div>`;
+  const vt=w?pvaStartText(w.start-b.start):"",h=Math.max(34,b.dur/60*HOUR_H-6),compact=h<50;
+  const chip=`<span class="pva-chip ${stC}">${stL}${vt&&st!=="now"?" · "+vt:""}</span>`;
+  return `<div class="tl-block st-${st} ${b.done?"done":""}" data-bl="${b.id}" role="listitem" style="left:${mob?"48px":"64px"};right:${mob?"36%":"44%"};top:${b.start/60*HOUR_H}px;height:${h}px;background:${bg};border-color:${bd}66;border-left:3px solid ${bd};--d:${(i||0)*70}ms" aria-label="${esc(b.title)}, planned ${minFmt(b.start)} for ${b.dur} minutes, ${stL}${w?`, ran ${minFmt(w.start)} to ${minFmt(w.end)}`:""}">
+    <div style="display:flex;justify-content:space-between;gap:.4rem;align-items:center"><span class="tt">${esc(b.title)}</span>${compact?chip:""}
+    <span style="flex-shrink:0"><button class="icon-btn good" data-action="bl-done" data-id="${b.id}" title="${b.done?"Reopen block":"Close block and record what happened"}" style="font-size:.75rem" aria-label="${b.done?"Reopen block":"Close block"}">${b.done?UI_I.check:"○"}</button><button class="icon-btn" data-action="bl-del" data-id="${b.id}" title="Delete" style="font-size:.75rem" aria-label="Delete block">${UI_I.x}</button></span></div>
+    ${compact?"":`<div class="tm mono">${pvaRange(b.start,b.start+b.dur)} · ${b.dur}m${chip}</div>`}</div>`;
 }
-function actualBarHTML(b,i){
-  if(b.actualStart==null||b.actualEnd==null)return "";
-  const[bg,bd]=dColor(b.domain);
-  const mob=isMobileTl();
-  let top,left,right,height;
-  if(mob){
-    /* stacked below its planned block */
-    const planTop=b.start/60*HOUR_H,planH=Math.max(34,b.dur/60*HOUR_H-6);
-    top=planTop+planH+6;left="48px";right="10px";height=30;
-  }else{
-    top=b.actualStart/60*HOUR_H;left="58%";right="10px";
-    height=Math.max(36,(b.actualEnd-b.actualStart)/60*HOUR_H-4);
-  }
-  return `<div class="tl-actual" data-bl="${b.id}" aria-hidden="true" style="left:${left};right:${right};top:${top}px;height:${height}px;background:${bg};border-color:${bd}99;--d:${(i||0)*70+120}ms">
-    <span class="tt">${UI_I.check} ${esc(b.title)}</span>
-    <span class="tm mono">${minFmt(b.actualStart)}–${minFmt(b.actualEnd)}</span></div>`;
-}
-function tlConnectorsHTML(blocks){
-  const paths=blocks.filter(b=>b.actualStart!=null&&b.actualEnd!=null).map(b=>{
-    const y1=b.start+b.dur/2,y2=b.actualStart+(b.actualEnd-b.actualStart)/2;
-    return `<path d="M54 ${y1} C55.5 ${y1} 56.5 ${y2} 58 ${y2}" vector-effect="non-scaling-stroke"/>`;
+function tlConnectorsHTML(blocks,acts){
+  const mob=isMobileTl(),x1=mob?64:56,x2=mob?66:58;
+  const paths=(acts||[]).filter(x=>x.b).map(x=>{
+    const y1=x.b.start+x.b.dur/2,y2=(x.start+x.end)/2;
+    return `<path d="M${x1} ${y1} C${x1+1.5} ${y1} ${x2-1.5} ${y2} ${x2} ${y2}" vector-effect="non-scaling-stroke"/>`;
   }).join("");
-  return `<svg class="tl-connect" viewBox="0 0 100 1440" preserveAspectRatio="none" aria-hidden="true">${paths}</svg>`;
+  return `<svg class="tl-connect" viewBox="0 0 100 1440" preserveAspectRatio="none" style="height:${24*HOUR_H}px" aria-hidden="true">${paths}</svg>`;
 }
 function execChecklistHTML(bl){
-  return bl.map(execRowHTML).join("")||emptyHTML(UI_I.clock,"No blocks planned yet.");
+  const acts=bl.length?pvaActuals(bl[0].date):[];
+  return bl.map(b=>execRowHTML(b,acts)).join("")||emptyHTML(UI_I.clock,"No blocks planned yet.");
 }
 function sessRowHTML(s){
   const linked=s.blockId||s.taskId||s.projectId;
-  return `<div class="row-item"><div class="habit-dot" aria-hidden="true">${UI_I.focus}</div><div class="t"><b>${esc(s.type)} · ${esc(s.subject||"General")}</b><small>${s.minutes} min · ${s.distractions} distraction(s) · quality ${s.quality}/5${linked?` · <span class="tag">${UI_I.link} linked</span>`:""}</small>${s.outcome?`<small style="white-space:normal">“${esc(s.outcome)}”</small>`:""}</div><button class="icon-btn" data-action="del-sess" data-id="${s.id}" aria-label="Delete session">${UI_I.x}</button></div>`;
+  return `<div class="row-item"><div class="habit-dot" aria-hidden="true">${UI_I.focus}</div><div class="t"><b>${esc(s.type)} · ${esc(s.subject||"General")}</b><small>${s.minutes} min · ${+s.distractions||0} distraction${(+s.distractions||0)===1?"":"s"}${+s.quality?` · quality ${s.quality}/5`:""}${linked?` · <span class="tag">${UI_I.link} linked</span>`:""}</small>${s.outcome?`<small style="white-space:normal">“${esc(s.outcome)}”</small>`:""}</div><button class="icon-btn" data-action="del-sess" data-id="${s.id}" aria-label="Delete session">${UI_I.x}</button></div>`;
 }
 /* ---- region patchers: surgical updates, never a full wipe ---- */
 const Regions={
@@ -254,7 +240,7 @@ const Regions={
   projects(){setHTML("#projGrid",S.projects.map(projectCardHTML).join("")||`<div class="card">${emptyHTML(UI_I.atom,"No projects yet.")}</div>`);},
   goals(){setHTML("#goalGrid",S.goals.map(goalCardHTML).join("")||`<div class="card">${emptyHTML(UI_I.target,"No goals yet.")}</div>`);},
   books(){setHTML("#bookGrid",bookListHTML());},
-  plannerBlocks(){setHTML("#tlBlocks",plannerBlocks(S.blocksDate||dayKey()).map((b,i)=>blockHTML(b,i)).join(""));},
+  plannerBlocks(){const d=S.blocksDate||dayKey();setHTML("#tlBlocks",tlInnerHTML(d));setHTML("#pvaSummary",pvaSummaryHTML(d));setHTML("#pvaReview",pvaReviewHTML(d));},
   exec(){setHTML("#execCol",execColHTML());},
   sessions(){const t=dayKey();setHTML("#sessList",S.focusSessions.filter(s=>s.date===t).map(sessRowHTML).join("")||emptyHTML(UI_I.focus,"No sessions yet today."));},
   dashScore(){setHTML("#dashScore",dashScoreHTML());},
