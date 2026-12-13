@@ -511,6 +511,21 @@ function openClock(mode){
   });
   if(S.clock.wakeLock)fcWakeLock(true);
 }
+function openCalculator(){
+  closeClock();
+  const root=document.createElement("div");
+  root.className="fc-overlay";root.id="fcOverlay";
+  root.innerHTML=`<div class="fc-panel fc-panel-clock" role="dialog" aria-modal="true" aria-label="Scientific calculator">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:.8rem;flex-wrap:wrap;position:relative">
+      <b>Scientific Calculator</b>
+      <span><a class="fc-btn" href="./calculator/index.html" target="_blank" rel="noopener" title="Open calculator full page">${FC_I.maximize} Full page</a>
+      <button class="fc-btn" data-action="fc-close" title="Close (Esc)" aria-label="Close calculator">${FC_I.x}</button></span>
+    </div>
+    <iframe title="Scientific calculator" src="./calculator/index.html" style="width:100%;height:min(78vh,720px);border:none;border-radius:20px;margin-top:.9rem;background:#1f2228"></iframe>
+  </div>`;
+  root.addEventListener("click",e=>{if(e.target===root)closeClock();});
+  document.body.appendChild(root);
+}
 function closeClock(){
   if(fcPanelInst){FC.remove(fcPanelInst);fcPanelInst=null;}
   const o=document.getElementById("fcOverlay");if(o)o.remove();
@@ -1115,6 +1130,7 @@ function fcWcAdd(){
 function fcRefreshPanel(){renderFcPanel();}
 const FC_ACTIONS={
   "fc-open":(el,ds)=>openClock(ds.v||"clock"),
+  "calc-open":()=>openCalculator(),
   "fc-close":()=>closeClock(),
   "fc-mode":(el,ds)=>{S.clock.mode=ds.v;fcPanelMode=ds.v;Persist.soon();renderFcPanel();},
   "fc-full":()=>fcFullOpen(),

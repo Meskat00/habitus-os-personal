@@ -664,6 +664,7 @@ const Cmdk={
     {t:"Start focus session",s:"Action",i:UI_I.play,run:()=>go("focus")},
     {t:"Open flip clock",s:"Action",i:UI_I.clock,run:()=>openClock("clock")},
     {t:"Open my clock",s:"Action",i:UI_I.timer,run:()=>{location.href="./clock.html";}},
+    {t:"Open scientific calculator",s:"Action",i:UI_I.calc||UI_I.focus,run:()=>openCalculator()},
     {t:"Start flip countdown",s:"Action",i:UI_I.focus,run:()=>openClock("countdown")},
     {t:"Open stopwatch",s:"Action",i:UI_I.timer,run:()=>openClock("stopwatch")},
     {t:"New task",s:"Create",i:UI_I.plus,run:()=>{go("tasks");setTimeout(taskModal,90);}},

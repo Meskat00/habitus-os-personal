@@ -10,4 +10,4 @@ export const SITE_FILES = [
   "robots.txt",
   ".nojekyll",
 ];
-export const SITE_DIRS = ["css", "js", "vendor", "icons"];
+export const SITE_DIRS = ["css", "js", "vendor", "icons", "calculator"];

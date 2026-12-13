@@ -6,3 +6,4 @@ owner.json
 test-results/
 playwright-report/
 dist/
+calculator/

@@ -600,7 +600,13 @@ body:has(#appShell:not([hidden])) #bootSkeleton{display:none}
   .topbar .btn-sm{padding-left:.55rem;padding-right:.55rem}
   #cmdkBtn span,.topbar [data-action="goto"][data-v="settings"]{display:none}
   .topbar .clock{font-size:.92rem}.topbar .date{font-size:.74rem;white-space:nowrap}
+  /* icon-only Focus, Clock and Calculator; the words stay for screen readers */
+  .topbar [data-action="quick-focus"],.topbar [data-action="fc-open"],.topbar [data-action="calc-open"]{font-size:0;gap:0;min-width:38px;justify-content:center}
+  .topbar{gap:.35rem}
+  #syncPill{font-size:0;min-width:34px;justify-content:center}
+  #syncPill span{font-size:.85rem}
 }
+@media(max-width:420px){.topbar .date{display:none}}
 
 /* v5.4.1 — shared professional icon alignment */
 .ui-ico{flex-shrink:0;vertical-align:-3px}
