@@ -375,18 +375,33 @@ body.density-compact h2.font-display{font-size:1.45rem}
 .auth-card h1{font-size:1.9rem;margin:0 0 .35rem;letter-spacing:-.02em}
 .auth-card .auth-tag{color:var(--muted);font-size:.92rem;margin:0 0 .2rem}
 .auth-div{display:flex;align-items:center;gap:.75rem;margin:1.35rem 0 1.1rem;
-  color:var(--faint);font-size:.68rem;letter-spacing:.18em;text-transform:uppercase;font-weight:600}
+  color:var(--muted);font-size:.68rem;letter-spacing:.18em;text-transform:uppercase;font-weight:600}
 .auth-div::before,.auth-div::after{content:"";flex:1;height:1px;background:var(--border)}
-.auth-btn{width:100%;min-height:50px;font-size:.95rem}
+.auth-btn{width:100%;min-height:50px;font-size:.95rem;justify-content:center;text-align:center}
+#authForms{margin-top:1.35rem}
 .auth-btn + .auth-btn,.auth-div + .auth-btn{margin-top:.15rem}
 .auth-google{display:flex;align-items:center;justify-content:center;gap:.65rem}
-.g-glyph{display:inline-grid;place-items:center;width:22px;height:22px;flex-shrink:0;
-  border-radius:50%;background:#fff;color:#202124;font-weight:700;font-size:.9rem;font-family:Arial,sans-serif}
+.g-glyph{display:inline-grid;place-items:center;width:24px;height:24px;flex-shrink:0;
+  border-radius:50%;background:#fff}
+.g-glyph svg{width:16px;height:16px;display:block}
+.auth-email{display:flex;align-items:center;justify-content:center;gap:.6rem}
+.auth-mail-ico{flex-shrink:0;opacity:.85}
+.pass-wrap{position:relative}
+.pass-wrap .input{padding-right:4.4rem}
+.pass-toggle{position:absolute;right:.4rem;top:50%;transform:translateY(-50%);background:transparent;
+  border:none;color:var(--muted);font:inherit;font-size:.78rem;font-weight:600;cursor:pointer;
+  padding:.4rem .5rem;border-radius:8px}
+.pass-toggle:hover{color:var(--text)}
+.auth-forgot{display:block;margin:.7rem auto 0;background:none;border:none;color:var(--accent2);
+  font:inherit;font-size:.83rem;font-weight:600;cursor:pointer;padding:.3rem .5rem;
+  text-decoration:underline;text-underline-offset:3px}
+.auth-forgot:hover{color:var(--text)}
+.auth-ok{color:var(--good);font-size:.85rem;margin-top:.9rem;line-height:1.5}
 #emailForm{text-align:left;margin-top:1rem}
 .auth-err{color:#f87171;font-size:.85rem;margin-top:.9rem;line-height:1.5}
-.auth-note{display:flex;align-items:center;justify-content:center;gap:.45rem;color:var(--faint);
-  font-size:.74rem;margin:1.6rem 0 0;line-height:1.5}
-.auth-note svg{flex-shrink:0;opacity:.7}
+.auth-note{display:flex;align-items:center;justify-content:center;gap:.45rem;color:var(--muted);
+  font-size:.78rem;margin:1.6rem auto 0;line-height:1.5;text-align:center;text-wrap:balance;max-width:34ch}
+.auth-note svg{flex-shrink:0;opacity:.85}
 /* ---------- rotating physicist quote (Today) ---------- */
 .quote-card{text-align:center;padding:1.05rem 1.5rem;margin-bottom:1rem;position:relative;overflow:hidden}
 .quote-card::before{content:"";position:absolute;inset:0 0 auto 0;height:2px;

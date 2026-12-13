@@ -10,7 +10,7 @@
 import { initializeApp } from "../vendor/firebase/10.12.2/firebase-app.js";
 import {
   getAuth, onAuthStateChanged, GoogleAuthProvider,
-  signInWithPopup, signInWithEmailAndPassword, signOut as fbSignOut
+  signInWithPopup, signInWithEmailAndPassword, sendPasswordResetEmail, signOut as fbSignOut
 } from "../vendor/firebase/10.12.2/firebase-auth.js";
 import {
   getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
@@ -59,6 +59,8 @@ function authError(msg, allowLocal){
   }
 }
 function clearError(){ const e=document.getElementById("authErr"); if(e){e.hidden=true;e.textContent="";} }
+function authOk(msg){ const o=document.getElementById("authOk"); if(o){ o.hidden=false; o.textContent=msg; } }
+function clearOk(){ const o=document.getElementById("authOk"); if(o){o.hidden=true;o.textContent="";} }
 
 /* Trusted-device choice. Stored per browser: habitus-trusted-device = "1"|"0". */
 function ensureTrustedDevice(){
@@ -157,9 +159,34 @@ async function main(){
     try{ await signInWithPopup(auth,new GoogleAuthProvider()); }
     catch(e){ hwarn("cloud-boot.googleSignIn", e); authError("Sign-in failed. Please try again.", false); }
   };
-  if(eTgl&&eForm) eTgl.onclick=()=>{ eForm.hidden=!eForm.hidden; };
+  if(eTgl&&eForm) eTgl.onclick=()=>{
+    eForm.hidden=!eForm.hidden;
+    eTgl.setAttribute("aria-expanded", String(!eForm.hidden));
+    if(!eForm.hidden){ const em=document.getElementById("authEmail"); if(em) em.focus(); }
+  };
+  const pTgl=document.getElementById("passToggle");
+  if(pTgl) pTgl.onclick=()=>{
+    const pw=document.getElementById("authPass"); if(!pw) return;
+    const show=pw.type==="password";
+    pw.type=show?"text":"password";
+    pTgl.textContent=show?"Hide":"Show";
+    pTgl.setAttribute("aria-pressed", String(show));
+    pw.focus();
+  };
+  const fBtn=document.getElementById("forgotPass");
+  if(fBtn) fBtn.onclick=async()=>{
+    clearError(); clearOk();
+    const em=(document.getElementById("authEmail").value||"").trim();
+    if(!em){ authError("Enter your email above first, then tap Forgot password.", false); return; }
+    fBtn.disabled=true;
+    try{ await sendPasswordResetEmail(auth, em); }
+    catch(e){ hwarn("cloud-boot.forgotPass", e); }
+    finally{ fBtn.disabled=false; }
+    /* Same message either way: never reveal whether an account exists. */
+    authOk("If that email has an account, a password-reset link is on its way.");
+  };
   if(eForm) eForm.onsubmit=async(ev)=>{
-    ev.preventDefault(); clearError();
+    ev.preventDefault(); clearError(); clearOk();
     const em=document.getElementById("authEmail").value.trim();
     const pw=document.getElementById("authPass").value;
     try{ await signInWithEmailAndPassword(auth,em,pw); }

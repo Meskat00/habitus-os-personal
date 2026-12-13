@@ -1,6 +1,6 @@
 <!doctype html>
 <!-- ============================================================
-     HABITUS OS PRO 5.2 — Research Command Center
+     HABITUS OS PRO 5.2.2 — Research Command Center
      This file holds the page markup only. Styles live in css/,
      code in js/ (loaded in order below; each file is one or more
      LAYERs), and the Firebase SDK is self-hosted in vendor/.
@@ -43,20 +43,24 @@
       </div>
       <div id="authLoading"><p class="sub" style="margin:1.2rem 0">Starting…</p></div>
       <div id="authForms" hidden>
-        <div class="auth-div" aria-hidden="true"><span>Sign in to continue</span></div>
-        <button class="btn btn-primary auth-btn auth-google" id="googleSignIn" type="button"><span class="g-glyph" aria-hidden="true">G</span>Continue with Google</button>
+        <button class="btn btn-primary auth-btn auth-google" id="googleSignIn" type="button"><span class="g-glyph" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47a5.52 5.52 0 0 1-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09A11.99 11.99 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.27 14.29A7.2 7.2 0 0 1 4.89 12c0-.8.14-1.57.38-2.29V6.62H1.29a12 12 0 0 0 0 10.76l3.98-3.09z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42A11.98 11.98 0 0 0 12 0 11.99 11.99 0 0 0 1.29 6.62l3.98 3.09C6.22 6.86 8.87 4.75 12 4.75z"/></svg></span>Continue with Google</button>
         <div class="auth-div" aria-hidden="true"><span>or</span></div>
-        <button class="btn auth-btn" id="emailToggle" type="button">Sign in with Email</button>
+        <button class="btn auth-btn auth-email" id="emailToggle" type="button" aria-expanded="false" aria-controls="emailForm"><svg class="auth-mail-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>Sign in with Email</button>
         <form id="emailForm" hidden>
           <label class="f" for="authEmail">Email</label>
           <input class="input" id="authEmail" type="email" autocomplete="email" style="margin:.3rem 0 .6rem"/>
           <label class="f" for="authPass">Password</label>
-          <input class="input" id="authPass" type="password" autocomplete="current-password" style="margin:.3rem 0 .8rem"/>
+          <div class="pass-wrap" style="margin:.3rem 0 .8rem">
+            <input class="input" id="authPass" type="password" autocomplete="current-password"/>
+            <button class="pass-toggle" id="passToggle" type="button" aria-pressed="false" aria-controls="authPass">Show</button>
+          </div>
           <button class="btn btn-primary auth-btn" type="submit">Sign in</button>
+          <button class="auth-forgot" id="forgotPass" type="button">Forgot password?</button>
         </form>
         <p class="auth-err" id="authErr" role="alert" hidden></p>
+        <p class="auth-ok" id="authOk" role="status" hidden></p>
       </div>
-      <p class="auth-note"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>Private single-owner workspace · syncs only to your devices</p>
+      <p class="auth-note"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><span>Private single-owner workspace · syncs only to your devices</span></p>
     </div>
   </div>
 </div>
