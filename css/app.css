@@ -359,9 +359,26 @@ body.density-compact h2.font-display{font-size:1.45rem}
 .scrim{display:none}
 /* ---------- auth shell ---------- */
 #appShell[hidden],#authShell[hidden]{display:none!important}
-#authShell{position:fixed;inset:0;z-index:200;background:
-  radial-gradient(1100px 600px at 20% 10%,rgba(124,58,237,.16),transparent 60%),
-  radial-gradient(900px 500px at 85% 90%,rgba(34,211,238,.10),transparent 60%),#070914}
+#authShell{position:fixed;inset:0;z-index:200;overflow-y:auto;background:
+  radial-gradient(1100px 600px at 18% 8%,rgba(124,58,237,.17),transparent 60%),
+  radial-gradient(950px 620px at 86% 32%,rgba(34,211,238,.13),transparent 62%),
+  radial-gradient(800px 480px at 70% 105%,rgba(124,58,237,.10),transparent 60%),#070914}
+/* cold-load skeleton: visible only while both shells are hidden */
+#bootSkeleton{position:fixed;inset:0;z-index:190;background:#070914;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.4rem;padding:2rem}
+body:has(#authShell:not([hidden])) #bootSkeleton,
+body:has(#appShell:not([hidden])) #bootSkeleton{display:none}
+.sk-wrap{display:grid;grid-template-columns:minmax(0,1.15fr) 400px;gap:clamp(2rem,5vw,4.5rem);
+  width:min(1160px,100%);align-items:center}
+.sk-col{display:grid;gap:.9rem}
+.sk{border-radius:12px;background:linear-gradient(100deg,rgba(255,255,255,.045) 40%,rgba(255,255,255,.10) 50%,rgba(255,255,255,.045) 60%);background-size:200% 100%;animation:skShimmer 1.4s ease-in-out infinite}
+@keyframes skShimmer{from{background-position:180% 0}to{background-position:-20% 0}}
+.sk-eyebrow{height:12px;width:34%}.sk-title{height:42px;width:92%}.sk-title.short{width:64%}
+.sk-copy{height:52px}.sk-mock{height:190px;border-radius:18px}
+.sk-feats{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.sk-feat{height:84px;border-radius:14px}.sk-card{height:520px;border-radius:22px}
+.sk-note{color:var(--muted);font-size:.85rem;margin:0}
+@media(max-width:940px){.sk-wrap{grid-template-columns:minmax(0,1fr);max-width:400px}.sk-col{display:none}.sk-card{height:480px}}
 .auth-wrap{min-height:100dvh;display:grid;grid-template-columns:minmax(0,1.15fr) 400px;
   align-items:center;gap:clamp(2rem,5vw,4.5rem);max-width:1160px;margin:0 auto;
   padding:clamp(1.5rem,4vw,3rem)}
@@ -388,17 +405,31 @@ body.density-compact h2.font-display{font-size:1.45rem}
 .mock-dots i{width:11px;height:11px;border-radius:50%;background:var(--surface2);border:1px solid var(--border)}
 .mock-dots i.on{background:linear-gradient(135deg,var(--accent),var(--accent2));border:none}
 .mock-track{flex:0 0 58%;height:8px;border-radius:99px;background:var(--surface2);overflow:hidden}
-.mock-track i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--accent2))}
+.mock-track i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--accent2));
+  transform-origin:left;animation:mockFill 1.1s cubic-bezier(.2,.8,.25,1) .35s both}
+@keyframes mockFill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.mock-dots i.on{animation:mockDot .45s cubic-bezier(.2,.9,.3,1.4) both}
+.mock-dots i.on:nth-child(1){animation-delay:.15s}.mock-dots i.on:nth-child(2){animation-delay:.28s}
+.mock-dots i.on:nth-child(3){animation-delay:.41s}.mock-dots i.on:nth-child(4){animation-delay:.54s}
+.mock-dots i.on:nth-child(5){animation-delay:.67s}
+@keyframes mockDot{from{transform:scale(0);opacity:0}to{transform:scale(1);opacity:1}}
 .mock-track.alt i{background:linear-gradient(90deg,var(--accent2),var(--good))}
+@property --ring-p{syntax:"<percentage>";inherits:false;initial-value:0%}
 .mock-ring{flex-shrink:0;width:104px;height:104px;border-radius:50%;display:grid;place-content:center;text-align:center;
-  background:radial-gradient(closest-side,#0d1126 78%,transparent 79% 100%),conic-gradient(var(--accent2) 82%,var(--surface2) 0)}
+  --ring-p:82%;animation:mockRing 1.2s cubic-bezier(.2,.8,.25,1) .3s both;
+  background:radial-gradient(closest-side,#0d1126 78%,transparent 79% 100%),conic-gradient(var(--accent2) var(--ring-p),var(--surface2) 0)}
+@keyframes mockRing{from{--ring-p:0%}to{--ring-p:82%}}
 .mock-ring span{font-size:1.55rem;font-weight:700;line-height:1}
 .mock-ring small{font-size:.62rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-top:.25rem}
 .show-caption{color:var(--muted);font-size:.76rem;margin:.7rem 0 1.5rem}
 .show-feats{list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:1rem 1.6rem;margin:0 0 1.6rem;padding:0}
-.show-feats li{display:grid;gap:.25rem;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:.95rem 1.05rem;position:relative;overflow:hidden}
+.show-feats li{display:grid;grid-template-columns:auto 1fr;column-gap:.75rem;row-gap:.25rem;align-items:start;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:.95rem 1.05rem;position:relative;overflow:hidden}
 .show-feats li::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:linear-gradient(180deg,var(--accent),var(--accent2))}
-.show-feats strong{font-size:.92rem}
+.feat-ico{grid-row:1/3;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;
+  color:var(--accent2);background:color-mix(in srgb,var(--accent2) 12%,transparent);
+  border:1px solid color-mix(in srgb,var(--accent2) 30%,transparent)}
+.feat-ico svg{width:18px;height:18px}
+.show-feats strong{font-size:.92rem;padding-top:.35rem}
 .show-feats span{color:var(--muted);font-size:.85rem;line-height:1.55}
 .show-links{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem 1.4rem;font-size:.85rem}
 .show-links a{color:var(--accent2);font-weight:600;text-decoration:underline;text-underline-offset:3px}
@@ -415,7 +446,8 @@ body.density-compact h2.font-display{font-size:1.45rem}
   .show-title{font-size:1.9rem}}
 @media(max-width:520px){.auth-wrap{padding:1.1rem}.show-feats{grid-template-columns:1fr}
   .mock-ring{width:84px;height:84px}.auth-card{padding:2rem 1.4rem 1.7rem}}
-@media(prefers-reduced-motion:reduce){.spinner{animation:none}.auth-card{animation:none}}
+@media(prefers-reduced-motion:reduce){.spinner{animation:none}.auth-card{animation:none}
+  .mock-track i,.mock-dots i.on,.mock-ring,.sk{animation:none}}
 .auth-card{background:linear-gradient(180deg,#10142c,#0c0f22);border:1px solid #26305a;border-radius:22px;
   padding:2.4rem 2.2rem 2rem;max-width:400px;width:100%;text-align:center;
   box-shadow:0 32px 90px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.06);
