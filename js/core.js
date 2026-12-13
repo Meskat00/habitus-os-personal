@@ -128,7 +128,6 @@ function seedState(){
     journalEntries:[], weeklyReviews:[], goals:[], books:[], topics:[], problems:[],
     calcRuns:[], papers:[], manuscripts:[], resources:[], studioItems:[],
         water:{}, blocksDate:null, trash:[], showScore:true,
-    reading:{goal:60,streakMin:15,filter:"reading",range:30},restDays:[],countdowns:[],
     weeklyPlan:{weekKey:"",mits:[{text:"",done:false},{text:"",done:false},{text:"",done:false}],intention:"",ifThens:[]},
     monthlyPlan:{monthKey:"",theme:"",goals:[{text:"",done:false},{text:"",done:false},{text:"",done:false}]}
   };

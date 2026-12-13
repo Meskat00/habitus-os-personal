@@ -78,7 +78,7 @@ const VIEWS={
   learn:()=>viewLearn(),
   notes:viewNotes,journal:viewJournal,review:viewReview,goals:viewGoals,
   library:()=>{resTab="books";viewResources();},resources:()=>viewResources(),
-  studio:()=>viewStudio(),analytics:viewAnalytics,reading:()=>viewReading(),settings:()=>viewSettings()
+  studio:()=>viewStudio(),analytics:viewAnalytics,settings:()=>viewSettings()
 };
 let route="today",routeParam=null,lastRoute=null,lastRouteParam=null;
 function go(r){
@@ -562,7 +562,6 @@ function buildSessionRecord(f,{status,finished}){
     linkedQuantumTopicId:((f.link||{}).quantumTopicId)||null,
     linkedQuantumProjectId:((f.link||{}).quantumProjectId)||null,
     outcome:"",difficulty:3,energy:3,note:"",
-    bookId:f.bookId||null,pages:Math.max(0,Math.round(+f.pages||0)),clockId:f.clockId||null,
     startedAt:f.startedAt||null,endedAt:now,
     status,
     plannedStart:f.startedAt||null,
@@ -621,7 +620,6 @@ function endFocusSession(finished){
         difficulty:+v.difficulty||3,energy:+v.energy||3,note:String(v.note||"").trim()};
       commit("end-session",()=>{
         S.focusSessions.push(sess);
-        if(sess.bookId&&sess.pages)rdAddBookPages(sess.bookId,sess.pages);
         if(sess.blockId){const b=byId(S.timelineBlocks,sess.blockId);
           if(b){b.sessionIds=b.sessionIds||[];if(!b.sessionIds.includes(sess.id))b.sessionIds.push(sess.id);
             /* Actual execution record from the session timestamps */
@@ -664,6 +662,7 @@ const Cmdk={
     {t:"Start focus session",s:"Action",i:UI_I.play,run:()=>go("focus")},
     {t:"Open flip clock",s:"Action",i:UI_I.clock,run:()=>openClock("clock")},
     {t:"Open my clock",s:"Action",i:UI_I.timer,run:()=>{location.href="./clock.html";}},
+    {t:"Open scientific calculator",s:"Action",i:UI_I.calc||UI_I.focus,run:()=>openCalculator()},
     {t:"Start flip countdown",s:"Action",i:UI_I.focus,run:()=>openClock("countdown")},
     {t:"Open stopwatch",s:"Action",i:UI_I.timer,run:()=>openClock("stopwatch")},
     {t:"New task",s:"Create",i:UI_I.plus,run:()=>{go("tasks");setTimeout(taskModal,90);}},

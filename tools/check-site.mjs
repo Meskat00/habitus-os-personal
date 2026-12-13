@@ -14,7 +14,7 @@ const read = (p) => readFileSync(join(root, p), "utf8");
 const has = (p) => existsSync(join(root, p.replace(/^\.\//, "").split(/[?#]/)[0]));
 const local = (u) => !/^(https?:|data:|blob:|mailto:|#)/.test(u);
 
-for (const page of ["index.html", "offline.html", "clock.html"]) {
+for (const page of ["index.html", "offline.html", "clock.html", "calculator/index.html"]) {
   const html = read(page);
   const refs = [...html.matchAll(/\s(?:src|href)="([^"]+)"/g)].map((m) => m[1]).filter(local);
   for (const r of refs) if (!has(r)) problems.push(`${page} points at a missing file: ${r}`);
