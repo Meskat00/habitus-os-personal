@@ -14,12 +14,12 @@ const THEMES={
  dusk:{n:'Dusk',bg:'#0c0f1f',bg2:'#1d2244',card:'#1e2342',dig:'#e7eaff',ink:'#e7eaff',acc:'#a9b4ff',sh:'rgba(0,0,0,.5)',d:1}
 };
 const DEF={theme:'midnight',style:'classic',layout:'pair',font:'cond',size:100,bg:'glow',dim:45,showDate:true,showDay:true,h24:false,secs:true,lead:false,ampm:true,chime:false,alarmOn:false,alarm:'07:00',tick:'soft',vol:55,muted:false,tickClock:true,speed:750,bounce:true,fFocus:25,fShort:5,fLong:15,fEvery:4,fAuto:true,autoHide:true,wall:false,wake:false};
-const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){void e}}};
 let S=Object.assign({},DEF,store.get('fc.s')||{});
 if(S.theme!=='auto'&&!THEMES[S.theme])S.theme='midnight';
 if(!FONTS[S.font])S.font='cond';
 S.speed=Math.min(900,Math.max(300,+S.speed||750));
-try{if(/wallpaper/i.test(location.hash)||new URLSearchParams(location.search).has('wallpaper'))S.wall=true}catch(e){}
+try{if(/wallpaper/i.test(location.hash)||new URLSearchParams(location.search).has('wallpaper'))S.wall=true}catch(e){void e}
 const ST=store.get('fc.st')||{};
 const MODES={clock:'Clock',timer:'Timer',stopwatch:'Stopwatch',focus:'Focus'};
 const PH={focus:'Focus',short:'Short break',long:'Long break'};
@@ -321,7 +321,7 @@ async function wake(){
 let imgURL='',imgTried=false;
 function idb(){return new Promise((res,rej)=>{try{const r=indexedDB.open('flipclock',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}})}
 async function idbGet(k){try{const db=await idb();return await new Promise(res=>{const q=db.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>res(q.result||null);q.onerror=()=>res(null)})}catch(e){return null}}
-async function idbSet(k,v){try{const db=await idb();await new Promise(res=>{const tx=db.transaction('kv','readwrite');const os=tx.objectStore('kv');v==null?os.delete(k):os.put(v,k);tx.oncomplete=tx.onerror=()=>res()})}catch(e){}}
+async function idbSet(k,v){try{const db=await idb();await new Promise(res=>{const tx=db.transaction('kv','readwrite');const os=tx.objectStore('kv');v==null?os.delete(k):os.put(v,k);tx.oncomplete=tx.onerror=()=>res()})}catch(e){void e}}
 function showImg(b){if(imgURL)URL.revokeObjectURL(imgURL);imgURL=b?URL.createObjectURL(b):'';$('#img').style.backgroundImage=imgURL?'url("'+imgURL+'")':''}
 async function loadImg(){if(imgURL||imgTried)return;imgTried=true;const b=await idbGet('img');if(b)showImg(b);else toast('Choose a photo in Settings, under Appearance')}
 function pickImg(f){if(!/^image\//.test(f.type)){toast('That file is not an image');return}showImg(f);imgTried=true;idbSet('img',f);setS('bg','image');renderPanel()}
@@ -515,7 +515,7 @@ if(T.done&&mode==='timer')toast('Your timer finished while the page was closed')
 /* ---------- Habitus bridge: activity tracking link ---------- */
 function bridge(event,data){
   try{if(window.parent&&window.parent!==window)
-    window.parent.postMessage(Object.assign({type:'habitus-clock',event:event},data||{}),'*');}catch(e){}
+    window.parent.postMessage(Object.assign({type:'habitus-clock',event:event},data||{}),'*');}catch(e){void e}
 }
 window.addEventListener('message',e=>{
   const d=e.data||{};if(d.type!=='habitus-clock-cmd')return;
