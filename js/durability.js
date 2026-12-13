@@ -1184,7 +1184,15 @@ async function boot(){
   tickPhysQuote();setInterval(tickPhysQuote,5000);
   refreshHealth().then(()=>{fillDataCards();});
   if(navigator.storage&&navigator.storage.persist){navigator.storage.persist().then(p=>{Health.persisted=p;}).catch(e=>hwarn("durability.boot",e));}
-  if(!S.onboarded)setTimeout(()=>Onboarding.start(),450);
+  if(!S.onboarded){
+    /* never stack the wizard over the sync-setup choice: wait for it to close
+       (cloud download may also restore onboarded=true, making the wizard moot) */
+    const tryWizard=()=>{if(S.onboarded)return;
+      const mr=document.querySelector("#modalRoot");
+      if(mr&&mr.firstChild){setTimeout(tryWizard,600);return;}
+      Onboarding.start();};
+    setTimeout(tryWizard,450);
+  }
   else setTimeout(()=>recoverTimers(),600);
   backupAgeCheck();
 }
