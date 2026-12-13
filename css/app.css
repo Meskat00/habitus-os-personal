@@ -65,7 +65,13 @@ body[data-bgfx="dots"] .grid-overlay{display:none}
 .nav{display:flex;flex-direction:column;gap:2px}
 .nav-label{font-size:.66rem;letter-spacing:.16em;text-transform:uppercase;color:var(--faint);padding:.55rem .7rem .25rem}
 .nav-btn{display:flex;align-items:center;gap:.72rem;padding:.62rem .75rem;border-radius:12px;border:1px solid transparent;background:transparent;color:var(--muted);font:inherit;font-size:.92rem;cursor:pointer;width:100%;text-align:left;transition:background-color var(--motion-fast) var(--ease-standard),border-color var(--motion-fast) var(--ease-standard),color var(--motion-fast) var(--ease-standard),transform var(--motion-fast) var(--ease-standard);white-space:nowrap}
-.nav-btn .ico{font-size:1.08rem;width:1.55rem;text-align:center;flex-shrink:0}
+.nav-btn .ico{display:grid;place-items:center;width:1.55rem;flex-shrink:0;color:var(--faint);
+  transition:color .25s,transform .3s cubic-bezier(.2,.9,.3,1.4)}
+.nav-btn .ico svg{width:18px;height:18px;display:block}
+.nav-btn:hover .ico{color:var(--text);transform:scale(1.14) rotate(-4deg)}
+.nav-btn.active .ico{color:var(--accent2);transform:scale(1.08)}
+.btn svg{flex-shrink:0;vertical-align:-3px}
+@media(prefers-reduced-motion:reduce){.nav-btn .ico{transition:none}}
 .nav-btn:hover{background:var(--surface2);color:var(--text)}
 .nav-btn.active{background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 24%,transparent),color-mix(in srgb,var(--accent2) 13%,transparent));border-color:color-mix(in srgb,var(--accent) 42%,transparent);color:var(--text)}
 .side-foot{margin-top:auto;display:flex;flex-direction:column;gap:.7rem}

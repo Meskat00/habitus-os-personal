@@ -2,35 +2,58 @@
 /* ================================================================
    LAYER 7 — Views (shell renders once per route; regions patch)
 ================================================================ */
+const navIcon=(paths)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
+const NAV_ICONS={
+  today:navIcon('<path d="M12 3v3"/><path d="m5.6 5.6 2.2 2.2"/><path d="m18.4 5.6-2.2 2.2"/><path d="M7 18a5 5 0 0 1 10 0"/><path d="M3 18h18"/><path d="M2 22h20"/>'),
+  planner:navIcon('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18"/><path d="M8 3v4"/><path d="M16 3v4"/><path d="M7 14h.01"/><path d="M12 14h.01"/><path d="M17 14h.01"/><path d="M7 17.5h.01"/><path d="M12 17.5h.01"/>'),
+  focus:navIcon('<circle cx="12" cy="12" r="8"/><path d="M12 2v3"/><path d="M12 19v3"/><path d="M2 12h3"/><path d="M19 12h3"/><circle cx="12" cy="12" r="1.6"/>'),
+  tasks:navIcon('<path d="m3.5 6 1.6 1.6L8 4.7"/><path d="M11 6h9.5"/><path d="m3.5 12 1.6 1.6L8 10.7"/><path d="M11 12h9.5"/><path d="m3.5 18 1.6 1.6L8 16.7"/><path d="M11 18h9.5"/>'),
+  goals:navIcon('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.4"/>'),
+  quantum:navIcon('<circle cx="12" cy="12" r="1.6"/><ellipse cx="12" cy="12" rx="10" ry="4.2"/><ellipse cx="12" cy="12" rx="10" ry="4.2" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="10" ry="4.2" transform="rotate(120 12 12)"/>'),
+  topics:navIcon('<path d="M2 9.5 12 4l10 5.5-10 5.5z"/><path d="M6 12v4.2c0 1.8 2.7 3.3 6 3.3s6-1.5 6-3.3V12"/><path d="M22 9.5V15"/>'),
+  review:navIcon('<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>'),
+  problems:navIcon('<path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4.1 12.7c.6.5 1.1 1.4 1.1 2.3h6c0-.9.5-1.8 1.1-2.3A7 7 0 0 0 12 2z"/>'),
+  resources:navIcon('<path d="M2 4h6a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v12a3 3 0 0 1 3-3h7z"/>'),
+  notes:navIcon('<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8.5 3v18"/><path d="M12.5 8.5h4"/><path d="M12.5 12.5h4"/><path d="M12.5 16.5h2.5"/>'),
+  workspace:navIcon('<path d="M10 2v6.2L4.6 18a2 2 0 0 0 1.8 3h11.2a2 2 0 0 0 1.8-3L14 8.2V2"/><path d="M8.5 2h7"/><path d="M7.2 15h9.6"/>'),
+  calculations:navIcon('<rect x="5" y="2" width="14" height="20" rx="2"/><path d="M8.5 6.5h7"/><path d="M8.5 11h.01"/><path d="M12 11h.01"/><path d="M15.5 11h.01"/><path d="M8.5 14.5h.01"/><path d="M12 14.5h.01"/><path d="M15.5 14.5h.01"/><path d="M8.5 18h.01"/><path d="M12 18h.01"/><path d="M15.5 18h.01"/>'),
+  manuscripts:navIcon('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 13h6"/><path d="M9 17h6"/>'),
+  studio:navIcon('<path d="M3.5 9.5h17V19a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><path d="m3.5 9.5 1.6-5.2A2 2 0 0 1 7 3h11.4a2 2 0 0 1 1.9 2.5l.2 4"/><path d="m8.2 3.6-1.7 5.9"/><path d="m14.2 3.4-1.7 6.1"/><path d="m20 3.8-1.6 5.7"/>'),
+  journal:navIcon('<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/><path d="M12 15.5s-2.6-1.7-2.6-3.4c0-1 .8-1.8 1.7-1.8.4 0 .7.2.9.5.2-.3.5-.5.9-.5.9 0 1.7.8 1.7 1.8 0 1.7-2.6 3.4-2.6 3.4z"/>'),
+  weekly:navIcon('<path d="M3 12a9 9 0 1 0 2.6-6.4L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3.2 2"/>'),
+  habits:navIcon('<path d="M12 22c4.4 0 7.5-3 7.5-7.2 0-3.2-2.1-5.7-3.7-7.3C14.3 5.9 13.2 4 13.2 2c-3.1 2-5.2 4.7-5.2 7.3-.9-.5-1.7-1.4-2.1-2.6C5.3 8.2 4.8 10.2 4.8 12.6 4.8 18 7.9 22 12 22z"/>'),
+  analytics:navIcon('<path d="M4 3v18h17"/><path d="M8 17v-5"/><path d="M12.5 17V7"/><path d="M17 17v-8"/>'),
+  settings:navIcon('<path d="M4 7h9"/><circle cx="16" cy="7" r="2.4"/><path d="M20.5 7H18.4"/><path d="M4 17h3"/><circle cx="10" cy="17" r="2.4"/><path d="M20.5 17h-8.1"/>')
+};
 const NAV=[
   {group:"Today",children:[
-    {id:"today",icon:"◈",label:"Today"},
-    {id:"planner",icon:"▦",label:"Planner"},
-    {id:"focus",icon:"◉",label:"Focus Mode"}]},
+    {id:"today",icon:NAV_ICONS.today,label:"Today"},
+    {id:"planner",icon:NAV_ICONS.planner,label:"Planner"},
+    {id:"focus",icon:NAV_ICONS.focus,label:"Focus Mode"}]},
   {group:"Work",children:[
-    {id:"tasks",icon:"✔",label:"Tasks"},
-    {id:"goals",icon:"🎯",label:"Goals"}]},
+    {id:"tasks",icon:NAV_ICONS.tasks,label:"Tasks"},
+    {id:"goals",icon:NAV_ICONS.goals,label:"Goals"}]},
   {group:"Learn",children:[
-    {id:"learn/quantum",icon:"Ψ",label:"Quantum Computing"},
-    {id:"learn/topics",icon:"🎓",label:"Topics"},
-    {id:"learn/review",icon:"🔁",label:"Review"},
-    {id:"learn/problems",icon:"🧩",label:"Problems"},
-    {id:"resources",icon:"📚",label:"Resource Hub"},
-    {id:"notes",icon:"✎",label:"Concept Notes"}]},
+    {id:"learn/quantum",icon:NAV_ICONS.quantum,label:"Quantum Computing"},
+    {id:"learn/topics",icon:NAV_ICONS.topics,label:"Topics"},
+    {id:"learn/review",icon:NAV_ICONS.review,label:"Review"},
+    {id:"learn/problems",icon:NAV_ICONS.problems,label:"Problems"},
+    {id:"resources",icon:NAV_ICONS.resources,label:"Resource Hub"},
+    {id:"notes",icon:NAV_ICONS.notes,label:"Concept Notes"}]},
   {group:"Research",children:[
-    {id:"research/projects",icon:"⚛",label:"Workspace"},
-    {id:"research/calculations",icon:"🧪",label:"Calculations"},
-    {id:"research/manuscripts",icon:"📝",label:"Manuscripts"}]},
+    {id:"research/projects",icon:NAV_ICONS.workspace,label:"Workspace"},
+    {id:"research/calculations",icon:NAV_ICONS.calculations,label:"Calculations"},
+    {id:"research/manuscripts",icon:NAV_ICONS.manuscripts,label:"Manuscripts"}]},
   {group:"Create",children:[
-    {id:"studio",icon:"🎬",label:"Content Studio"}]},
+    {id:"studio",icon:NAV_ICONS.studio,label:"Content Studio"}]},
   {group:"Reflect",children:[
-    {id:"journal",icon:"❝",label:"Journal"},
-    {id:"review",icon:"↺",label:"Weekly Review"},
-    {id:"habits",icon:"◎",label:"Habits"}]},
+    {id:"journal",icon:NAV_ICONS.journal,label:"Journal"},
+    {id:"review",icon:NAV_ICONS.weekly,label:"Weekly Review"},
+    {id:"habits",icon:NAV_ICONS.habits,label:"Habits"}]},
   {group:"Insights",children:[
-    {id:"analytics",icon:"📊",label:"Analytics"}]},
+    {id:"analytics",icon:NAV_ICONS.analytics,label:"Analytics"}]},
   {group:"System",children:[
-    {id:"settings",icon:"⚙",label:"Settings"}]}
+    {id:"settings",icon:NAV_ICONS.settings,label:"Settings"}]}
 ];
 function navGroupFor(rid){
   const base=String(rid||"").split("/")[0];
