@@ -5,3 +5,4 @@ package-lock.json
 owner.json
 test-results/
 playwright-report/
+dist/

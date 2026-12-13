@@ -78,7 +78,7 @@ const VIEWS={
   learn:()=>viewLearn(),
   notes:viewNotes,journal:viewJournal,review:viewReview,goals:viewGoals,
   library:()=>{resTab="books";viewResources();},resources:()=>viewResources(),
-  studio:()=>viewStudio(),analytics:viewAnalytics,settings:()=>viewSettings()
+  studio:()=>viewStudio(),analytics:viewAnalytics,reading:()=>viewReading(),settings:()=>viewSettings()
 };
 let route="today",routeParam=null,lastRoute=null,lastRouteParam=null;
 function go(r){
@@ -562,6 +562,7 @@ function buildSessionRecord(f,{status,finished}){
     linkedQuantumTopicId:((f.link||{}).quantumTopicId)||null,
     linkedQuantumProjectId:((f.link||{}).quantumProjectId)||null,
     outcome:"",difficulty:3,energy:3,note:"",
+    bookId:f.bookId||null,pages:Math.max(0,Math.round(+f.pages||0)),clockId:f.clockId||null,
     startedAt:f.startedAt||null,endedAt:now,
     status,
     plannedStart:f.startedAt||null,
@@ -620,6 +621,7 @@ function endFocusSession(finished){
         difficulty:+v.difficulty||3,energy:+v.energy||3,note:String(v.note||"").trim()};
       commit("end-session",()=>{
         S.focusSessions.push(sess);
+        if(sess.bookId&&sess.pages)rdAddBookPages(sess.bookId,sess.pages);
         if(sess.blockId){const b=byId(S.timelineBlocks,sess.blockId);
           if(b){b.sessionIds=b.sessionIds||[];if(!b.sessionIds.includes(sess.id))b.sessionIds.push(sess.id);
             /* Actual execution record from the session timestamps */

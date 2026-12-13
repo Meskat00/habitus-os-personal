@@ -99,7 +99,7 @@ test("offline page works under its policy", async ({ page }) => {
 
 test("pages fit the screen without sideways scrolling", async ({ page }) => {
   await startLocal(page);
-  for (const r of ["today", "habits", "tasks", "planner", "settings"]) {
+  for (const r of ["today", "habits", "tasks", "planner", "reading", "settings"]) {
     await page.evaluate((x) => Habitus.router.go(x), r);
     await page.waitForTimeout(200);
     const [layout, screenW, scrollW] = await page.evaluate(() => [innerWidth, screen.width, document.documentElement.scrollWidth]);

@@ -22,6 +22,15 @@ sign-in required for the workspace)
 - **Habits:** daily check-ins, streaks, and a **year in habits** map with best streak and perfect days.
 - **Planner:** drag-and-drop day timeline, weekly and monthly plans, **reminders** before each block.
 - **Focus:** countdown, stopwatch, presentation timer and a full-screen flip clock that hands over between devices.
+- **My Clock:** a calm flip clock with timer, stopwatch and Focus (Pomodoro) modes, soft synthesized ticks and ambient sound,
+  several alarms with snooze, world clocks, countdowns, night dimming and a split-flap message board. It runs inside Habitus,
+  as its own page (`clock.html`) and as a Lively wallpaper.
+- **Reading & Focus:** pick the book you are reading in My Clock and every session, with the pages you read, lands in Habitus.
+  Six charts show your consistency (a year heatmap, daily time by book, what you read most, time of day, day of the week,
+  progress against your goal pace), with streaks, a table view and the clock's own backups to import.
+- **Books:** total pages and pages read, with a finish date worked out from your pace over the last two weeks.
+- **Rest days:** a planned day off keeps every habit and reading streak alive without counting as done.
+- **Countdowns** on Today (also shown on My Clock), and **month and year in review** on the Weekly Review page.
 - **Calendar export:** download an `.ics` file of open dated tasks and planner blocks for Google Calendar, Outlook or Apple Calendar.
 - **Keyboard first:** `?` lists shortcuts, `Ctrl/⌘ K` or `/` opens the command palette, `g` then a letter moves between pages.
 - **Learn and research:** spaced-review topics, problem log, papers, manuscripts, calculation runs and a quantum-computing workspace.
@@ -30,6 +39,8 @@ sign-in required for the workspace)
 | Year in habits                                      | Quick add and reminders                                                                                        | Phone                                            |
 | --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
 | ![Habit year map](docs/screenshots/habits-year.png) | ![Quick add preview](docs/screenshots/quick-add.png) ![Reminders and calendar](docs/screenshots/reminders.png) | ![Phone view](docs/screenshots/phone-habits.png) |
+
+![Reading & Focus page: streaks, a year heatmap and charts of what you read](docs/screenshots/reading.png)
 
 ## How it works
 
@@ -53,7 +64,9 @@ sw.js                 service worker (offline cache)
 firestore.rules       owner-only security rules
 owner.json            the owner's Firebase UID
 tests/                unit (vitest), browser (Playwright) and rules (emulator) tests
-tools/                local server, site check, build and screenshot scripts
+tools/                local server, site check, build, screenshot and wallpaper scripts
+clock.html            My Clock (js/clock.js, css/clock.css), also the Lively wallpaper
+wallpaper/            Lively Wallpaper package files (LivelyInfo.json, LivelyProperties.json)
 ```
 
 ## Run it locally
@@ -89,6 +102,13 @@ request that is not to the local test server, so they never touch the live proje
 Pushing to `main` runs `.github/workflows/deploy-pages.yml`: it scans for private files,
 runs lint and unit tests, builds `_site/` with only the app files and publishes it.
 In the repository's **Settings → Pages**, the source must be **GitHub Actions**.
+
+## Lively wallpaper
+
+`node tools/build-wallpaper.mjs` makes `dist/habitus-clock-wallpaper.zip`. In Lively Wallpaper
+choose **+**, then the zip. Lively's customise panel then shows the clock's theme, layout, sounds,
+night dimming and message board. To see a wallpaper's reading sessions in Habitus, open the
+clock's Insights, choose **Download backup**, and import it on the Reading & Focus page.
 
 When you release, bump the version in `package.json`, `BUILD` in `js/core.js` and
 `CACHE_VERSION` in `sw.js` (the site check fails if they disagree), so installed copies update.

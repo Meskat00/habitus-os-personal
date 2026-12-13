@@ -22,6 +22,7 @@ const NAV_ICONS={
   journal:navIcon('<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/><path d="M12 15.5s-2.6-1.7-2.6-3.4c0-1 .8-1.8 1.7-1.8.4 0 .7.2.9.5.2-.3.5-.5.9-.5.9 0 1.7.8 1.7 1.8 0 1.7-2.6 3.4-2.6 3.4z"/>'),
   weekly:navIcon('<path d="M3 12a9 9 0 1 0 2.6-6.4L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3.2 2"/>'),
   habits:navIcon('<path d="M12 22c4.4 0 7.5-3 7.5-7.2 0-3.2-2.1-5.7-3.7-7.3C14.3 5.9 13.2 4 13.2 2c-3.1 2-5.2 4.7-5.2 7.3-.9-.5-1.7-1.4-2.1-2.6C5.3 8.2 4.8 10.2 4.8 12.6 4.8 18 7.9 22 12 22z"/>'),
+  reading:navIcon('<path d="M2 4h6a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v12a3 3 0 0 1 3-3h7z"/><path d="M15 13l2-3 2 2"/>'),
   analytics:navIcon('<path d="M4 3v18h17"/><path d="M8 17v-5"/><path d="M12.5 17V7"/><path d="M17 17v-8"/>'),
   settings:navIcon('<path d="M4 7h9"/><circle cx="16" cy="7" r="2.4"/><path d="M20.5 7H18.4"/><path d="M4 17h3"/><circle cx="10" cy="17" r="2.4"/><path d="M20.5 17h-8.1"/>')
 };
@@ -51,7 +52,8 @@ const NAV=[
     {id:"review",icon:NAV_ICONS.weekly,label:"Weekly Review"},
     {id:"habits",icon:NAV_ICONS.habits,label:"Habits"}]},
   {group:"Insights",children:[
-    {id:"analytics",icon:NAV_ICONS.analytics,label:"Analytics"}]},
+    {id:"analytics",icon:NAV_ICONS.analytics,label:"Analytics"},
+    {id:"reading",icon:NAV_ICONS.reading,label:"Reading & Focus"}]},
   {group:"System",children:[
     {id:"settings",icon:NAV_ICONS.settings,label:"Settings"}]}
 ];
@@ -313,6 +315,7 @@ function viewToday(){
       <p class="hint" style="margin-top:.4rem">Weekly trend &gt; daily judgment.</p></div>
     <div class="card"><div class="plan-col-head"><h3>Tomorrow</h3><button class="btn btn-ghost btn-xs" data-route="planner">Plan →</button></div><div id="tmPrev">${tomorrowPreviewHTML()}</div></div>
   </div>
+  ${countdownsTodayHTML()}
   ${quantumTodayHTML()}
   ${shutdownHTML()}
   <div style="margin-top:1rem" id="dashToday">${dashTodayHTML()}</div>`);
@@ -322,6 +325,7 @@ function viewToday(){
 const FOCUS_TYPES=["Deep Work","Study","Reading","Research","Coding","Content"];
 const TYPE_ICONS={"Deep Work":UI_I.brain,"Study":UI_I.book,"Reading":UI_I.file,"Research":UI_I.atom,"Coding":UI_I.code,"Content":UI_I.clapper};
 function viewFocus(){
+  rdAutoImport();
   const t=dayKey(),today=S.focusSessions.filter(s=>s.date===t);
   if(FOCUS){focusActiveHTML();return;}
   const wk=S.focusSessions.filter(s=>s.date>=dayKey(addDays(new Date(),-7)));
@@ -603,7 +607,7 @@ function viewHabits(){
   const doneToday=S.habits.filter(h=>h.history&&h.history[dayKey()]).length;
   setHTML("#view",`
   ${viewHead(`Habit <span class="grad">Tracker</span>`,`${doneToday}/${S.habits.length} done today · targets: deep work ${S.deepWorkTarget} min/day · study ${S.studyTarget} min/day`,
-    `<button class="btn btn-primary" data-action="add-habit">${UI_I.plus} New habit</button>`)}
+    `<button class="btn" data-action="rest-today" aria-pressed="${isRestDay(dayKey())}" title="A rest day never breaks a streak">${isRestDay(dayKey())?"Rest day today ✓":"Take today as a rest day"}</button><button class="btn btn-primary" data-action="add-habit">${UI_I.plus} New habit</button>`)}
   ${habitYearHTML()}
   <div class="grid g2" id="habitGrid">${S.habits.map(habitCardHTML).join("")||`<div class="card">${emptyHTML(UI_I.focus,"No habits yet.")}</div>`}</div>`);
 }
@@ -680,6 +684,7 @@ function viewReview(){
   const r=S.weeklyReviews.find(x=>x.weekStart===ws)||{wentWell:"",improve:"",nextWeek:""};
   setHTML("#view",`
   ${viewHead(`Weekly <span class="grad">Review</span>`,`Week starting (Monday) · ${fmtD(ws)}`)}
+  ${reviewPeriodsHTML()}
   <div class="grid g2">
     <div class="card"><h3>This week's review</h3>
       <label class="f" for="rWell">What went well?</label><textarea class="input" id="rWell" rows="3">${esc(r.wentWell)}</textarea>
@@ -978,13 +983,19 @@ function goalModal(g){
     isNew?"Add goal":"Save changes",UI_I.target);
 }
 function bookModal(b){
-  const isNew=!b;b=b||{title:"",author:"",status:"queued",progress:0};
+  const isNew=!b;b=b||{title:"",author:"",status:"queued",progress:0,totalPages:0,pagesRead:0};
   openModal(isNew?"Add book":"Edit book","Feed the reading queue.",
     field("Title","title",b.title,"e.g. Electronic Structure")+field("Author","author",b.author,"e.g. R. M. Martin")+
     `<label class="f" for="mBStatus">Status</label><select class="input" id="mBStatus" style="margin-top:.32rem" name="status">${["queued","reading","done"].map(s=>`<option ${b.status===s?"selected":""}>${s}</option>`).join("")}</select>`+
+    `<div class="field-row"><div>${field("Total pages","totalPages",b.totalPages||"","e.g. 320","number")}</div><div>${field("Pages read","pagesRead",b.pagesRead||"","0","number")}</div></div>`+
+    `<p class="hint">With total pages set, progress follows the pages you log in My Clock and you get a finish date.</p>`+
     `<label class="f" for="mBProg">Progress · <output id="bOut" class="mono">${b.progress}%</output></label><input type="range" id="mBProg" name="progress" min="0" max="100" value="${b.progress}" data-out="bOut"/>`,
     v=>{const obj={title:String(v.title||"").trim()||"Untitled",author:v.author,status:v.status,progress:clamp(0,100,+v.progress||0)};
-      commit(isNew?"add-book":"edit-book",()=>{if(isNew)S.books.push(Object.assign({id:uid()},obj));else Object.assign(b,obj);});
+      const tp=Math.max(0,Math.min(100000,Math.round(+v.totalPages||0))),pr=Math.max(0,Math.min(100000,Math.round(+v.pagesRead||0)));
+      commit(isNew?"add-book":"edit-book",()=>{const t=isNew?Object.assign({id:uid()},obj):Object.assign(b,obj);if(isNew)S.books.push(t);
+        if(obj.status==="reading"&&!t.startedOn)t.startedOn=dayKey();if(obj.status==="done"&&!t.finishedOn)t.finishedOn=dayKey();
+        if(tp||pr||t.totalPages)bookPagesSet(t,pr,tp);});
+      rdSendClock();
       Regions.books();toast(isNew?"Book added":"Book updated");},
     isNew?"Add book":"Save changes",UI_I.book);
 }

@@ -39,7 +39,7 @@ const Cloud={
   LONGFORM:["notes","journalEntries","papers","manuscripts","quantumExperiments","problems","studioItems","resources"],
   PREF_SYNC:["theme","motion","clock","quantum","scoreWeights","identity","roles","focusAreas",
     "preferredStudy","deepWorkTarget","studyTarget","waterTarget","showScore","retention","onboarded",
-    "weeklyPlan","monthlyPlan"],
+    "weeklyPlan","monthlyPlan","reading","restDays","countdowns"],
   SYNC_EXCLUDE:["_rev","_uAt","_cAt","_dev","_del","_schema","_owner","_noSync","createdAt","updatedAt"],
 
   get api(){return window.__fbApi||null;},

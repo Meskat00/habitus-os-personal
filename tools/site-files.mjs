@@ -3,6 +3,7 @@
 export const SITE_FILES = [
   "index.html",
   "offline.html",
+  "clock.html",
   "sw.js",
   "manifest.webmanifest",
   "owner.json",

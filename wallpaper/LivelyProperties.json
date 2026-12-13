@@ -1,0 +1,162 @@
+{
+  "mode": {
+    "type": "dropdown",
+    "value": 0,
+    "text": "Start in",
+    "items": ["Clock", "Timer", "Stopwatch", "Focus"]
+  },
+  "theme": {
+    "type": "dropdown",
+    "value": 0,
+    "text": "Theme",
+    "items": [
+      "Midnight",
+      "Graphite",
+      "Ivory",
+      "Paper",
+      "Deep sea",
+      "Moss",
+      "Rosewood",
+      "Dusk",
+      "Follow Windows"
+    ]
+  },
+  "layout": {
+    "type": "dropdown",
+    "value": 0,
+    "text": "Layout",
+    "items": ["Pair of cards", "One card per digit"]
+  },
+  "style": {
+    "type": "dropdown",
+    "value": 0,
+    "text": "Card style",
+    "items": ["Classic", "Soft", "Flat"]
+  },
+  "font": {
+    "type": "dropdown",
+    "value": 0,
+    "text": "Digits",
+    "items": ["Condensed", "Grotesk", "Rounded", "Mono", "Serif"]
+  },
+  "bg": {
+    "type": "dropdown",
+    "value": 1,
+    "text": "Background",
+    "items": [
+      "Solid",
+      "Glow",
+      "Aurora",
+      "Photo (choose it in the clock's settings)"
+    ]
+  },
+  "size": {
+    "type": "slider",
+    "value": 100,
+    "text": "Size (%)",
+    "min": 50,
+    "max": 115,
+    "step": 1
+  },
+  "h24": {
+    "type": "checkbox",
+    "value": false,
+    "text": "24-hour time"
+  },
+  "secs": {
+    "type": "checkbox",
+    "value": true,
+    "text": "Show seconds"
+  },
+  "showDate": {
+    "type": "checkbox",
+    "value": true,
+    "text": "Show the date"
+  },
+  "board": {
+    "type": "dropdown",
+    "value": 0,
+    "text": "Message board",
+    "items": ["Off", "What I'm reading", "Quote of the day", "My own text"]
+  },
+  "boardText": {
+    "type": "textbox",
+    "value": "",
+    "text": "Message board text"
+  },
+  "night": {
+    "type": "checkbox",
+    "value": false,
+    "text": "Dim at night"
+  },
+  "nDim": {
+    "type": "slider",
+    "value": 55,
+    "text": "How dark at night (%)",
+    "min": 10,
+    "max": 85,
+    "step": 1
+  },
+  "tick": {
+    "type": "dropdown",
+    "value": 1,
+    "text": "Tick sound",
+    "items": [
+      "Off",
+      "Soft wood",
+      "Muffled",
+      "Water drop",
+      "Glass",
+      "Paper flap",
+      "My own sound"
+    ]
+  },
+  "tickClock": {
+    "type": "checkbox",
+    "value": true,
+    "text": "Tick in clock mode"
+  },
+  "tickVol": {
+    "type": "slider",
+    "value": 45,
+    "text": "Tick volume",
+    "min": 0,
+    "max": 100,
+    "step": 1
+  },
+  "amb": {
+    "type": "dropdown",
+    "value": 0,
+    "text": "Ambient sound",
+    "items": ["Off", "Rain", "Brown noise", "Ocean"]
+  },
+  "ambVol": {
+    "type": "slider",
+    "value": 40,
+    "text": "Ambient volume",
+    "min": 0,
+    "max": 100,
+    "step": 1
+  },
+  "muted": {
+    "type": "checkbox",
+    "value": false,
+    "text": "Mute everything"
+  },
+  "speed": {
+    "type": "slider",
+    "value": 750,
+    "text": "Flip duration (ms)",
+    "min": 300,
+    "max": 900,
+    "step": 50
+  },
+  "goal": {
+    "type": "slider",
+    "value": 60,
+    "text": "Daily focus goal (minutes)",
+    "min": 5,
+    "max": 480,
+    "step": 5
+  }
+}

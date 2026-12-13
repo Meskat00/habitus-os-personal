@@ -20,3 +20,4 @@ playwright-report/
 coverage/
 ui-debug.log
 database-debug.log
+dist/

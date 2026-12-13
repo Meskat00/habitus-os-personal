@@ -53,9 +53,11 @@ function alignmentFormulaHTML(){
 }
 function alignmentFormulaModal(){openModal("How alignment is computed","The exact formula.",alignmentFormulaHTML(),()=>{},"Close","∑");}
 function habitStreak(h){
-  let s=0,d=new Date();
+  /* a rest day (Reading & Focus, Habits) is neutral: it neither counts nor breaks the run */
+  const rest=k=>typeof isRestDay==="function"&&isRestDay(k);
+  let s=0,d=new Date(),g=0;
   if(!(h.history&&h.history[dayKey(d)]))d=addDays(d,-1);
-  while(h.history&&h.history[dayKey(d)]){s++;d=addDays(d,-1);}
+  while(g++<4000){const k=dayKey(d);if(h.history&&h.history[k])s++;else if(!rest(k))break;d=addDays(d,-1);}
   return s;
 }
 function habitPct(h,days){
@@ -184,7 +186,8 @@ function bookCardHTML(b){
     <span><button class="icon-btn good" data-action="edit-book" data-id="${b.id}" aria-label="Edit book">${UI_I.pen}</button><button class="icon-btn" data-action="del-book" data-id="${b.id}" aria-label="Delete book">${UI_I.x}</button></span></div>
     <div class="sub" style="margin:.3rem 0 .6rem">${esc(b.author||"")}</div>
     <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill ${b.status==="done"?"low":b.status==="reading"?"info":"neutral"}">${esc(b.status)}</span><b class="mono">${b.progress}%</b></div>
-    <div class="bar" role="progressbar" aria-valuenow="${b.progress}" aria-valuemin="0" aria-valuemax="100"><i style="width:${b.progress}%"></i></div></div>`;
+    <div class="bar" role="progressbar" aria-valuenow="${b.progress}" aria-valuemin="0" aria-valuemax="100"><i style="width:${b.progress}%"></i></div>
+    ${b.totalPages>0?`<div class="sub" style="margin-top:.5rem"><span class="mono">${+b.pagesRead||0} / ${b.totalPages}</span> pages · ${esc(bookForecastText(b))}</div>`:""}</div>`;
 }
 function bookListHTML(){
   const list=S.books.filter(b=>bookFilter==="all"?true:b.status===bookFilter);
