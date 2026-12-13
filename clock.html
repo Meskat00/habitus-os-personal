@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data:; media-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'">
+<title>Habitus Clock — Flip Clock Timer</title>
+<meta name="description" content="Meskat's flip clock timer inside Habitus OS: split-flap clock, countdown timer, stopwatch with laps and Pomodoro focus.">
+<link rel="icon" href="./icons/icon-192.png">
+<link rel="stylesheet" href="./css/clock.css?v=5.4.2">
+</head>
+<body>
+<div id="bg" class="glow"><div class="blob b1"></div><div class="blob b2"></div><div id="img"></div></div>
+
+
+<header id="top" class="fade ctl">
+<div id="brand">Flip clock</div>
+<button id="hint" type="button" hidden>Click to turn on the tick sound</button>
+<div class="ic">
+<button class="ib" id="bSound" type="button" title="Mute (M)" aria-label="Mute sound"><svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z"/><path id="iWave" d="M15.5 9.2a4 4 0 0 1 0 5.6M18 6.8a7.5 7.5 0 0 1 0 10.4"/><path id="iMute" d="M16 9.5l5 5M21 9.5l-5 5" style="display:none"/></svg></button>
+<button class="ib" id="bFull" type="button" title="Fullscreen (F)" aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+<button class="ib" id="bSet" type="button" title="Settings (S)" aria-label="Settings" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h3M13 17h7"/><circle cx="16" cy="7" r="2.4"/><circle cx="10" cy="17" r="2.4"/></svg></button>
+</div>
+</header>
+
+
+<section id="stage">
+<div id="kicker"></div>
+<div id="clock" role="timer" aria-live="off"></div>
+<div id="sub"></div>
+<div id="prog" hidden><div id="pf"></div></div>
+<div id="info"></div>
+</section>
+
+
+<section id="ctrl" class="fade ctl" aria-label="Controls">
+<div class="mp" id="pTimer">
+<div class="row" id="presets"></div>
+<form class="row" id="custom" hidden>
+<label for="cH">Hours <input type="number" id="cH" min="0" max="23" value="0"></label>
+<label for="cM">Min <input type="number" id="cM" min="0" max="59" value="5"></label>
+<label for="cS">Sec <input type="number" id="cS" min="0" max="59" value="0"></label>
+<button class="btn" type="submit">Set</button>
+</form>
+<div class="row"><button class="btn pri" type="button" id="tGo">Start</button><button class="btn" type="button" id="tReset">Reset</button><button class="btn" type="button" id="tAdd">+1 min</button></div>
+</div>
+<div class="mp" id="pWatch">
+<div id="laps"></div>
+<div class="row"><button class="btn pri" type="button" id="wGo">Start</button><button class="btn" type="button" id="wLap">Lap</button><button class="btn" type="button" id="wReset">Reset</button></div>
+</div>
+<div class="mp" id="pFocus">
+<div class="seg" id="phases" role="group" aria-label="Phase"><button type="button" data-p="focus">Focus</button><button type="button" data-p="short">Short break</button><button type="button" data-p="long">Long break</button></div>
+<div class="row"><button class="btn pri" type="button" id="fGo">Start</button><button class="btn" type="button" id="fSkip">Skip</button><button class="btn" type="button" id="fReset">Reset</button></div>
+</div>
+<nav id="dock" role="tablist" aria-label="Mode"><button class="tab" role="tab" type="button" data-m="clock">Clock</button><button class="tab" role="tab" type="button" data-m="timer">Timer</button><button class="tab" role="tab" type="button" data-m="stopwatch">Stopwatch</button><button class="tab" role="tab" type="button" data-m="focus">Focus</button></nav>
+</section>
+
+
+<aside id="panel" class="ctl" aria-label="Settings">
+<div class="ph"><h2>Settings</h2><button class="ib" id="pClose" type="button" aria-label="Close settings"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+<div id="pBody"></div>
+<h3>Keyboard</h3>
+<div class="keys"><kbd>Space</kbd><span>Start or pause</span><kbd>R</kbd><span>Reset</span><kbd>L</kbd><span>Lap (stopwatch)</span><kbd>1 – 4</kbd><span>Clock, timer, stopwatch, focus</span><kbd>↑ ↓</kbd><span>Timer ±1 minute</span><kbd>F</kbd><span>Fullscreen</span><kbd>M</kbd><span>Mute</span><kbd>H</kbd><span>Hide or show controls</span><kbd>S</kbd><span>Settings</span></div>
+<h3>As a desktop wallpaper</h3>
+<p class="note">On Windows, add the saved HTML file to Lively Wallpaper (free) or Wallpaper Engine. Settings are saved in whichever browser or wallpaper app shows the page. Add #wallpaper to the end of the address to start in wallpaper mode.</p>
+<button class="btn" type="button" id="sReset">Reset all settings</button>
+</aside>
+
+
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="./js/clock.js?v=5.4.2"></script>
+</body>
+</html>

@@ -661,6 +661,7 @@ const Cmdk={
     {t:"Log calculation run",s:"Create",i:UI_I.flask,run:()=>{go("lab");setTimeout(()=>calcRunModal(null),120);}},
     {t:"Start focus session",s:"Action",i:UI_I.play,run:()=>go("focus")},
     {t:"Open flip clock",s:"Action",i:UI_I.clock,run:()=>openClock("clock")},
+    {t:"Open my clock",s:"Action",i:UI_I.timer,run:()=>{location.href="./clock.html";}},
     {t:"Start flip countdown",s:"Action",i:UI_I.focus,run:()=>openClock("countdown")},
     {t:"Open stopwatch",s:"Action",i:UI_I.timer,run:()=>openClock("stopwatch")},
     {t:"New task",s:"Create",i:UI_I.plus,run:()=>{go("tasks");setTimeout(taskModal,90);}},

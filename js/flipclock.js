@@ -427,7 +427,7 @@ function openClock(mode){
     <div class="fc-ambient" aria-hidden="true"></div>
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;position:relative">
       ${fcModeSeg(fcPanelMode)}
-      <span><button class="fc-btn" data-action="fc-full" title="Fullscreen (F)" aria-label="Enter fullscreen">${FC_I.maximize}</button>
+      <span><a class="fc-btn" href="./clock.html" title="Open my flip clock timer">${FC_I.clock} My Clock</a> <button class="fc-btn" data-action="fc-full" title="Fullscreen (F)" aria-label="Enter fullscreen">${FC_I.maximize}</button>
       <button class="fc-btn" data-action="fc-close" title="Close (Esc)" aria-label="Close clock">${FC_I.x}</button></span>
     </div>
     <div id="fcPanelBody" style="position:relative"></div>

@@ -14,7 +14,7 @@ const read = (p) => readFileSync(join(root, p), "utf8");
 const has = (p) => existsSync(join(root, p.replace(/^\.\//, "").split(/[?#]/)[0]));
 const local = (u) => !/^(https?:|data:|blob:|mailto:|#)/.test(u);
 
-for (const page of ["index.html", "offline.html"]) {
+for (const page of ["index.html", "offline.html", "clock.html"]) {
   const html = read(page);
   const refs = [...html.matchAll(/\s(?:src|href)="([^"]+)"/g)].map((m) => m[1]).filter(local);
   for (const r of refs) if (!has(r)) problems.push(`${page} points at a missing file: ${r}`);
@@ -35,7 +35,7 @@ for (const f of shell) if (f !== "./" && !has(f)) problems.push(`sw.js caches a 
 for (const dir of ["js", "css"]) {
   for (const f of readdirSync(join(root, dir))) {
     const rel = `./${dir}/${f}`;
-    const loaded = index.includes(`"${rel}"`) || index.includes(`"${rel}?`) || read("offline.html").includes(`"${rel}"`);
+    const loaded = index.includes(`"${rel}"`) || index.includes(`"${rel}?`) || read("offline.html").includes(`"${rel}"`) || read("clock.html").includes(`"${rel}?`);
     if (!loaded) problems.push(`${rel} is not loaded by any page`);
     if (!shell.includes(rel)) problems.push(`${rel} is not in the service worker's APP_SHELL`);
   }
