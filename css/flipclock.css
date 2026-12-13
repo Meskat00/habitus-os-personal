@@ -242,3 +242,74 @@ html[data-motion-effective="reduced"] *,html[data-motion-effective="reduced"] *:
   .head-actions{flex-wrap:wrap}
   .pa-row{flex-direction:column;align-items:flex-start}
 }
+
+/* ============ v5.4 — Apple-grade clock & timer ============ */
+.fc-overlay{background:rgba(3,4,8,.66);backdrop-filter:blur(22px) saturate(1.3)}
+.fc-panel{width:min(920px,100%);border-radius:30px;padding:2rem 2.1rem 2.2rem;
+  background:radial-gradient(120% 90% at 50% -10%,color-mix(in srgb,var(--fc-accent) 10%,transparent),transparent 55%),var(--fc-bg);
+  border:1px solid color-mix(in srgb,var(--fc-digit) 10%,transparent);
+  box-shadow:0 40px 100px rgba(0,0,0,.6),inset 0 1px 0 color-mix(in srgb,var(--fc-digit) 8%,transparent);
+  animation:fcPanelIn .55s cubic-bezier(.2,.9,.25,1.05) both}
+@keyframes fcPanelIn{from{opacity:0;transform:translateY(18px) scale(.975)}to{opacity:1;transform:none}}
+.fc-ambient::after{display:none}
+.fc-ambient::before{background:radial-gradient(ellipse 75% 55% at 50% -5%,color-mix(in srgb,var(--fc-accent) 13%,transparent),transparent 70%)}
+.fc-modes.seg{gap:2px;padding:4px;border-radius:99px;
+  background:color-mix(in srgb,var(--fc-digit) 7%,transparent);
+  border:1px solid color-mix(in srgb,var(--fc-digit) 9%,transparent);backdrop-filter:blur(14px)}
+.fc-modes.seg button{display:inline-flex;align-items:center;gap:.45rem;border-radius:99px;
+  padding:.55rem 1.15rem;font-weight:600;color:var(--fc-dim);background:transparent;border:none;
+  transition:color .3s,background-color .3s,box-shadow .3s,transform .3s}
+.fc-modes.seg button:hover{color:var(--fc-digit)}
+.fc-modes.seg button.sel{color:#111;background:linear-gradient(180deg,#fff,#e8e8ec);
+  box-shadow:0 4px 16px rgba(0,0,0,.35),inset 0 1px 0 #fff}
+.fc-modes.seg button:active{transform:scale(.97)}
+.flip{border-radius:calc(var(--digit-size)*.085);font-weight:650;letter-spacing:-.01em;
+  box-shadow:0 22px 44px rgba(0,0,0,.55),0 4px 12px rgba(0,0,0,.45),
+  inset 0 1px 0 color-mix(in srgb,var(--fc-digit) 9%,transparent)}
+.flip .top,.flip .leaf-top{border-radius:calc(var(--digit-size)*.085) calc(var(--digit-size)*.085) 0 0;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--fc-card) 88%,#fff),var(--fc-card))}
+.flip .bottom,.flip .leaf-bottom{border-radius:0 0 calc(var(--digit-size)*.085) calc(var(--digit-size)*.085);
+  background:linear-gradient(180deg,var(--fc-card2),color-mix(in srgb,var(--fc-card2) 82%,#000))}
+.flip .hinge{height:2px;margin-top:-1px;background:rgba(0,0,0,.72);
+  box-shadow:0 1px 0 color-mix(in srgb,var(--fc-digit) 7%,transparent)}
+.flip .hinge::before,.flip .hinge::after{content:"";position:absolute;top:50%;width:7px;height:7px;
+  border-radius:50%;transform:translateY(-50%);
+  background:radial-gradient(circle at 35% 30%,#9a9aa2,#3c3c42 70%);box-shadow:0 1px 3px rgba(0,0,0,.6)}
+.flip .hinge::before{left:5px}.flip .hinge::after{right:5px}
+.fc-sep i{background:color-mix(in srgb,var(--fc-digit) 55%,transparent);
+  box-shadow:0 0 12px color-mix(in srgb,var(--fc-digit) 25%,transparent)}
+.fc-label{letter-spacing:.34em;font-size:.68rem;font-weight:600}
+.fc-sub{font-size:.95rem}
+.flip-clock[data-fcmode="countdown"] .fc-digits{position:relative}
+.flip-clock[data-fcmode="countdown"] .fc-digits::before{content:"";position:absolute;inset:-22% -8%;
+  background:radial-gradient(ellipse 60% 70% at 50% 50%,color-mix(in srgb,var(--fc-accent) 20%,transparent),transparent 70%);
+  filter:blur(28px);z-index:-1;animation:fcBreathe 6s ease-in-out infinite}
+@keyframes fcBreathe{0%,100%{opacity:.45;transform:scale(.96)}50%{opacity:1;transform:scale(1.05)}}
+.fc-btn{border-radius:99px;padding:.65rem 1.25rem;font-weight:600;
+  background:color-mix(in srgb,var(--fc-digit) 7%,transparent);
+  border:1px solid color-mix(in srgb,var(--fc-digit) 11%,transparent);
+  color:var(--fc-digit);backdrop-filter:blur(14px);
+  transition:transform .3s cubic-bezier(.2,.9,.3,1.3),background-color .3s,border-color .3s,box-shadow .3s}
+.fc-btn:hover{transform:translateY(-2px);
+  background:color-mix(in srgb,var(--fc-digit) 12%,transparent);
+  border-color:color-mix(in srgb,var(--fc-digit) 20%,transparent);
+  box-shadow:0 10px 24px rgba(0,0,0,.35)}
+.fc-btn:active{transform:translateY(0) scale(.97)}
+.fc-btn.primary{background:linear-gradient(180deg,#fff,#e8e8ec);color:#111;border:none;
+  box-shadow:0 10px 28px rgba(0,0,0,.4),inset 0 1px 0 #fff}
+.fc-btn.primary:hover{background:linear-gradient(180deg,#fff,#f2f2f6)}
+.fc-btn.danger{background:color-mix(in srgb,#fb7185 12%,transparent);
+  border-color:color-mix(in srgb,#fb7185 35%,transparent);color:#fda4af}
+.fc-progress{height:4px;background:color-mix(in srgb,var(--fc-digit) 10%,transparent)}
+.fc-progress i{box-shadow:0 0 14px color-mix(in srgb,var(--fc-accent2) 65%,transparent);
+  transition:width 1s linear}
+.fc-laps,.fc-wc{border-radius:18px;background:color-mix(in srgb,var(--fc-digit) 5%,transparent);
+  border:1px solid color-mix(in srgb,var(--fc-digit) 9%,transparent)}
+.fc-full{background:radial-gradient(110% 85% at 50% 38%,color-mix(in srgb,var(--fc-accent) 8%,transparent),transparent 60%),var(--fc-bg)}
+.fc-full .flip-clock{--digit-size:clamp(4.2rem,18vw,14rem)}
+.fc-full.idle{cursor:none}
+.fc-full .fc-top,.fc-full .fc-bottom{transition:opacity .6s ease}
+@media (prefers-reduced-motion:reduce){
+  .fc-panel{animation:none}
+  .flip-clock[data-fcmode="countdown"] .fc-digits::before{animation:none}
+  .fc-btn,.fc-modes.seg button{transition:none}}

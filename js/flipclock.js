@@ -388,7 +388,28 @@ const FC_PRES={running:false,paused:false,total:0,startedAt:0,pausedAcc:0,pauseS
 const FC_BREAK={active:false,endsAt:0,total:0};
 
 /* ---------- clock panel + overlay ---------- */
-const FC_MODES=[["clock","◷ Clock"],["countdown","◉ Focus"],["stopwatch","⏱ Stopwatch"],["presentation","🎤 Present"]];
+
+const fcIco=(paths)=>`<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0">${paths}</svg>`;
+const FC_I={
+  clock:fcIco('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/>'),
+  focus:fcIco('<circle cx="12" cy="12" r="8"/><path d="M12 2v3"/><path d="M12 19v3"/><path d="M2 12h3"/><path d="M19 12h3"/><circle cx="12" cy="12" r="1.6"/>'),
+  timer:fcIco('<path d="M10 2h4"/><path d="M12 14v-4"/><circle cx="12" cy="14" r="8"/>'),
+  mic:fcIco('<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 19v3"/>'),
+  play:fcIco('<path d="M7 4.5v15l13-7.5z" fill="currentColor" stroke="none"/>'),
+  pause:fcIco('<rect x="6" y="4" width="4" height="16" rx="1.2" fill="currentColor" stroke="none"/><rect x="14" y="4" width="4" height="16" rx="1.2" fill="currentColor" stroke="none"/>'),
+  stop:fcIco('<rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" stroke="none"/>'),
+  bell:fcIco('<path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M10.3 21a2 2 0 0 0 3.4 0"/>'),
+  bellOff:fcIco('<path d="M8.7 3A6 6 0 0 1 18 8c0 2 .5 3.6 1.1 4.8"/><path d="M6.3 6.3C6.1 6.9 6 7.4 6 8c0 7-3 8-3 8h14"/><path d="M10.3 21a2 2 0 0 0 3.4 0"/><path d="m2 2 20 20"/>'),
+  zap:fcIco('<path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5z"/>'),
+  flag:fcIco('<path d="M5 21V4"/><path d="M5 4h13l-2.5 4L18 12H5"/>'),
+  reset:fcIco('<path d="M3 12a9 9 0 1 0 2.6-6.4L3 8"/><path d="M3 3v5h5"/>'),
+  star:fcIco('<path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6L12 16.7l-5.4 2.9 1.1-6L3.2 9.4l6.1-.8z"/>'),
+  download:fcIco('<path d="M12 3v12"/><path d="m6.5 10.5 5.5 5.5 5.5-5.5"/><path d="M4 21h16"/>'),
+  maximize:fcIco('<path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M16 3h3a2 2 0 0 1 2 2v3"/><path d="M8 21H5a2 2 0 0 1-2-2v-3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/>'),
+  x:fcIco('<path d="M6 6l12 12"/><path d="M18 6 6 18"/>'),
+  vibrate:fcIco('<rect x="8" y="3" width="8" height="18" rx="2"/><path d="M3 8v8"/><path d="M21 8v8"/>')
+};
+const FC_MODES=[["clock",FC_I.clock+" Clock"],["countdown",FC_I.focus+" Focus"],["stopwatch",FC_I.timer+" Stopwatch"],["presentation",FC_I.mic+" Present"]];
 let fcPanelInst=null,fcPanelMode=null;
 function fcThemeAttrs(){
   const c=S.clock;
@@ -406,8 +427,8 @@ function openClock(mode){
     <div class="fc-ambient" aria-hidden="true"></div>
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;position:relative">
       ${fcModeSeg(fcPanelMode)}
-      <span><button class="fc-btn" data-action="fc-full" title="Fullscreen (F)" aria-label="Enter fullscreen">⛶</button>
-      <button class="fc-btn" data-action="fc-close" title="Close (Esc)" aria-label="Close clock">✕</button></span>
+      <span><button class="fc-btn" data-action="fc-full" title="Fullscreen (F)" aria-label="Enter fullscreen">${FC_I.maximize}</button>
+      <button class="fc-btn" data-action="fc-close" title="Close (Esc)" aria-label="Close clock">${FC_I.x}</button></span>
     </div>
     <div id="fcPanelBody" style="position:relative"></div>
   </div>`;
@@ -425,7 +446,7 @@ function renderFcPanel(){
   const body=document.getElementById("fcPanelBody");if(!body)return;
   if(fcPanelInst){FC.remove(fcPanelInst);fcPanelInst=null;}
   const m=fcPanelMode;
-  body.innerHTML=`<div class="flip-clock" id="fcPanelClock" ${fcThemeAttrs()}>
+  body.innerHTML=`<div class="flip-clock" id="fcPanelClock" data-fcmode="${fcPanelMode}" ${fcThemeAttrs()}>
     <div class="fc-ambient" aria-hidden="true"></div>
     <div style="display:flex;align-items:center;justify-content:center">
       <div id="fcFlipMount"></div>
@@ -471,15 +492,15 @@ function fcClockUI(label,sub,ui){
         <button class="icon-btn" data-action="fc-wc-up" data-i="${i}" aria-label="Move up" style="font-size:.7rem" ${i===0?"disabled":""}>↑</button>
         <button class="icon-btn" data-action="fc-wc-dn" data-i="${i}" aria-label="Move down" style="font-size:.7rem" ${i===wcList.length-1?"disabled":""}>↓</button>
         <button class="icon-btn" data-action="fc-wc-rename" data-i="${i}" aria-label="Rename" style="font-size:.7rem">✎</button>
-        <button class="icon-btn" data-action="fc-wc-del" data-i="${i}" aria-label="Remove" style="font-size:.7rem">✕</button></span></div>`;}).join("")}</div></details>`;
+        <button class="icon-btn" data-action="fc-wc-del" data-i="${i}" aria-label="Remove" style="font-size:.7rem">${FC_I.x}</button></span></div>`;}).join("")}</div></details>`;
   }
   ui.innerHTML=`${world}
     <div class="fc-chips">
       <button class="fc-btn" data-action="fc-clock-opt" data-k="h12">${c.h12?"24-hour":"12-hour"}</button>
       <button class="fc-btn" data-action="fc-clock-opt" data-k="seconds">${c.seconds?"Hide seconds":"Show seconds"}</button>
       <button class="fc-btn" data-action="fc-clock-opt" data-k="showDate">${c.showDate?"Hide date":"Show date"}</button>
-      <button class="fc-btn" data-action="fc-clock-opt" data-k="chime">${c.chime?"🔔 Chime on":"🔕 Chime off"}</button>
-      <button class="fc-btn" data-action="fc-wc-add">＋ World clock</button>
+      <button class="fc-btn" data-action="fc-clock-opt" data-k="chime">${c.chime?FC_I.bell+" Chime on":FC_I.bellOff+" Chime off"}</button>
+      <button class="fc-btn" data-action="fc-wc-add">+ World clock</button>
     </div>
     <p class="sub" style="font-size:.78rem;color:var(--faint)">Device clock · not server-synchronized</p>`;
 }
@@ -504,9 +525,9 @@ function fcCountdownUI(label,sub,ui){
     ui.innerHTML=`
       <div class="fc-progress" role="progressbar" aria-label="Session progress"><i id="fcProg"></i></div>
       <div class="fc-controls">
-        <button class="fc-btn" data-action="f-pause">${f.paused?"▶ Resume":"⏸ Pause"}</button>
-        <button class="fc-btn primary" data-action="f-end">■ Finish</button>
-        <button class="fc-btn" data-action="f-dist">⚡ Distraction</button>
+        <button class="fc-btn" data-action="f-pause">${f.paused?FC_I.play+" Resume":FC_I.pause+" Pause"}</button>
+        <button class="fc-btn primary" data-action="f-end">${FC_I.stop} Finish</button>
+        <button class="fc-btn" data-action="f-dist">${FC_I.zap} Distraction</button>
       </div>
       <div class="fc-controls">
         ${[["-15","−15"],["-5","−5"],["-1","−1"],["+1","+1"],["+5","+5"],["+15","+15"]].map(x=>`<button class="fc-btn" data-action="fc-adj" data-v="${x[0]}" title="Adjust time">${x[1]}</button>`).join("")}
@@ -535,7 +556,7 @@ function fcCountdownUI(label,sub,ui){
       </div>
       <div class="fc-controls">
         <input class="input" id="fcPresetName" placeholder="Name this preset…" style="max-width:11rem" aria-label="Preset name"/>
-        <button class="fc-btn" data-action="fc-preset-save">★ Save preset</button>
+        <button class="fc-btn" data-action="fc-preset-save">${FC_I.star} Save preset</button>
       </div>
       <div class="fc-controls">
         <input class="input" id="fcSubject" placeholder="Session label…" value="${esc(S.focusAreas[0]||"")}" style="max-width:16rem" aria-label="Session label"/>
@@ -544,7 +565,7 @@ function fcCountdownUI(label,sub,ui){
         <select class="input" id="fcTaskLink" aria-label="Link task" style="max-width:14rem"><option value="">— Link task —</option>${S.tasks.filter(t=>!t.done).map(t=>`<option value="${t.id}">${esc(t.title)}</option>`).join("")}</select>
         <select class="input" id="fcBlockLink" aria-label="Link planner block" style="max-width:14rem"><option value="">— Link block —</option>${S.timelineBlocks.filter(b=>b.date===dayKey()&&!b.done).map(b=>`<option value="${b.id}">${minFmt(b.start)} · ${esc(b.title)}</option>`).join("")}</select>
       </div>
-      <button class="fc-btn primary" data-action="fc-start" style="font-size:1.05rem;padding:.8rem 2.2rem">▶ Start countdown</button>
+      <button class="fc-btn primary" data-action="fc-start" style="font-size:1.05rem;padding:.8rem 2.2rem">${FC_I.play} Start countdown</button>
       <p class="sub" style="font-size:.78rem;color:var(--faint)">Creates a Habitus focus session · links block & task · survives reload</p>`;
   }
 }
@@ -605,14 +626,14 @@ function fcStopwatchUI(label,sub,ui){
     <div class="fc-controls">
       ${!FC_SW.running&&FC_SW.elapsed===0?`<input class="input" id="fcSwLabel" placeholder="Activity label…" value="${esc(FC_SW.label)}" style="max-width:14rem" aria-label="Activity label"/>
       <select class="input" id="fcSwLink" aria-label="Link activity" style="max-width:13rem">${fcSwLinkOptions()}</select>`:""}
-      ${!FC_SW.running?`<button class="fc-btn primary" data-action="fc-sw-start">${FC_SW.elapsed>0?"▶ Resume":"▶ Start"}</button>`:`<button class="fc-btn" data-action="fc-sw-pause">⏸ Pause</button>`}
-      ${FC_SW.running||FC_SW.elapsed>0?`<button class="fc-btn" data-action="fc-sw-lap">🏁 Lap (L)</button>`:""}
-      ${FC_SW.elapsed>0?`<button class="fc-btn" data-action="fc-sw-reset">↺ Reset</button>`:""}
-      ${FC_SW.elapsed>0&&!FC_SW.running?`<button class="fc-btn primary" data-action="fc-sw-save">■ Save as session</button>`:""}
+      ${!FC_SW.running?`<button class="fc-btn primary" data-action="fc-sw-start">${FC_SW.elapsed>0?FC_I.play+" Resume":FC_I.play+" Start"}</button>`:`<button class="fc-btn" data-action="fc-sw-pause">${FC_I.pause} Pause</button>`}
+      ${FC_SW.running||FC_SW.elapsed>0?`<button class="fc-btn" data-action="fc-sw-lap">${FC_I.flag} Lap (L)</button>`:""}
+      ${FC_SW.elapsed>0?`<button class="fc-btn" data-action="fc-sw-reset">${FC_I.reset} Reset</button>`:""}
+      ${FC_SW.elapsed>0&&!FC_SW.running?`<button class="fc-btn primary" data-action="fc-sw-save">${FC_I.stop} Save as session</button>`:""}
     </div>
     ${FC_SW.running?`<div class="fc-controls"><input class="input" id="fcLapTitle" placeholder="Lap note (e.g. input prep, analysis)…" style="max-width:20rem" aria-label="Lap note"/></div>`:""}
     ${lapStats()}
-    ${FC_SW.laps.length?`<div class="fc-laps" role="table" aria-label="Laps">${lapsHTML}</div><button class="fc-btn" data-action="fc-sw-csv">⤓ Export laps CSV</button>`:""}`;
+    ${FC_SW.laps.length?`<div class="fc-laps" role="table" aria-label="Laps">${lapsHTML}</div><button class="fc-btn" data-action="fc-sw-csv">${FC_I.download} Export laps CSV</button>`:""}`;
 }
 /* ---------- PRESENTATION mode UI ---------- */
 function fcPresString(now){
@@ -666,15 +687,15 @@ function fcPresentationUI(label,sub,ui){
     <div class="fc-controls">
       <label class="f" style="margin:0">Length <input class="input mono" id="fcPresMin" type="number" min="1" max="180" value="${Math.round(p.total/60)||20}" style="width:4.5rem" aria-label="Minutes" ${p.running?"disabled":""}/></label>
       <button class="fc-btn" data-action="fc-pres-dir">${p.dir==="down"?"↓ Count down":"↑ Count up"}</button>
-      ${!p.running?`<button class="fc-btn primary" data-action="fc-pres-start">▶ Start</button>`:`<button class="fc-btn" data-action="fc-pres-pause">${p.paused?"▶ Resume":"⏸ Pause"}</button>`}
-      ${p.running||p.pausedAcc>0?`<button class="fc-btn" data-action="fc-pres-reset">↺ Reset</button>`:""}
+      ${!p.running?`<button class="fc-btn primary" data-action="fc-pres-start">${FC_I.play} Start</button>`:`<button class="fc-btn" data-action="fc-pres-pause">${p.paused?FC_I.play+" Resume":FC_I.pause+" Pause"}</button>`}
+      ${p.running||p.pausedAcc>0?`<button class="fc-btn" data-action="fc-pres-reset">${FC_I.reset} Reset</button>`:""}
     </div>
     <div class="fc-controls">
-      <button class="fc-btn" data-action="fc-pres-warnmode" title="Warning thresholds by time remaining or percent of total">${c.presWarnMode==="pct"?"% By percent":"⏱ By time left"}</button>
+      <button class="fc-btn" data-action="fc-pres-warnmode" title="Warning thresholds by time remaining or percent of total">${c.presWarnMode==="pct"?"% By percent":FC_I.timer+" By time left"}</button>
       <label class="f" style="margin:0">Warn 1 <input class="input mono" data-pres="presWarn1" type="number" min="0" max="${c.presWarnMode==="pct"?100:1440}" value="${c.presWarn1}" style="width:4rem" aria-label="First warning ${c.presWarnMode==="pct"?"percent":"minutes"}"/></label>
       <label class="f" style="margin:0">Warn 2 <input class="input mono" data-pres="presWarn2" type="number" min="0" max="${c.presWarnMode==="pct"?100:1440}" value="${c.presWarn2}" style="width:4rem" aria-label="Final warning ${c.presWarnMode==="pct"?"percent":"minutes"}"/></label>
-      <button class="fc-btn" data-action="fc-pres-silent">${S.clock.presSilent?"🔔 Sound on":"🔕 Silent"}</button>
-      <button class="fc-btn" data-action="fc-pres-vib" title="Vibrate on warnings (mobile)">${S.clock.presVibrate?"📳 Vibrate on":"📳 Vibrate off"}</button>
+      <button class="fc-btn" data-action="fc-pres-silent">${S.clock.presSilent?FC_I.bell+" Sound on":FC_I.bellOff+" Silent"}</button>
+      <button class="fc-btn" data-action="fc-pres-vib" title="Vibrate on warnings (mobile)">${S.clock.presVibrate?FC_I.vibrate+" Vibrate on":FC_I.vibrate+" Vibrate off"}</button>
     </div>
     <p class="sub" style="font-size:.78rem;color:var(--faint)">Space start/pause · F fullscreen · green → amber → red as time runs out</p>
     ${S.presentations.length?`<details style="margin-top:.6rem"><summary class="sub" style="cursor:pointer">📜 Practice history (${S.presentations.length})</summary>
@@ -745,7 +766,7 @@ function fcStartBreak(long,linkedSessionId){
 function fcBreakUI(){
   const body=document.getElementById("fcPanelBody");if(!body)return;
   if(fcPanelInst){FC.remove(fcPanelInst);fcPanelInst=null;}
-  body.innerHTML=`<div class="flip-clock" id="fcPanelClock" ${fcThemeAttrs()}>
+  body.innerHTML=`<div class="flip-clock" id="fcPanelClock" data-fcmode="${fcPanelMode}" ${fcThemeAttrs()}>
     <div id="fcFlipMount"></div>
     <div class="fc-label">Break</div>
     <div class="fc-sub">Rest your eyes. The next session will be better for it.</div>
@@ -899,14 +920,14 @@ function renderFcFull(){
     if(!FOCUS){fcFullClose();openClock("countdown");return;}
     getStr=now=>fcCountdownString(now);
     ui=`<div class="fc-controls">
-      <button class="fc-btn" data-action="f-pause">${FOCUS.paused?"▶ Resume":"⏸ Pause"}</button>
-      <button class="fc-btn primary" data-action="f-end">■ Finish</button>
-      <button class="fc-btn" data-action="f-dist">⚡ Distraction</button></div>`;
+      <button class="fc-btn" data-action="f-pause">${FOCUS.paused?FC_I.play+" Resume":FC_I.pause+" Pause"}</button>
+      <button class="fc-btn primary" data-action="f-end">${FC_I.stop} Finish</button>
+      <button class="fc-btn" data-action="f-dist">${FC_I.zap} Distraction</button></div>`;
   }
   else if(m==="stopwatch"){getStr=now=>{const ms=fcSwMs(now),tt=Math.floor(ms/1000);return `${String(Math.floor(tt/60)).padStart(2,"0")}:${String(tt%60).padStart(2,"0")}`;};
-    ui=`<div class="fc-controls">${FC_SW.running?`<button class="fc-btn" data-action="fc-sw-pause">⏸ Pause</button>`:`<button class="fc-btn primary" data-action="fc-sw-start">▶ Start</button>`}${FC_SW.running?`<button class="fc-btn" data-action="fc-sw-lap">🏁 Lap</button>`:""}</div>`;}
+    ui=`<div class="fc-controls">${FC_SW.running?`<button class="fc-btn" data-action="fc-sw-pause">${FC_I.pause} Pause</button>`:`<button class="fc-btn primary" data-action="fc-sw-start">${FC_I.play} Start</button>`}${FC_SW.running?`<button class="fc-btn" data-action="fc-sw-lap">${FC_I.flag} Lap</button>`:""}</div>`;}
   else{getStr=now=>fcPresString(now);
-    ui=`<div class="fc-controls">${FC_PRES.running?`<button class="fc-btn" data-action="fc-pres-pause">${FC_PRES.paused?"▶ Resume":"⏸ Pause"}</button>`:`<button class="fc-btn primary" data-action="fc-pres-start">▶ Start</button>`}</div>`;}
+    ui=`<div class="fc-controls">${FC_PRES.running?`<button class="fc-btn" data-action="fc-pres-pause">${FC_PRES.paused?FC_I.play+" Resume":FC_I.pause+" Pause"}</button>`:`<button class="fc-btn primary" data-action="fc-pres-start">${FC_I.play} Start</button>`}</div>`;}
   bottom.innerHTML=ui;
   const fc=new FlipClock(mount,{});
   fcFullInst={mount,clock:fc,getString:getStr,onTick:now=>{const tt=fcFullTitle();
