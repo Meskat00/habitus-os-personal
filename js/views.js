@@ -425,7 +425,7 @@ function execColHTML(){
     <div class="plan-col-head"><h3 class="font-display">Executed focus</h3><span class="sub">${todaySess.length} sessions</span></div>
     ${todaySess.map(sessRowHTML).join("")||`<div class="sub">No focus sessions logged ${blocks===dayKey()?"yet today":"this day"}.</div>`}</div>
   ${(()=>{const un=todaySess.filter(s=>!s.blockId);return un.length?`<div class="card"><div class="plan-col-head"><h3 class="font-display">Unplanned work</h3><span class="sub">${un.length} session(s) · not on the plan</span></div>
-    ${un.map(s=>`<div class="row-item"><div class="habit-dot" aria-hidden="true">${UI_I.zap}</div><div class="t"><b>${esc(s.subject||s.type)}</b><small>${s.minutes} min · ${s.date} · emerged work, not planned</small></div></div>`).join("")}</div>`:"";})()}`;
+    ${un.map(s=>`<div class="row-item"><div class="habit-dot" aria-hidden="true">${UI_I.zap}</div><div class="t"><b>${esc(s.subject||s.type)}</b><small>${s.minutes} min${+s.startedAt>0?` · ${minFmt(new Date(+s.startedAt).getHours()*60+new Date(+s.startedAt).getMinutes())}`:""} · not on the plan</small></div></div>`).join("")}</div>`:"";})()}`;
 }
 function weekStartOf(dk){const d=parseD(dk);const dow=(d.getDay()+6)%7;return dayKey(addDays(d,-dow));}
 function plannerWeekHTML(anchor){
@@ -550,7 +550,7 @@ function intentionCardsHTML(){
 function viewPlanner(){
   const t=dayKey(),blocks=S.blocksDate||t;
   const nowMin=new Date().getHours()*60+new Date().getMinutes();
-  let hours="";for(let h=0;h<24;h++)hours+=`<div class="tl-hour${h<8||h>=18?" off":""}"><span>${h%12||12} ${h>=12?"PM":"AM"}</span></div>`;
+  let hours="";for(let h=0;h<24;h++)hours+=`<div class="tl-hour${h<8||h>=18?" off":""}" style="height:${HOUR_H}px"><span>${h%12||12} ${h>=12?"PM":"AM"}</span></div>`;
   const modeSeg=`<div class="seg" role="group" aria-label="Planner view">${["day","week","agenda"].map(m=>`<button data-action="pl-mode" data-v="${m}" class="${plannerMode===m?"sel":""}" aria-pressed="${plannerMode===m}">${m[0].toUpperCase()+m.slice(1)}</button>`).join("")}</div>`;
   const zoomSeg=`<div class="seg" role="group" aria-label="Timeline zoom">${Object.keys(ZOOMS).map(z=>`<button data-action="pl-zoom" data-v="${z}" class="${plannerZoom===z?"sel":""}" aria-pressed="${plannerZoom===z}" title="Timeline zoom">${z[0].toUpperCase()}</button>`).join("")}</div>`;
   let main="";
@@ -560,14 +560,16 @@ function viewPlanner(){
     const bl=plannerBlocks(blocks);
     main=`<div class="card">
       <div class="plan-col-head"><h3 class="font-display">${UI_I.clock} Plan vs Actual</h3><span class="sub" id="tlCount"></span></div>
-      <div class="timeline" id="tl" role="list" aria-label="24 hour timeline, planned track left, actual track right">${hours}
+      <div id="pvaSummary">${pvaSummaryHTML(blocks)}</div>
+      <div class="tl-heads" aria-hidden="true"><span class="p">Plan</span><span class="a">Actual</span></div>
+      <div class="timeline" id="tl" role="list" aria-label="24 hour timeline, plan on the left, what actually happened on the right">${hours}
         <div class="tl-workhours" style="top:${9*HOUR_H}px;height:${8*HOUR_H}px" aria-hidden="true"></div>
         ${blocks===t?`<div class="tl-now" style="top:${nowMin/60*HOUR_H}px" aria-hidden="true"><span class="tl-now-t mono">${minFmt(nowMin)}</span></div>`:""}
-        ${tlConnectorsHTML(bl)}
-        <div id="tlBlocks">${bl.map((b,i)=>blockHTML(b,i)).join("")}${bl.map((b,i)=>actualBarHTML(b,i)).join("")}</div>
+        <div id="tlBlocks">${tlInnerHTML(blocks)}</div>
       </div>
-      <p class="sub" style="margin-top:.7rem;color:var(--faint);font-size:.78rem">Left track: planned · right track: actual · drag any planned block vertically to move it in 15-minute steps.</p>
-    </div>`;
+      <p class="sub" style="margin-top:.7rem;color:var(--faint);font-size:.78rem">Plan on the left; on the right, your focus sessions at the times they ran (striped when not on the plan) and times you recorded when closing a block. Drag a planned block to move it in 15-minute steps.</p>
+    </div>
+    <div class="card" style="margin-top:1rem"><div class="plan-col-head"><h3 class="font-display">Variance review</h3><span class="sub">Block by block</span></div><div id="pvaReview">${pvaReviewHTML(blocks)}</div></div>`;
   }
   setHTML("#view",`
   ${viewHead(`Day <span class="grad">Planner</span>`,`Plan with intent · execute with focus.`,
@@ -1006,7 +1008,7 @@ function blockModal(b){
   openModal(isNew?"Add block":"Edit block","Schedule it like an experiment.",
     field("Title","title",b.title,"e.g. 90-min morning deep work")+
     (locked?`<p class="hint" style="border:1px solid var(--border);border-radius:8px;padding:.5rem .7rem">${UI_I.lock} Planned time is locked — actuals exist. Edit actuals via the Execution panel; the original plan is never rewritten.</p>`
-      :`<div class="field-row"><div>${field("Start time","start",minFmt(b.start),"","time")}</div><div>${field("Duration (min)","dur",b.dur,"60","number")}</div></div>`)+
+      :`<div class="field-row"><div>${field("Start time","start",minHM(b.start),"","time")}</div><div>${field("Duration (min)","dur",b.dur,"60","number")}</div></div>`)+
     `<label class="f" for="mDom">Domain</label><input class="input" id="mDom" style="margin-top:.32rem" name="domain" list="domList" value="${esc(b.domain||"")}" placeholder="e.g. DFT / CASTEP"/><datalist id="domList">${[...new Set([...S.focusAreas,...S.timelineBlocks.map(x=>x.domain)])].filter(Boolean).map(d=>`<option value="${esc(d)}">`).join("")}</datalist>`+
     `<div class="field-row"><div><label class="f" for="mBTask">Linked task</label><select class="input" id="mBTask" name="taskId" style="margin-top:.32rem"><option value="">—</option>${S.tasks.filter(t=>!t.done).map(t=>`<option value="${t.id}"${b.taskId===t.id?" selected":""}>${esc(t.title)}</option>`).join("")}</select></div>
     <div><label class="f" for="mBProj">Linked project</label><select class="input" id="mBProj" name="projectId" style="margin-top:.32rem"><option value="">—</option>${S.projects.map(pr=>`<option value="${pr.id}"${b.projectId===pr.id?" selected":""}>${esc(pr.title)}</option>`).join("")}</select></div></div>`+

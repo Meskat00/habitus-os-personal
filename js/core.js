@@ -1,5 +1,5 @@
 "use strict";
-const BUILD="5.6.0"; /* bump every release; shown in Settings + DB dialog */
+const BUILD="5.6.1"; /* bump every release; shown in Settings + DB dialog */
 const uiIco=(paths,size)=>`<svg class="ui-ico" width="${size||16}" height="${size||16}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
 const iconLabel=(s)=>{s=String(s||"");const i=s.indexOf("</svg>");return s.startsWith("<svg")&&i>=0?s.slice(0,i+6)+esc(s.slice(i+6)):esc(s);};
 const UI_I={
@@ -97,6 +97,8 @@ const fmtD=iso=>{if(!iso)return "—";return parseD(iso).toLocaleDateString(unde
 const fmtDT=iso=>{if(!iso)return "—";return parseD(iso).toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"});};
 const mondayOf=(d=new Date())=>{const x=new Date(d);const dow=(x.getDay()+6)%7;x.setDate(x.getDate()-dow);return dayKey(x);};
 const minFmt=m=>{let h=Math.floor(m/60)%24;const ap=h>=12?"PM":"AM";h=h%12||12;return h+":"+String(m%60).padStart(2,"0")+" "+ap;};
+/* value for <input type="time">, which takes 24-hour HH:MM only */
+const minHM=m=>String(Math.floor(m/60)%24).padStart(2,"0")+":"+String(m%60).padStart(2,"0");
 const debounce=(fn,ms)=>{let t;return(...a)=>{clearTimeout(t);t=setTimeout(()=>fn(...a),ms);};};
 
 /* ================================================================
