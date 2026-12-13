@@ -1,7 +1,7 @@
 /* Habitus OS service worker — app-shell caching only.
    Never caches: Firebase Auth, Firestore, personal records, tokens, backups. */
 "use strict";
-const CACHE_VERSION = "habitus-os-v5-3-release-6"; /* bump on every release so installed copies update */
+const CACHE_VERSION = "habitus-os-v5-3-release-7"; /* bump on every release so installed copies update */
 /* Config files that must never be served stale from cache. */
 const NEVER_CACHE_PATHS = ["owner.json"];
 function neverCache(url){
@@ -101,7 +101,22 @@ self.addEventListener("fetch", (event) => {
     );
     return;
   }
-  /* App-shell assets: cache-first, refresh in background. */
+  /* Code and styles: network-first so HTML and its assets always
+     match after a release; the cache is the offline fallback.
+     (Cache-first here once served new HTML with old CSS.) */
+  if(/\.(?:css|js|mjs)$/.test(url.pathname)){
+    event.respondWith(
+      fetch(req).then((res) => {
+        if(res && res.ok){
+          const copy = res.clone();
+          caches.open(CACHE_VERSION).then((c) => c.put(req, copy)).catch(()=>{});
+        }
+        return res;
+      }).catch(() => caches.match(req, {ignoreSearch: true}))
+    );
+    return;
+  }
+  /* Other app-shell assets: cache-first, refresh in background. */
   event.respondWith(
     caches.match(req, {ignoreSearch: false}).then((cached) => {
       const net = fetch(req).then((res) => {

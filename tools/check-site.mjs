@@ -35,7 +35,7 @@ for (const f of shell) if (f !== "./" && !has(f)) problems.push(`sw.js caches a 
 for (const dir of ["js", "css"]) {
   for (const f of readdirSync(join(root, dir))) {
     const rel = `./${dir}/${f}`;
-    const loaded = index.includes(`"${rel}"`) || read("offline.html").includes(`"${rel}"`);
+    const loaded = index.includes(`"${rel}"`) || index.includes(`"${rel}?`) || read("offline.html").includes(`"${rel}"`);
     if (!loaded) problems.push(`${rel} is not loaded by any page`);
     if (!shell.includes(rel)) problems.push(`${rel} is not in the service worker's APP_SHELL`);
   }
@@ -50,6 +50,10 @@ if (build !== pkg.version) problems.push(`js/core.js BUILD (${build}) differs fr
 const cacheVersion = (sw.match(/CACHE_VERSION\s*=\s*"([^"]+)"/) || [])[1] || "";
 const [maj, min] = pkg.version.split(".");
 if (!cacheVersion.includes(`v${maj}-${min}`)) problems.push(`sw.js CACHE_VERSION (${cacheVersion}) does not mention v${maj}-${min}`);
+
+for (const m of index.matchAll(/"\.\/(?:css|js)\/[^"]+\.(?:css|js|mjs)(\?v=([^"]+))?"/g)) {
+  if (m[2] !== pkg.version) problems.push(`index.html asset ${m[0]} is not versioned ?v=${pkg.version}`);
+}
 
 const owner = JSON.parse(read("owner.json")).uid;
 if (!readFileSync(join(repo, "firestore.rules"), "utf8").includes(`"${owner}"`)) {

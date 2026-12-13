@@ -1,5 +1,5 @@
 "use strict";
-const BUILD="5.3.0"; /* bump every release; shown in Settings + DB dialog */
+const BUILD="5.3.1"; /* bump every release; shown in Settings + DB dialog */
 /* ---------- application namespace (single public surface) ---------- */
 window.Habitus=window.Habitus||{};
 /* Recoverable diagnostics log: noncritical failures land here, never thrown to the user.

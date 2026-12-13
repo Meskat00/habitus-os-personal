@@ -78,8 +78,9 @@ const PWA={
       const ps=document.getElementById("pwaStatus");if(ps)ps.textContent="Installed";});
     if(window.matchMedia&&matchMedia("(display-mode: standalone)").matches){
       const ps=document.getElementById("pwaStatus");if(ps)ps.textContent="Installed (standalone)";}
-    navigator.serviceWorker.register(new URL("./sw.js",location.href),{scope:"./"}).then(reg=>{
+    navigator.serviceWorker.register(new URL("./sw.js",location.href),{scope:"./",updateViaCache:"none"}).then(reg=>{
       this.reg=reg;
+      reg.update().catch(e=>hwarn("pwa.update",e));
       const sw=document.getElementById("swStatus");if(sw)sw.textContent="registered";
       const track=(w)=>{if(!w)return;w.addEventListener("statechange",()=>{
         if(w.state==="installed"&&navigator.serviceWorker.controller)this.onUpdateReady(w);});};
@@ -110,6 +111,8 @@ const PWA={
       worker.postMessage({type:"HABITUS_SKIP_WAITING"});
     };
     const upd=document.getElementById("swUpdate");
+    const auth=document.getElementById("authShell");
+    if(auth&&!auth.hidden){ apply(); return; } /* signed out: nothing to protect, self-heal */
     if(this.safeToUpdate()){
       if(upd)upd.innerHTML="<b>Update available</b>";
       this.showUpdateBar(apply);
