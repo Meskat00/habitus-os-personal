@@ -1,23 +1,58 @@
 rules_version = '2';
 
-// Habitus OS Personal — deny-by-default, owner-only.
-// The OWNER_UID below is substituted with the approved Firebase Authentication
-// UID during authorized deployment. Until then, no client can read or write.
+// Habitus OS Personal: deny by default, owner only.
+//
+// Every document lives at users/{uid}/{collection}/{id}. A request passes only if
+//  - the caller is signed in,
+//  - the caller's UID matches the UID in the path,
+//  - that UID is the approved owner (same value as owner.json),
+//  - the collection is one the app uses, and
+//  - for writes, the document carries the sync envelope the app always adds:
+//    _owner (the owner's UID), _schema (1), _rev (whole number >= 1) and _uAt (time).
+// Tests: npm run test:rules (runs against the Firestore emulator).
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Owner's personal workspace. Every check must pass:
-    //  - caller is authenticated
-    //  - caller UID matches the UID in the document path
-    //  - caller UID is the approved owner UID
-    match /users/{userId}/{document=**} {
-      allow read, create, update, delete:
-        if request.auth != null
-        && request.auth.uid == userId
-        && request.auth.uid == "94xUTfcWtSQhfojVtYoEQrf4w0A2";
+    function ownerUid() {
+      return "94xUTfcWtSQhfojVtYoEQrf4w0A2";
     }
 
-    // Everything else: deny.
+    function isOwner(userId) {
+      return request.auth != null
+        && request.auth.uid == userId
+        && request.auth.uid == ownerUid();
+    }
+
+    function knownCollection(coll) {
+      return coll in [
+        // synced records (Cloud.KIND2COLL in js/sync.js)
+        "habits", "tasks", "goals", "projects", "notes", "focusSessions",
+        "plannerBlocks", "journalEntries", "weeklyReviews", "books",
+        "learningTopics", "problems", "calculationRuns", "papers", "manuscripts",
+        "resources", "studioItems", "breakSessions", "presentationSessions",
+        "quantumPaths", "quantumTopics", "quantumSkills", "quantumExercises",
+        "quantumProjects", "quantumExperiments", "quantumReviews",
+        // app bookkeeping
+        "devices", "profile", "syncMetadata"
+      ];
+    }
+
+    function validEnvelope(userId) {
+      let d = request.resource.data;
+      return d._owner == userId
+        && d._schema == 1
+        && d._rev is int && d._rev >= 1
+        && d._uAt is number
+        && d.size() <= 400;
+    }
+
+    match /users/{userId}/{coll}/{docId} {
+      allow read: if isOwner(userId) && knownCollection(coll);
+      allow create, update: if isOwner(userId) && knownCollection(coll) && validEnvelope(userId);
+      allow delete: if isOwner(userId) && knownCollection(coll);
+    }
+
+    // Everything else, including deeper paths and the users/{uid} document itself: deny.
     match /{document=**} {
       allow read, write: if false;
     }

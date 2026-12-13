@@ -1,20 +1,44 @@
 /* Habitus OS service worker — app-shell caching only.
    Never caches: Firebase Auth, Firestore, personal records, tokens, backups. */
 "use strict";
-const CACHE_VERSION = "habitus-os-v5-1-release-5"; /* bumped: force update detection for focus-clock fit fix */
+const CACHE_VERSION = "habitus-os-v5-2-release-1"; /* bump on every release so installed copies update */
 /* Config files that must never be served stale from cache. */
 const NEVER_CACHE_PATHS = ["owner.json"];
 function neverCache(url){
   try{
     const u = new URL(url, self.location.origin);
     return NEVER_CACHE_PATHS.some(n => u.pathname === "/" + n || u.pathname.endsWith("/" + n));
-  }catch(e){ return false; }
+  }catch{ return false; }
 }
 const APP_SHELL = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
   "./offline.html",
+  "./js/offline.js",
+  "./css/app.css",
+  "./css/quote.css",
+  "./css/flipclock.css",
+  "./css/premium.css",
+  "./js/config.js",
+  "./js/core.js",
+  "./js/domain.js",
+  "./js/views.js",
+  "./js/app.js",
+  "./js/durability.js",
+  "./js/plan-actual.js",
+  "./js/learn.js",
+  "./js/lab.js",
+  "./js/flipclock.js",
+  "./js/quantum.js",
+  "./js/sync.js",
+  "./js/premium.js",
+  "./js/cloud-boot.mjs",
+  "./js/pwa.js",
+  "./js/boot.js",
+  "./vendor/firebase/10.12.2/firebase-app.js",
+  "./vendor/firebase/10.12.2/firebase-auth.js",
+  "./vendor/firebase/10.12.2/firebase-firestore.js",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
   "./icons/icon-maskable-192.png",
@@ -41,12 +65,14 @@ function bypass(url){
       if(NETWORK_ONLY.some(h => u.hostname === h || u.hostname.endsWith("." + h))) return true;
     }
     return NETWORK_ONLY.some(h => u.hostname === h || u.hostname.endsWith("." + h));
-  }catch(e){ return true; }
+  }catch{ return true; }
 }
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(CACHE_VERSION).then((cache) => cache.addAll(APP_SHELL)).then(() => self.skipWaiting())
-      .catch(() => {})
+      /* A failed cache fill must fail the install, so the browser keeps the
+         old worker and retries later instead of running with an empty cache. */
+      .catch((err) => { console.warn("[habitus-sw] install failed:", err); throw err; })
   );
 });
 self.addEventListener("activate", (event) => {
@@ -62,7 +88,7 @@ self.addEventListener("fetch", (event) => {
   const url = req.url;
   if(bypass(url)) return; /* network-only: auth, Firestore, SDK */
   if(neverCache(url)) return; /* config: always fresh from network */
-  /* Navigation: cache-first with offline fallback. */
+  /* Navigation: network first (keeps index.html fresh), cached copy or offline page when offline. */
   if(req.mode === "navigate"){
     event.respondWith(
       caches.match("./index.html").then((cached) =>

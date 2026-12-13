@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"/>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'none'"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
 <meta name="robots" content="noindex, nofollow, noarchive"/>
 <title>Habitus OS — Offline</title>
@@ -21,7 +22,8 @@
   <div class="mark">H</div>
   <h1>You're offline</h1>
   <p>Habitus OS needs a connection the first time it loads. If you've opened it before on this device, your installed copy should start normally — try reopening the app.</p>
-  <button onclick="location.reload()">Retry</button>
+  <button id="retry" type="button">Retry</button>
+  <script src="./js/offline.js"></script>
 </div>
 </body>
 </html>

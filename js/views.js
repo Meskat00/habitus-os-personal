@@ -1,0 +1,994 @@
+"use strict";
+/* ================================================================
+   LAYER 7 — Views (shell renders once per route; regions patch)
+================================================================ */
+const NAV=[
+  {group:"Today",children:[
+    {id:"today",icon:"◈",label:"Today"},
+    {id:"planner",icon:"▦",label:"Planner"},
+    {id:"focus",icon:"◉",label:"Focus Mode"}]},
+  {group:"Work",children:[
+    {id:"tasks",icon:"✔",label:"Tasks"},
+    {id:"goals",icon:"🎯",label:"Goals"}]},
+  {group:"Learn",children:[
+    {id:"learn/quantum",icon:"Ψ",label:"Quantum Computing"},
+    {id:"learn/topics",icon:"🎓",label:"Topics"},
+    {id:"learn/review",icon:"🔁",label:"Review"},
+    {id:"learn/problems",icon:"🧩",label:"Problems"},
+    {id:"resources",icon:"📚",label:"Resource Hub"},
+    {id:"notes",icon:"✎",label:"Concept Notes"}]},
+  {group:"Research",children:[
+    {id:"research/projects",icon:"⚛",label:"Workspace"},
+    {id:"research/calculations",icon:"🧪",label:"Calculations"},
+    {id:"research/manuscripts",icon:"📝",label:"Manuscripts"}]},
+  {group:"Create",children:[
+    {id:"studio",icon:"🎬",label:"Content Studio"}]},
+  {group:"Reflect",children:[
+    {id:"journal",icon:"❝",label:"Journal"},
+    {id:"review",icon:"↺",label:"Weekly Review"},
+    {id:"habits",icon:"◎",label:"Habits"}]},
+  {group:"Insights",children:[
+    {id:"analytics",icon:"📊",label:"Analytics"}]},
+  {group:"System",children:[
+    {id:"settings",icon:"⚙",label:"Settings"}]}
+];
+function navGroupFor(rid){
+  const base=String(rid||"").split("/")[0];
+  return NAV.find(g=>g.children.some(c=>c.id===rid||c.id.split("/")[0]===base));
+}
+function renderNav(){
+  const cur=route+(routeParam?"/"+routeParam:"");
+  $("#nav").innerHTML=NAV.map(g=>{
+    const open=!!S.navOpen[g.group];
+    const items=open?g.children.map(c=>{
+      const isActive=c.id===cur;
+      return `<button class="nav-btn nav-sub ${isActive?"active":""}" data-route="${c.id}"${isActive?' aria-current="page"':""}><span class="ico" aria-hidden="true">${c.icon}</span><span class="txt">${c.label}</span></button>`;
+    }).join(""):"";
+    return `<div class="nav-group"><button class="nav-group-head ${open?"open":""}" data-action="nav-group" data-g="${g.group}" aria-expanded="${open}"><span class="txt">${g.group}</span><span class="chev" aria-hidden="true">▾</span></button><div class="nav-group-items">${items}</div></div>`;
+  }).join("");
+}
+const viewHead=(title,sub,actions)=>`<div class="view-head"><div><h1 class="font-display">${title}</h1><p>${sub}</p></div>${actions?`<div class="head-actions">${actions}</div>`:""}</div>`;
+
+/* ---------- dashboard regions ---------- */
+function dashScoreHTML(){
+  const sc=alignmentScore(new Date()),C=2*Math.PI*54;
+  const allKeys=["execution","focus","learning","wellbeing"];
+  const present=new Set(sc.comps.map(c=>c.key));
+  const compRows=sc.comps.map(c=>`<div class="kv"><span class="k">${c.label}</span><span class="mono">${Math.round(c.value*100)} <small style="color:var(--faint)">· w${c.weight}</small></span></div>`).join("")
+    +allKeys.filter(k=>!present.has(k)).map(k=>`<div class="kv"><span class="k" style="text-transform:capitalize;color:var(--faint)">${k}</span><span class="sub">No data</span></div>`).join("");
+  if(sc.total==null){
+    return `<div class="card lift" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.6rem;height:100%;min-height:280px">
+      <div class="empty"><div class="big">—</div>Alignment is off.<br/><span class="sub">Enable it in Settings → Targets.</span></div>
+      <div style="width:100%">${compRows}</div>
+      <button class="btn btn-ghost btn-xs" data-action="score-formula">How is this computed?</button></div>`;
+  }
+  return `<div class="card lift" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.6rem;height:100%">
+    <div class="ring" style="width:150px;height:150px" role="img" aria-label="Today's alignment ${Math.round(sc.total)} out of 100">
+      <svg width="150" height="150" aria-hidden="true"><circle cx="75" cy="75" r="54" fill="none" stroke="var(--surface2)" stroke-width="11"/><circle cx="75" cy="75" r="54" fill="none" stroke="url(#dg)" stroke-width="11" stroke-linecap="round" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C*(1-sc.total/100)).toFixed(1)}" transform="rotate(-90 75 75)" style="transition:stroke-dashoffset .9s cubic-bezier(.22,.8,.3,1)"/><defs><linearGradient id="dg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--accent)"/><stop offset="1" stop-color="var(--accent2)"/></linearGradient></defs></svg>
+      <div class="tval"><div><b class="font-display mono" data-count="${Math.round(sc.total)}">0</b><br/><small>Alignment</small></div></div></div>
+    <div style="width:100%">${compRows}</div>
+    <button class="btn btn-ghost btn-xs" data-action="score-formula">How is this computed?</button></div>`;
+}
+function dashStatsHTML(){
+  const tasks30=S.tasks.filter(x=>x.done).length;
+  const deep30=Array.from({length:30},(_,i)=>focusMinOn(dayKey(addDays(new Date(),-i)))).reduce((a,b)=>a+b,0);
+  const study30=S.focusSessions.filter(s=>s.date>=dayKey(addDays(new Date(),-30))&&s.type==="Study").reduce((a,s)=>a+(+s.minutes||0),0);
+  const avg30=Array.from({length:30},(_,i)=>dailyScore(addDays(new Date(),-i)).total).reduce((a,b)=>a+b,0)/30;
+  return `
+  <div class="card lift stat"><span class="k">Tasks done · 30d</span><span class="v mono"><span data-count="${tasks30}">0</span></span><span class="delta">Task Efficiency in Analytics</span></div>
+  <div class="card lift stat"><span class="k">Deep work · 30d</span><span class="v mono"><span data-count="${Math.round(deep30/60)}">0</span><span class="unit">h</span></span><span class="delta">${deep30} minutes total</span></div>
+  <div class="card lift stat"><span class="k">Study · 30d</span><span class="v mono"><span data-count="${Math.round(study30/60)}">0</span><span class="unit">h</span></span><span class="delta">target ${S.studyTarget} min/day</span></div>
+  <div class="card lift stat"><span class="k">Avg score · 30d</span><span class="v mono"><span data-count="${Math.round(avg30)}">0</span></span><span class="delta">daily score trend below</span></div>`;
+}
+function dashWaterHTML(){
+  const done=S.water[dayKey()]||0;
+  return `<h3>💧 Water</h3><div class="sub">${done}/${S.waterTarget} glasses today</div>
+  <div class="water-row" role="group" aria-label="Water intake">${Array.from({length:S.waterTarget},(_,i)=>`<button class="water-g ${i<done?"on":""}" data-action="water" data-n="${i+1}" aria-pressed="${i<done}" aria-label="Glass ${i+1} of ${S.waterTarget}">💧</button>`).join("")}</div>`;
+}
+function mustWinHTML(){
+  const mw=S.tasks.filter(x=>x.mustWin&&!x.done).slice(0,3);
+  return mw.length?mw.map(taskRow).join(""):`<div class="sub">No must-wins set. <button class="btn btn-ghost btn-xs" data-action="goto" data-v="tasks">Add one →</button></div>`;
+}
+function dashHeatHTML(){
+  if(!S.habits.length)return emptyHTML("◎","No habits yet.");
+  return S.habits.map(h=>`<div style="display:flex;align-items:center;gap:.6rem;margin-top:.45rem"><span style="width:120px;font-size:.76rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(h.icon||"")} ${esc(h.name)}</span><div class="heat" style="flex:1;margin-top:0" role="img" aria-label="${esc(h.name)} last 14 days">${habitCells(h,14)}</div></div>`).join("");
+}
+function dashTodayHTML(){
+  const t=dayKey();
+  const todaySess=S.focusSessions.filter(s=>s.date===t);
+  const todays=S.tasks.filter(x=>x.due===t);
+  return `<div class="grid g2">
+    <div class="card"><h3>Due today</h3><div class="sub" style="margin-bottom:.6rem">${todays.length?todays.length+" task(s) scheduled":"Nothing scheduled — enjoy the deep work."}</div>
+      ${(()=>{const dq=dueReviewCount();return dq?`<button class="btn btn-ghost btn-sm" data-action="goto" data-v="learn" style="margin-bottom:.7rem">🎓 ${dq} review${dq>1?"s":""} due — start →</button>`:"";})()}
+      <div id="dashTodayTasks">${todays.map(taskRow).join("")||emptyHTML("☕","No tasks due today.")}</div>
+      <form id="quickAdd"><div style="display:flex;gap:.6rem;margin-top:1rem"><input class="input" name="title" placeholder="Quick add a task…" autocomplete="off" aria-label="Quick add a task" aria-describedby="quickAddHint"/><button class="btn btn-primary" type="submit">Add</button></div><div class="qa-hint sub" id="quickAddHint" aria-live="polite">Try: “Call lab tomorrow !high” or “Read paper fri”</div></form></div>
+    <div class="card"><h3>Habits today</h3><div class="sub" style="margin-bottom:.8rem">Tap to check in</div>
+      <div id="dashHabits">${S.habits.map(habitRowMini).join("")||emptyHTML("◎","No habits yet.")}</div>
+      <button class="btn btn-ghost btn-sm" data-action="goto" data-v="habits" style="margin-top:.8rem">Manage habits →</button></div>
+  </div>
+  <div class="card" style="margin-top:1rem"><h3>Today's sessions</h3><div class="sub" style="margin-bottom:.6rem">${todaySess.length?todaySess.length+" session(s) · "+todaySess.reduce((a,s)=>a+(+s.minutes||0),0)+" min":"No sessions yet today."}</div>
+    <div id="dashSess">${todaySess.map(sessRowHTML).join("")}</div></div>`;
+}
+/* ---------- Today: decision-focused ---------- */
+function mustWinTask(){
+  const open=S.tasks.filter(x=>!x.done);
+  return open.find(x=>x.mustWin)||open.filter(x=>x.due&&x.due<=dayKey()).sort((a,b)=>(a.due||"").localeCompare(b.due||""))[0]||null;
+}
+function nextActionInfo(){
+  const t=dayKey(),nowMin=new Date().getHours()*60+new Date().getMinutes();
+  const mw=mustWinTask();
+  if(mw)return{label:mw.title,detail:"Must-win task"+(mw.due?` · due ${fmtD(mw.due)}`:""),taskId:mw.id};
+  const upcoming=S.timelineBlocks.filter(b=>b.date===t&&!b.done&&b.start+b.dur>nowMin).sort((a,b)=>a.start-b.start)[0];
+  if(upcoming)return{label:upcoming.title,detail:`Scheduled ${minFmt(upcoming.start)} · ${upcoming.dur} min`,blockId:upcoming.id};
+  const top=S.tasks.filter(x=>!x.done).sort((a,b)=>({high:0,med:1,low:2}[a.priority]-{high:0,med:1,low:2}[b.priority]))[0];
+  if(top)return{label:top.title,detail:"Top open task",taskId:top.id};
+  return{label:"Nothing queued",detail:"Add a task or plan a block — or take a real break."};
+}
+function todayBlocksSorted(d){return S.timelineBlocks.filter(b=>b.date===(d||dayKey())).sort((a,b)=>a.start-b.start);}
+function todayPlanActualHTML(){
+  const t=dayKey();
+  const blocks=todayBlocksSorted(t);
+  if(!blocks.length)return emptyHTML("▦","Nothing planned today. Open the Planner and give the day a shape.");
+  return blocks.map(b=>{
+    const hasA=b.actualStart!=null&&b.actualEnd!=null;
+    const sv=hasA?b.actualStart-b.start:0, dv=hasA?(b.actualEnd-b.actualStart)-b.dur:0;
+    const maxEnd=Math.max(b.start+b.dur,hasA?b.actualEnd:b.start+b.dur);
+    const span=Math.max(1,maxEnd-b.start);
+    const actW=hasA?Math.max(4,(b.actualEnd-b.actualStart)/span*100):0;
+    const actL=hasA?Math.max(0,(b.actualStart-b.start)/span*100):0;
+    return `<div class="pa-row"><div class="t"><b>${esc(b.title)}</b>
+      <small class="mono">${minFmt(b.start)} → ${minFmt(b.start+b.dur)} · planned ${b.dur}m${hasA?` · actual ${minFmt(b.actualStart)} → ${minFmt(b.actualEnd)} (${b.actualEnd-b.actualStart}m)`:""}</small>
+      <div class="pa-tracks" aria-hidden="true"><div class="pa-plan" style="width:100%"></div>
+      ${hasA?`<div class="pa-actual" style="left:${actL}%;width:${actW}%"></div>`:""}</div></div>
+      <div>${b.done?`<span class="pill low">${esc(b.execState||"completed")}</span>`:hasA?`<span class="pill info">in progress</span>`:`<span class="pill neutral">planned</span>`}
+      ${hasA&&(sv||dv)?`<span class="pill ${sv>0?"high":"low"}">${sv>0?"+":""}${sv}m start</span><span class="pill ${dv>0?"high":"low"}">${dv>0?"+":""}${dv}m duration</span>`:""}</div></div>`;
+  }).join("");
+}
+function capacityHTML(){
+  const t=dayKey(),WORK=480;
+  const scheduled=todayBlocksSorted(t).reduce((a,b)=>a+(+b.dur||0),0);
+  const free=Math.max(0,WORK-scheduled);
+  const pct=Math.min(100,Math.round(scheduled/WORK*100));
+  return `<div class="kv"><span class="k">Scheduled</span><span class="mono">${scheduled} min</span></div>
+  <div class="kv"><span class="k">Realistic capacity left (9–17)</span><span class="mono">${free} min</span></div>
+  <div class="bar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="Scheduled share of working hours"><i style="width:${pct}%"></i></div>
+  <p class="hint">${pct>100?"Over-scheduled — something has to move.":pct>85?"Nearly full — protect buffers.":"Room to breathe."}</p>`;
+}
+function atRiskHTML(){
+  const t=dayKey();
+  const overdue=S.tasks.filter(x=>!x.done&&x.due&&x.due<t);
+  const dueToday=S.tasks.filter(x=>!x.done&&x.due===t).length;
+  const revDue=dueReviewCount();
+  const slipped=S.timelineBlocks.filter(b=>b.date===t&&b.actualStart!=null&&b.actualEnd!=null&&(b.actualStart-b.start>20)).length;
+  const rows=[];
+  if(overdue.length)rows.push(`<div class="kv"><span class="k" style="color:var(--bad)">${overdue.length} overdue task${overdue.length>1?"s":""}</span><button class="btn btn-ghost btn-xs" data-route="tasks">Triage →</button></div>`);
+  if(revDue)rows.push(`<div class="kv"><span class="k">${revDue} review${revDue>1?"s":""} due</span><button class="btn btn-ghost btn-xs" data-route="learn/review">Review →</button></div>`);
+  if(dueToday)rows.push(`<div class="kv"><span class="k">${dueToday} due today</span><span class="mono">on the board</span></div>`);
+  if(slipped)rows.push(`<div class="kv"><span class="k">${slipped} block${slipped>1?"s":""} started 20m+ late</span><span class="sub">see Planner</span></div>`);
+  return rows.length?rows.join(""):emptyHTML("🛡","Nothing at risk. The day is yours.");
+}
+function tomorrowPreviewHTML(){
+  const tm=dayKey(addDays(new Date(),1));
+  const blocks=todayBlocksSorted(tm);
+  const mw=S.tasks.filter(x=>!x.done&&x.due===tm&&x.mustWin);
+  return `${mw.length?mw.map(t=>`<div class="row-item"><div class="t"><b>🎯 ${esc(t.title)}</b><small>must-win tomorrow</small></div></div>`).join(""):""}
+  ${blocks.length?blocks.map(b=>`<div class="row-item"><div class="t"><b>${esc(b.title)}</b><small class="mono">${minFmt(b.start)} · ${b.dur}m</small></div></div>`).join(""):emptyHTML("🌅","Nothing scheduled tomorrow yet.")}`;
+}
+function shutdownHTML(){
+  const hr=new Date().getHours();
+  if(hr<17)return "";
+  const hasJournal=journalOn(dayKey());
+  return `<div class="card" style="margin-top:1rem;border-color:color-mix(in srgb,var(--accent) 40%,var(--border))">
+    <div class="plan-col-head"><h3>🌙 Shutdown review</h3><span class="sub">close the day cleanly</span></div>
+    <p class="sub" style="margin:.4rem 0 .8rem;line-height:1.6">Capture what happened, name tomorrow's must-win, then stop. ${hasJournal?"Journal done ✓":"Journal not written yet."}</p>
+    <div class="head-actions"><button class="btn btn-sm" data-route="journal">Write journal</button><button class="btn btn-sm" data-route="planner">Plan tomorrow</button></div></div>`;
+}
+function alignmentSparkHTML(){
+  const vals=Array.from({length:7},(_,i)=>{const r=alignmentScore(addDays(new Date(),-6+i));return r.total==null?null:Math.round(r.total);});
+  const pts=vals.map((v,i)=>v==null?null:[i/(vals.length-1)*100,100-v]).filter(Boolean);
+  if(pts.length<2)return `<p class="hint">Not enough data for a trend yet.</p>`;
+  const line=pts.map(p=>p.join(",")).join(" ");
+  return `<svg viewBox="0 0 100 100" style="width:100%;height:56px" role="img" aria-label="Alignment trend, last 7 days"><polyline points="${line}" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linecap="round"/></svg>
+  <div class="sub" style="display:flex;justify-content:space-between"><span>7 days ago</span><span>today</span></div>`;
+}
+/* ---------- rotating physicist quote (Today page header) ----------
+   One quote per minute, deterministic by clock so every device shows the same one. */
+const PHYS_QUOTES=[
+ ["Imagination is more important than knowledge.","Albert Einstein"],
+ ["Life is like riding a bicycle. To keep your balance, you must keep moving.","Albert Einstein"],
+ ["It's not that I'm so smart, it's just that I stay with problems longer.","Albert Einstein"],
+ ["A person who never made a mistake never tried anything new.","Albert Einstein"],
+ ["The important thing is not to stop questioning.","Albert Einstein"],
+ ["We cannot solve our problems with the same thinking we used when we created them.","Albert Einstein"],
+ ["Look deep into nature, and then you will understand everything better.","Albert Einstein"],
+ ["What I cannot create, I do not understand.","Richard Feynman"],
+ ["The first principle is that you must not fool yourself — and you are the easiest person to fool.","Richard Feynman"],
+ ["Study hard what interests you the most in the most undisciplined, irreverent and original manner possible.","Richard Feynman"],
+ ["I think it's much more interesting to live not knowing than to have answers which might be wrong.","Richard Feynman"],
+ ["The 'paradox' is only a conflict between reality and your feeling of what reality 'ought to be'.","Richard Feynman"],
+ ["Nothing in life is to be feared, it is only to be understood.","Marie Curie"],
+ ["Be less curious about people and more curious about ideas.","Marie Curie"],
+ ["I was taught that the way of progress was neither swift nor easy.","Marie Curie"],
+ ["An expert is a person who has made all the mistakes that can be made in a very narrow field.","Niels Bohr"],
+ ["Every great and deep difficulty bears in itself its own solution.","Niels Bohr"],
+ ["If I have seen further it is by standing on the shoulders of Giants.","Isaac Newton"],
+ ["No great discovery was ever made without a bold guess.","Isaac Newton"],
+ ["All truths are easy to understand once they are discovered; the point is to discover them.","Galileo Galilei"],
+ ["You cannot teach a man anything; you can only help him discover it in himself.","Galileo Galilei"],
+ ["Nothing is too wonderful to be true, if it be consistent with the laws of nature.","Michael Faraday"],
+ ["Intelligence is the ability to adapt to change.","Stephen Hawking"],
+ ["However difficult life may seem, there is always something you can do and succeed at.","Stephen Hawking"],
+ ["The present is theirs; the future, for which I really worked, is mine.","Nikola Tesla"],
+ ["A physical law must possess mathematical beauty.","Paul Dirac"],
+ ["If a man never contradicts himself, the reason must be that he virtually never says anything at all.","Erwin Schrödinger"],
+];
+function physQuoteIdx(){return Math.floor(Date.now()/60000)%PHYS_QUOTES.length;}
+/* Evidence-based planning psychology: one tip per day, deterministic by date. */
+const PSYCH_TIPS=[
+ ["Eat the frog first.","Do your hardest, most important task before anything else. Morning willpower is finite — spend it on what matters most. — Brian Tracy"],
+ ["If-then planning.","Don't just set a goal — set a trigger: “If it is 9 AM, then I will open my research notes.” Implementation intentions double follow-through. — Peter Gollwitzer"],
+ ["The 2-minute rule.","If a task takes less than two minutes, do it now. Small completions build momentum and clear mental clutter. — David Allen, GTD"],
+ ["Time-block your day.","Assign every important task a specific block on your calendar. What gets scheduled gets done. — Cal Newport, Deep Work"],
+ ["Weekly review.","Spend 20 minutes each week reviewing what worked, what didn't, and what's next. Reflection compounds like interest. — GTD"],
+ ["Temptation bundling.","Pair something you must do with something you enjoy — e.g., listen to music only while exercising. — Katherine Milkman"],
+ ["Parkinson's Law.","Work expands to fill the time available. Give important tasks tight, realistic deadlines. — Cyril Parkinson"],
+ ["The Zeigarnik effect.","Your mind fixates on unfinished tasks. Write them down to free working memory — then close the loop. — Bluma Zeigarnik"],
+ ["One MIT per day.","Choose a single Most Important Task each morning. If that's all you finish, the day is still a win. — Ivy Lee method"],
+ ["Batch shallow work.","Group emails, admin, and messages into 1–2 batches. Context-switching can cost 20+ minutes per switch. — Cal Newport"],
+ ["Progress principle.","Small daily wins are the biggest motivator. Track progress visibly — momentum beats motivation. — Teresa Amabile"],
+ ["Pre-commit.","Decide tonight what tomorrow's first task will be. Morning-you will thank evening-you. — Behavioral design"],
+];
+function psychTipIdx(){const d=new Date();return (d.getFullYear()*372+d.getMonth()*31+d.getDate())%PSYCH_TIPS.length;}
+function physQuoteHTML(){
+  const i=physQuoteIdx(),Q=PHYS_QUOTES[i];
+  return `<div class="card quote-card" id="physQuote" data-qidx="${i}">
+    <div class="pq-mark" aria-hidden="true">&ldquo;</div>
+    <p class="pq-text">${esc(Q[0])}</p>
+    <div class="pq-by">&mdash; ${esc(Q[1])}</div></div>`;
+}
+/* Called every few seconds from boot; swaps the quote when the minute rolls over. */
+function tickPhysQuote(){
+  const el=document.getElementById("physQuote");if(!el)return;
+  const i=physQuoteIdx();
+  if(String(i)===el.dataset.qidx)return;
+  el.dataset.qidx=String(i);
+  const Q=PHYS_QUOTES[i],tx=el.querySelector(".pq-text"),by=el.querySelector(".pq-by");
+  if(tx)tx.textContent=Q[0];
+  if(by)by.textContent="\u2014 "+Q[1];
+  el.classList.remove("pq-fade");void el.offsetWidth;el.classList.add("pq-fade");
+}
+function viewToday(){
+  const t=dayKey(),na=nextActionInfo(),mw=mustWinTask();
+  const al=alignmentScore(new Date());
+  setHTML("#view",`
+  ${viewHead(`${greeting()} <span class="grad">· Today</span>`,`${fmtDT(t)}${S.identity?` · ${esc(S.identity)}`:""}`,
+    `<button class="btn btn-primary" data-action="quick-focus">◉ Start focus</button><button class="btn" data-action="add-task">＋ New task</button>`)}
+  ${physQuoteHTML()}
+  <div class="grid g2" style="margin-bottom:1rem">
+    <div class="card hero-card"><div class="sub" style="margin-bottom:.3rem">🎯 Must-win outcome</div>
+      ${mw?`<h2 class="font-display" style="font-size:1.35rem;line-height:1.35;margin-bottom:.5rem">${esc(mw.title)}</h2>
+      <div class="head-actions"><button class="btn btn-primary btn-sm" data-action="f-start-task" data-id="${mw.id}">▶ Start focus on this</button>
+      <button class="btn btn-ghost btn-sm" data-action="record-open" data-kind="tasks" data-id="${mw.id}">Details</button></div>`
+      :`<p class="sub">No must-win set. Pick the one outcome that would make today a win.</p><button class="btn btn-sm" data-action="add-task" style="margin-top:.5rem">＋ Name it</button>`}</div>
+    <div class="card"><div class="sub" style="margin-bottom:.3rem">➜ Next action</div>
+      <h3 class="font-display" style="margin-bottom:.3rem">${esc(na.label)}</h3><p class="sub" style="margin-bottom:.7rem">${esc(na.detail)}</p>
+      <div class="head-actions"><button class="btn btn-primary btn-sm" data-action="quick-focus">◉ Start focus</button>
+      ${na.taskId?`<button class="btn btn-ghost btn-sm" data-action="toggle-task" data-id="${na.taskId}">Mark done</button>`:""}
+      ${na.blockId?`<button class="btn btn-ghost btn-sm" data-route="planner">Open planner</button>`:""}</div></div>
+  </div>
+  <div class="grid g3" style="margin-bottom:1rem">
+    <div class="card" style="grid-column:span 2"><div class="plan-col-head"><h3>Plan vs Actual · today</h3><button class="btn btn-ghost btn-xs" data-route="planner">Full planner →</button></div>
+      <div id="todayPA">${todayPlanActualHTML()}</div></div>
+    <div class="card"><div class="plan-col-head"><h3>Capacity</h3><span class="sub">9 AM–5 PM</span></div><div id="todayCap">${capacityHTML()}</div></div>
+  </div>
+  <div class="grid g3" style="margin-bottom:1rem">
+    <div class="card"><div class="plan-col-head"><h3>At risk</h3></div><div id="todayRisk">${atRiskHTML()}</div></div>
+    <div class="card"><div class="plan-col-head"><h3>Daily Alignment</h3><button class="btn btn-ghost btn-xs" data-action="score-formula">Formula</button></div>
+      <div style="text-align:center;margin:.4rem 0"><b class="font-display mono" style="font-size:2rem">${al.total==null?"—":Math.round(al.total)}</b><div class="sub">today</div></div>
+      ${al.comps.map(c=>`<div class="kv"><span class="k">${c.label}</span><span class="mono">${Math.round(c.value*100)}</span></div>`).join("")||'<p class="hint">No data yet.</p>'}
+      <div style="margin-top:.6rem">${alignmentSparkHTML()}</div>
+      <p class="hint" style="margin-top:.4rem">Weekly trend &gt; daily judgment.</p></div>
+    <div class="card"><div class="plan-col-head"><h3>Tomorrow</h3><button class="btn btn-ghost btn-xs" data-route="planner">Plan →</button></div><div id="tmPrev">${tomorrowPreviewHTML()}</div></div>
+  </div>
+  ${quantumTodayHTML()}
+  ${shutdownHTML()}
+  <div style="margin-top:1rem" id="dashToday">${dashTodayHTML()}</div>`);
+}
+
+/* ---------- focus ---------- */
+const FOCUS_TYPES=["Deep Work","Study","Reading","Research","Coding","Content"];
+const TYPE_ICONS={"Deep Work":"🧠","Study":"📖","Reading":"📄","Research":"⚛️","Coding":"💻","Content":"🎬"};
+function viewFocus(){
+  const t=dayKey(),today=S.focusSessions.filter(s=>s.date===t);
+  if(FOCUS){focusActiveHTML();return;}
+  const wk=S.focusSessions.filter(s=>s.date>=dayKey(addDays(new Date(),-7)));
+  const mins=wk.reduce((a,s)=>a+(+s.minutes||0),0);
+  const avgQ=wk.length?wk.reduce((a,s)=>a+(+s.quality||0),0)/wk.length:0;
+  const avgD=wk.length?wk.reduce((a,s)=>a+(+s.distractions||0),0)/wk.length:0;
+  setHTML("#view",`
+  ${viewHead(`Focus <span class="grad">Mode</span>`,`One thing at a time, done deeply. ${today.reduce((a,s)=>a+(+s.minutes||0),0)} min banked today.`)}
+  <div class="grid g4" style="margin-bottom:1rem">
+    <div class="card lift stat"><span class="k">Sessions · 7d</span><span class="v mono"><span data-count="${wk.length}">0</span></span><span class="delta">${today.length} today</span></div>
+    <div class="card lift stat"><span class="k">Minutes · 7d</span><span class="v mono"><span data-count="${mins}">0</span></span><span class="delta">${Math.round(mins/7)} per day avg</span></div>
+    <div class="card lift stat"><span class="k">Average quality</span><span class="v mono"><span data-count="${avgQ.toFixed(1)}" data-dec="1">0</span><span class="unit">/5</span></span><span class="delta">session quality rating</span></div>
+    <div class="card lift stat"><span class="k">Avg distractions</span><span class="v mono"><span data-count="${avgD.toFixed(1)}" data-dec="1">0</span></span><span class="delta">per session</span></div>
+  </div>
+  <div class="card focus-hero">
+    <div class="eyebrow">New session</div>
+    <h2 class="font-display" style="font-size:1.55rem;margin:.5rem 0 1.1rem;letter-spacing:-.01em">What deserves your full attention?</h2>
+    <div class="type-grid" id="fTypes" role="group" aria-label="Focus session type">${FOCUS_TYPES.map((x,i)=>`<button type="button" class="type-card ${i===0?"sel":""}" data-action="f-type" data-v="${x}" aria-pressed="${i===0}"><span class="ti" aria-hidden="true">${TYPE_ICONS[x]}</span><b>${x}</b></button>`).join("")}</div>
+    <div style="text-align:left;margin-top:1.3rem"><label class="f" for="fSubject">Subject</label>
+      <input class="input" id="fSubject" list="subjList" placeholder="e.g. DFT / CASTEP" value="${esc(S.focusAreas[0]||"")}"/>
+      <datalist id="subjList">${[...new Set([...S.focusAreas,...S.focusSessions.map(s=>s.subject)])].filter(Boolean).map(s=>`<option value="${esc(s)}">`).join("")}</datalist></div>
+    <div style="text-align:left;margin-top:1rem"><label class="f" for="fTask">Link to task <span style="text-transform:none;letter-spacing:0;font-weight:400">(optional)</span></label>
+      <select class="input" id="fTask"><option value="">— No link —</option>${S.tasks.filter(t=>!t.done).map(t=>`<option value="${t.id}">${esc(t.title)}</option>`).join("")}</select></div>
+    <div class="dur-big mono"><span id="fDurOut">50</span><small> min</small></div>
+    <div class="slider-row" style="max-width:440px;margin:0 auto"><input type="range" id="fDur" min="10" max="180" step="5" value="50" aria-label="Duration in minutes"/></div>
+    <div class="chips" style="justify-content:center;margin-top:.8rem" role="group" aria-label="Duration presets">${[25,50,90,120].map(m=>`<button type="button" class="chip" data-action="f-preset" data-v="${m}">${m} min</button>`).join("")}</div>
+    <button class="btn btn-primary" data-action="f-start" style="margin-top:1.5rem;width:100%;justify-content:center;padding:.95rem;font-size:1rem">▶ Start Focus Session</button>
+    <p class="sub" style="margin-top:.8rem;font-size:.8rem">Timer stays accurate even if the tab sleeps. Distractions get logged, not judged.</p>
+  </div>
+  <div class="card" style="margin-top:1rem;max-width:700px;margin-left:auto;margin-right:auto">
+    <div class="plan-col-head"><h3 class="font-display">Today's sessions</h3><span class="sub">${today.reduce((a,s)=>a+(+s.minutes||0),0)} min total</span></div>
+    <div id="sessList">${today.map(sessRowHTML).join("")||emptyHTML("◉","No sessions yet today.")}</div></div>
+  <div class="card" style="margin-top:1rem;max-width:700px;margin-left:auto;margin-right:auto"><div class="plan-col-head"><h3 class="font-display">Timer analytics</h3><span class="sub">last 30 days · from flip clock & focus sessions</span></div>${fcAnalyticsHTML()}</div>`);}
+let fcFocusInst=null;
+function focusActiveHTML(){
+  const f=FOCUS;
+  const lk=f.link||{},task=lk.taskId?byId(S.tasks,lk.taskId):null;
+  setHTML("#view",`
+  ${viewHead(`In <span class="grad">Session</span>`,`${esc(f.type)} · ${esc(f.subject)} — distractions are just data.`,
+    `<button class="btn btn-sm" data-action="fc-open" data-v="countdown" title="Open flip clock panel">◷ Flip clock</button>
+     <button class="btn btn-sm" data-action="fc-full" data-v="countdown" title="Fullscreen (F)">⛶</button>`)}
+  <div class="card focus-active" style="position:relative;overflow:hidden">
+    <div class="fc-ambient" aria-hidden="true"></div>
+    <div class="eyebrow">${esc(f.type)} · ${esc(f.subject)}</div>
+    <div class="flip-clock" id="fcFocusClock" ${fcThemeAttrs()} style="margin:1rem 0">
+      <div id="fcFocusMount"></div>
+      <div class="fc-label" id="fcFocusState">${f.paused?"paused":"remaining"}</div>
+      ${task?`<div class="fc-sub">🎯 <b>${esc(task.title)}</b></div>`:""}
+    </div>
+    <div class="fc-progress" role="progressbar" aria-label="Session progress" style="margin:0 auto"><i id="fProgBar"></i></div>
+    <div class="grid g3" style="margin:1.3rem auto;max-width:440px">
+      <div><b class="mono" style="font-size:1.25rem" id="fDistN2">${f.distractions}</b><div class="sub">distractions</div></div>
+      <div><b class="mono" style="font-size:1.25rem">${Math.round((f.total-f.left)/60)}m</b><div class="sub">elapsed</div></div>
+      <div><b class="mono" style="font-size:1.25rem">${Math.round(f.total/60)}m</b><div class="sub">planned</div></div>
+    </div>
+    <div class="fc-controls" style="margin-top:.4rem">
+      ${[["-5","−5m"],["-1","−1m"],["+1","+1m"],["+5","+5m"]].map(x=>`<button class="fc-btn" data-action="fc-adj" data-v="${x[0]}" aria-label="Adjust ${x[0]} minutes">${x[1]}</button>`).join("")}
+    </div>
+    <button class="dist-pill" data-action="f-dist">⚡ Tap to log a distraction</button>
+    <div style="display:flex;gap:.6rem;justify-content:center;margin-top:1.2rem;flex-wrap:wrap">
+      <button class="btn" data-action="f-pause" style="padding:.7rem 1.4rem">${f.paused?"▶ Resume":"⏸ Pause"}</button>
+      <button class="btn btn-primary" data-action="f-end" style="padding:.7rem 1.4rem">■ End session</button>
+    </div></div>`);
+  tickFocus();
+  fcMountFocusFlip();
+}
+function fcMountFocusFlip(){
+  if(fcFocusInst){FC.remove(fcFocusInst);fcFocusInst=null;}
+  const mount=document.getElementById("fcFocusMount");if(!mount||!FOCUS)return;
+  const fc=new FlipClock(mount,{});
+  fcFocusInst={mount,clock:fc,getString:now=>fcCountdownString(now),onTick:now=>{
+    const st=document.getElementById("fcFocusState");
+    if(st)st.textContent=FOCUS?(FOCUS.overtime?"overtime":(FOCUS.paused?"paused":"remaining")):"";
+    const pb=document.getElementById("fProgBar");
+    if(pb&&FOCUS)pb.style.width=Math.min(100,100*(1-fcFocusLeft(now)/FOCUS.total))+"%";
+  },_lastStr:null};
+  const first=fcCountdownString(Date.now());fc.build(first);fcFocusInst._lastStr=first;
+  FC.add(fcFocusInst);
+}
+
+/* ---------- planner ---------- */
+function execColHTML(){
+  const blocks=S.blocksDate||dayKey();
+  const bl=plannerBlocks(blocks);
+  const done=bl.filter(b=>b.done).length;
+  const adh=bl.length?Math.round(done/bl.length*100):0;
+  const C=2*Math.PI*34;
+  const todaySess=S.focusSessions.filter(s=>s.date===blocks);
+  const execMin=todaySess.reduce((a,s)=>a+(+s.minutes||0),0);
+  return `
+  <div class="card">
+    <div class="plan-col-head"><h3 class="font-display">⚡ Execution</h3><span class="pill ${adh>=70?"low":adh>=40?"med":"high"}">${adh}%</span></div>
+    <div class="exec-ring">
+      <svg width="86" height="86" viewBox="0 0 86 86" role="img" aria-label="Plan adherence ${adh} percent"><circle cx="43" cy="43" r="34" fill="none" stroke="var(--surface2)" stroke-width="9"/><circle cx="43" cy="43" r="34" fill="none" stroke="url(#eg)" stroke-width="9" stroke-linecap="round" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C*(1-adh/100)).toFixed(1)}" transform="rotate(-90 43 43)" style="transition:stroke-dashoffset .8s cubic-bezier(.22,.8,.3,1)"/><defs><linearGradient id="eg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--accent)"/><stop offset="1" stop-color="var(--accent2)"/></linearGradient></defs><text x="43" y="48" text-anchor="middle" fill="var(--text)" font-size="15" font-weight="700" font-family="'JetBrains Mono',monospace">${done}/${bl.length}</text></svg>
+      <div><b>Plan adherence</b><div class="sub" style="margin-top:.25rem;line-height:1.55">${done} of ${bl.length} blocks executed<br/>${execMin} min of focused execution logged</div></div>
+    </div></div>
+  <div class="card">
+    <div class="plan-col-head"><h3 class="font-display">Checklist</h3><span class="sub">execute top-down</span></div>
+    <div id="execChecklist">${execChecklistHTML(bl)}</div></div>
+  <div class="card">
+    <div class="plan-col-head"><h3 class="font-display">Executed focus</h3><span class="sub">${todaySess.length} sessions</span></div>
+    ${todaySess.map(sessRowHTML).join("")||`<div class="sub">No focus sessions logged ${blocks===dayKey()?"yet today":"this day"}.</div>`}</div>
+  ${(()=>{const un=todaySess.filter(s=>!s.blockId);return un.length?`<div class="card"><div class="plan-col-head"><h3 class="font-display">Unplanned work</h3><span class="sub">${un.length} session(s) · not on the plan</span></div>
+    ${un.map(s=>`<div class="row-item"><div class="habit-dot" aria-hidden="true">⚡</div><div class="t"><b>${esc(s.subject||s.type)}</b><small>${s.minutes} min · ${s.date} · emerged work, not planned</small></div></div>`).join("")}</div>`:"";})()}`;
+}
+function weekStartOf(dk){const d=parseD(dk);const dow=(d.getDay()+6)%7;return dayKey(addDays(d,-dow));}
+function plannerWeekHTML(anchor){
+  const ws=weekStartOf(anchor);
+  const days=Array.from({length:7},(_,i)=>dayKey(addDays(parseD(ws),i)));
+  return `<div class="card"><div class="plan-col-head"><h3 class="font-display">Week</h3><span class="sub">${fmtD(days[0])} – ${fmtD(days[6])}</span></div>
+  <div class="week-grid">${days.map(d=>{
+    const bl=plannerBlocks(d);
+    return `<button class="week-col" data-action="week-goto" data-v="${d}" aria-label="${fmtD(d)}, ${bl.length} blocks">
+      <div class="sub">${["Mon","Tue","Wed","Thu","Fri","Sat","Sun"][days.indexOf(d)]}</div>
+      <div class="mono" style="font-size:1.05rem;margin:.15rem 0">${d===dayKey()?`<b style="color:var(--accent)">${d.slice(8)}</b>`:d.slice(8)}</div>
+      ${bl.slice(0,4).map(b=>`<span class="week-chip${b.done?" done":""}">${esc(b.title.slice(0,18))}</span>`).join("")}
+      ${bl.length>4?`<span class="sub">+${bl.length-4}</span>`:(!bl.length?'<span class="sub">—</span>':"")}
+    </button>`;}).join("")}</div></div>`;
+}
+function plannerAgendaHTML(anchor){
+  const days=Array.from({length:7},(_,i)=>dayKey(addDays(parseD(anchor),i)));
+  return `<div class="card"><div class="plan-col-head"><h3 class="font-display">Agenda</h3><span class="sub">next 7 days · plan vs actual</span></div>
+  ${days.map(d=>{
+    const bl=plannerBlocks(d);
+    if(!bl.length)return "";
+    return `<div class="agenda-day"><div class="sub" style="margin:.7rem 0 .3rem"><b style="color:var(--text)">${d===dayKey()?"Today":fmtD(d)}</b></div>
+    ${bl.map(b=>{const hasA=b.actualStart!=null;const sv=hasA?b.actualStart-b.start:0;
+      return `<div class="row-item"><div class="t"><b>${esc(b.title)}</b>
+      <small class="mono">plan ${minFmt(b.start)} (${b.dur}m)${hasA?` · actual ${minFmt(b.actualStart)} (${sv>0?"+":""}${sv}m)`:""}</small></div>
+      ${b.done?`<span class="pill low">${esc(b.execState||"done")}</span>`:`<span class="pill neutral">planned</span>`}</div>`;}).join("")}</div>`;
+  }).join("")||emptyHTML("📋","Nothing planned in the next 7 days.")}</div>`;
+}
+/* ---------- Weekly / Monthly intention planning ---------- */
+function weekKeyOf(d){return mondayOf(d);}
+function monthKeyOf(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");}
+function ensurePlanRollover(){
+  const wk=weekKeyOf(new Date()),mk=monthKeyOf(new Date());
+  let changed=false;
+  if(S.weeklyPlan.weekKey!==wk){
+    S.weeklyPlan={weekKey:wk,mits:[{text:"",done:false},{text:"",done:false},{text:"",done:false}],intention:"",ifThens:[]};
+    changed=true;
+  }
+  if(S.monthlyPlan.monthKey!==mk){
+    S.monthlyPlan={monthKey:mk,theme:"",goals:[{text:"",done:false},{text:"",done:false},{text:"",done:false}]};
+    changed=true;
+  }
+  if(changed)Persist.soon();
+}
+function weekRangeLabel(){
+  const m=mondayOf(new Date());
+  const s=new Date(m);s.setDate(s.getDate()+6);
+  const f=d=>d.toLocaleDateString(undefined,{month:"short",day:"numeric"});
+  return f(new Date(m))+" – "+f(s);
+}
+function monthLabel(){
+  return new Date().toLocaleDateString(undefined,{month:"long",year:"numeric"});
+}
+function intentionCardsHTML(){
+  ensurePlanRollover();
+  const wp=S.weeklyPlan,mp=S.monthlyPlan;
+  const tipI=psychTipIdx(),tip=PSYCH_TIPS[tipI];
+  const mitDone=wp.mits.filter(m=>m.done&&m.text).length;
+  const goalDone=mp.goals.filter(g=>g.done&&g.text).length;
+  return `
+  <div class="intention-grid">
+    <div class="card intention-card">
+      <div class="intention-head">
+        <div><div class="eyebrow accent">✦ This week</div>
+        <h3 class="font-display" style="margin:.2rem 0">Weekly MITs</h3>
+        <div class="sub">${weekRangeLabel()} · ${mitDone}/3 complete</div></div>
+      </div>
+      <div class="mit-list">
+        ${wp.mits.map((m,i)=>`
+        <div class="mit-row ${m.done?"done":""}">
+          <button class="mit-check" data-action="mit-toggle" data-v="${i}" aria-label="Toggle MIT ${i+1}">${m.done?"✓":""}</button>
+          <input class="input mit-input" data-mit="${i}" value="${esc(m.text)}" placeholder="Most important task ${i+1}…" aria-label="Weekly MIT ${i+1}">
+        </div>`).join("")}
+      </div>
+      <div class="intention-field">
+        <label class="sub" for="wpIntention">🎯 Weekly intention <span class="faint">— one sentence, present tense</span></label>
+        <input class="input" id="wpIntention" data-wp="intention" value="${esc(wp.intention)}" placeholder="e.g. I make steady progress on my thesis every morning…">
+      </div>
+      <div class="ifthen-block">
+        <div class="sub" style="margin:.6rem 0 .4rem">⚡ If-then plans <span class="faint">— triggers that double follow-through</span></div>
+        ${wp.ifThens.map((p,i)=>`
+        <div class="ifthen-row">
+          <span class="ifthen-if">If</span>
+          <input class="input" data-ifthen="${i}:iff" value="${esc(p.iff)}" placeholder="it's 9 AM…" aria-label="If condition ${i+1}">
+          <span class="ifthen-then">then</span>
+          <input class="input" data-ifthen="${i}:then" value="${esc(p.then)}" placeholder="I open my research notes" aria-label="Then action ${i+1}">
+          <button class="btn btn-ghost btn-xs" data-action="ifthen-del" data-v="${i}" aria-label="Remove plan">✕</button>
+        </div>`).join("")}
+        <button class="btn btn-ghost btn-sm" data-action="ifthen-add">＋ Add if-then plan</button>
+      </div>
+    </div>
+    <div class="card intention-card">
+      <div class="intention-head">
+        <div><div class="eyebrow accent">◈ This month</div>
+        <h3 class="font-display" style="margin:.2rem 0">${esc(monthLabel())}</h3>
+        <div class="sub">${goalDone}/3 outcomes complete</div></div>
+      </div>
+      <div class="intention-field">
+        <label class="sub" for="mpTheme">🌙 Monthly theme <span class="faint">— one word that guides everything</span></label>
+        <input class="input theme-input" id="mpTheme" data-mp="theme" value="${esc(mp.theme)}" placeholder="e.g. Deep Focus">
+      </div>
+      <div class="sub" style="margin:.6rem 0 .4rem">🎯 3 monthly outcomes</div>
+      <div class="mit-list">
+        ${mp.goals.map((g,i)=>`
+        <div class="mit-row ${g.done?"done":""}">
+          <button class="mit-check" data-action="mgoal-toggle" data-v="${i}" aria-label="Toggle goal ${i+1}">${g.done?"✓":""}</button>
+          <input class="input mit-input" data-mgoal="${i}" value="${esc(g.text)}" placeholder="Monthly outcome ${i+1}…" aria-label="Monthly goal ${i+1}">
+        </div>`).join("")}
+      </div>
+      <div class="month-progress">
+        <div class="mp-bar"><i style="width:${Math.round(new Date().getDate()/new Date(new Date().getFullYear(),new Date().getMonth()+1,0).getDate()*100)}%"></i></div>
+        <div class="sub faint">Month elapsed</div>
+      </div>
+    </div>
+  </div>
+  <div class="card psych-tip-card">
+    <div class="psych-tip-head"><span class="eyebrow accent">🧠 Psychology tip</span><span class="sub faint">changes daily</span></div>
+    <div class="psych-tip-title font-display">“${esc(tip[0])}”</div>
+    <p class="sub" style="margin:.4rem 0 0">${esc(tip[1])}</p>
+  </div>`;
+}
+function viewPlanner(){
+  const t=dayKey(),blocks=S.blocksDate||t;
+  const nowMin=new Date().getHours()*60+new Date().getMinutes();
+  let hours="";for(let h=0;h<24;h++)hours+=`<div class="tl-hour${h<8||h>=18?" off":""}"><span>${h%12||12} ${h>=12?"PM":"AM"}</span></div>`;
+  const modeSeg=`<div class="seg" role="group" aria-label="Planner view">${["day","week","agenda"].map(m=>`<button data-action="pl-mode" data-v="${m}" class="${plannerMode===m?"sel":""}" aria-pressed="${plannerMode===m}">${m[0].toUpperCase()+m.slice(1)}</button>`).join("")}</div>`;
+  const zoomSeg=`<div class="seg" role="group" aria-label="Timeline zoom">${Object.keys(ZOOMS).map(z=>`<button data-action="pl-zoom" data-v="${z}" class="${plannerZoom===z?"sel":""}" aria-pressed="${plannerZoom===z}" title="Timeline zoom">${z[0].toUpperCase()}</button>`).join("")}</div>`;
+  let main="";
+  if(plannerMode==="week")main=plannerWeekHTML(blocks);
+  else if(plannerMode==="agenda")main=plannerAgendaHTML(blocks);
+  else{
+    const bl=plannerBlocks(blocks);
+    main=`<div class="card">
+      <div class="plan-col-head"><h3 class="font-display">◷ Plan vs Actual</h3><span class="sub" id="tlCount"></span></div>
+      <div class="timeline" id="tl" role="list" aria-label="24 hour timeline, planned track left, actual track right">${hours}
+        <div class="tl-workhours" style="top:${9*HOUR_H}px;height:${8*HOUR_H}px" aria-hidden="true"></div>
+        ${blocks===t?`<div class="tl-now" style="top:${nowMin/60*HOUR_H}px" aria-hidden="true"><span class="tl-now-t mono">${minFmt(nowMin)}</span></div>`:""}
+        ${tlConnectorsHTML(bl)}
+        <div id="tlBlocks">${bl.map((b,i)=>blockHTML(b,i)).join("")}${bl.map((b,i)=>actualBarHTML(b,i)).join("")}</div>
+      </div>
+      <p class="sub" style="margin-top:.7rem;color:var(--faint);font-size:.78rem">Left track: planned · right track: actual · drag any planned block vertically to move it in 15-minute steps.</p>
+    </div>`;
+  }
+  setHTML("#view",`
+  ${viewHead(`Day <span class="grad">Planner</span>`,`Plan with intent · execute with focus.`,
+    `${modeSeg}
+     <button class="btn btn-sm" data-action="tl-prev" aria-label="Previous day">←</button>
+     <button class="btn btn-sm" data-action="tl-today">${blocks===t?"Today":fmtD(blocks)}</button>
+     <button class="btn btn-sm" data-action="tl-next" aria-label="Next day">→</button>
+     <button class="btn btn-sm" data-action="tl-now" title="Jump to now">◉ Now</button>
+     ${plannerMode==="day"?zoomSeg:""}
+     <button class="btn btn-sm" data-action="plan-from-tasks" title="Create blocks from open tasks">⤵ Plan from tasks</button>
+     <button class="btn btn-sm" data-action="move-unfinished" title="Move unfinished blocks to tomorrow">→ Move unfinished</button>
+     <button class="btn btn-primary btn-sm" data-action="add-block">＋ Add block</button>`)}
+  ${intentionCardsHTML()}
+  <div class="plan-grid" style="margin-top:1rem">
+    <div>${main}</div>
+    <div id="execCol" style="display:flex;flex-direction:column;gap:1rem">${execColHTML()}</div>
+  </div>`);
+  const n=plannerBlocks(blocks).length;const c=$("#tlCount");if(c)c.textContent=n+" blocks · drag to reschedule";
+  /* Senior touch: auto-scroll the day timeline to the relevant window (2h before now, clamped to morning). */
+  if(plannerMode==="day"){const tl=document.getElementById("tl");
+    if(tl){const nh=new Date().getHours();const target=Math.min(Math.max(nh-2,6),15);
+      requestAnimationFrame(()=>{tl.scrollTop=target*HOUR_H;});}}
+}
+
+/* ---------- tasks / habits / research / notes ---------- */
+let taskFilter="open";
+function viewTasks(){
+  const open=S.tasks.filter(x=>!x.done).length;
+  setHTML("#view",`
+  ${viewHead(`Task <span class="grad">Manager</span>`,`${open} open · ${S.tasks.length-open} completed`,
+    `<button class="btn btn-primary" data-action="add-task">＋ New task</button>`)}
+  <div id="taskTop">${topTasksHTML()}</div>
+  <div class="search-row"><div class="seg" role="group" aria-label="Task filter">${["open","all","done"].map(f=>`<button data-action="task-filter" data-v="${f}" class="${taskFilter===f?"sel":""}" aria-pressed="${taskFilter===f}">${f[0].toUpperCase()+f.slice(1)}</button>`).join("")}</div></div>
+  <div id="taskList">${tasksListHTML()}</div>`);
+}
+function viewHabits(){
+  const doneToday=S.habits.filter(h=>h.history&&h.history[dayKey()]).length;
+  setHTML("#view",`
+  ${viewHead(`Habit <span class="grad">Tracker</span>`,`${doneToday}/${S.habits.length} done today · targets: deep work ${S.deepWorkTarget} min/day · study ${S.studyTarget} min/day`,
+    `<button class="btn btn-primary" data-action="add-habit">＋ New habit</button>`)}
+  ${habitYearHTML()}
+  <div class="grid g2" id="habitGrid">${S.habits.map(habitCardHTML).join("")||`<div class="card">${emptyHTML("◎","No habits yet.")}</div>`}</div>`);
+}
+const RES_TABS=[["projects","Projects"],["calculations","Calculations"],["manuscripts","Manuscripts"]];
+function resTabsHTML(){
+  return `<div class="seg" role="tablist" aria-label="Research workspace" style="margin-bottom:1rem">${RES_TABS.map(([id,label])=>`<button role="tab" aria-selected="${researchTab===id}" class="${researchTab===id?"sel":""}" data-action="res-tab" data-v="${id}">${label}</button>`).join("")}</div>`;
+}
+function viewResearch(){
+  const acts=researchTab==="projects"?`<button class="btn btn-primary" data-action="add-project">＋ New research project</button>`
+    :researchTab==="calculations"?`<button class="btn btn-primary btn-sm" data-action="add-calcrun">＋ Run</button>`
+    :`<button class="btn btn-primary btn-sm" data-action="add-manuscript">＋ Manuscript</button>`;
+  let body="";
+  if(researchTab==="projects"){
+    body=`<div class="grid g3" id="projGrid">${S.projects.map(projectCardHTML).join("")||`<div class="card">${emptyHTML("⚛","No projects yet.")}</div>`}</div>`;
+  }else if(researchTab==="calculations"){
+    body=`<div class="card"><div class="plan-col-head"><h3>Convergence matrix</h3>
+      <label class="sub" for="convProj">Project <select class="input" id="convProj" data-set="convProject" style="width:auto;display:inline-block;padding:.3rem .6rem">${S.projects.map(p=>`<option value="${p.id}"${(convProject||(S.projects[0]||{}).id)===p.id?" selected":""}>${esc(p.title)}</option>`).join("")}</select></label></div>
+      <div id="convMatrix">${convMatrixHTML()}</div></div>
+    <div class="card" style="margin-top:1rem"><div class="plan-col-head"><h3>Calculation run log</h3>
+      <div class="seg" role="group" aria-label="Run filter">${["all","queued","running","converged","failed"].map(f=>`<button data-action="run-filter" data-v="${f}" class="${runFilter===f?"sel":""}" aria-pressed="${runFilter===f}">${f[0].toUpperCase()+f.slice(1)}</button>`).join("")}</div></div>
+      <div id="runList">${runListHTML()}</div></div>`;
+  }else{
+    body=`<div class="card"><div class="plan-col-head"><h3>Manuscript pipeline</h3><span class="sub">idea → published</span></div>
+      <div id="msPipe">${msPipeHTML()}</div>
+      <p class="hint" style="margin-top:.6rem">Papers you read live in the <a href="#" data-route="resources/papers" style="color:var(--accent)">Resource Hub</a>.</p></div>`;
+  }
+  setHTML("#view",`
+  ${viewHead(`Research <span class="grad">Workspace</span>`,`${S.projects.length} projects · ${S.calcRuns.length} runs · ${S.manuscripts.length} manuscripts`,acts)}
+  ${resTabsHTML()}${body}`);
+}
+function viewLab(){researchTab="calculations";viewResearch();}
+function viewNotes(){
+  setHTML("#view",`
+  ${viewHead(`Concept <span class="grad">Notes</span>`,`${S.notes.length} notes · write it until it's obvious.`,
+    `<button class="btn btn-primary" data-action="add-note">＋ New note</button>`)}
+  <div class="search-row"><input class="input" id="noteSearch" placeholder="Search notes, tags… (e.g. Bloch's theorem)" value="${esc(noteQuery)}" style="max-width:300px" aria-label="Search notes"/>
+  <div class="seg" role="group" aria-label="Note type">${["all",...NOTE_TYPES].map(f=>`<button data-action="note-type" data-v="${f}" class="${noteTypeFilter===f?"sel":""}" aria-pressed="${noteTypeFilter===f}">${f}</button>`).join("")}</div></div>
+  <div class="grid g3" id="noteGrid">${S.notes.map(noteCardHTML).join("")}</div>
+  <div class="card" id="noteEmpty" style="display:none;margin-top:1rem">${emptyHTML("✎","No notes match.")}</div>`);
+  filterNotes();
+}
+/* ---------- journal / review ---------- */
+const FACES=["😞","😐","🙂","😄","🤩"];
+function journalPastHTML(){
+  const t=dayKey();
+  const past=S.journalEntries.filter(j=>j.date!==t).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,12);
+  return past.map(j=>`<div class="row-item" style="align-items:flex-start"><div style="font-size:1.4rem" aria-hidden="true">${FACES[(j.mood||3)-1]}</div><div class="t"><b>${fmtDT(j.date)}</b><small style="white-space:normal;display:block;margin-top:.25rem;line-height:1.5">${esc(j.accomplished||"—")}</small></div><button class="icon-btn" data-action="del-journal" data-id="${j.id}" aria-label="Delete entry">✕</button></div>`).join("")
+    ||emptyHTML("❝","No past entries yet.");
+}
+function viewJournal(){
+  const t=dayKey();
+  const e=S.journalEntries.find(j=>j.date===t)||{mood:4,accomplished:"",well:"",lessons:""};
+  setHTML("#view",`
+  ${viewHead(`Daily <span class="grad">Journal</span>`,`${fmtDT(t)} · honest beats impressive.`)}
+  <div class="grid g2">
+    <div class="card"><h3>Today's entry</h3>
+      <label class="f" id="jMoodLabel">Mood (1–5)</label><div class="mood-row" id="jMood" role="group" aria-labelledby="jMoodLabel">${[1,2,3,4,5].map(i=>`<button type="button" class="mood-btn ${e.mood===i?"sel":""}" data-action="journal-mood" data-v="${i}" aria-pressed="${e.mood===i}" aria-label="Mood ${i} of 5">${FACES[i-1]}</button>`).join("")}</div>
+      <label class="f" for="jAcc">What did you accomplish?</label><textarea class="input" id="jAcc" rows="3" placeholder="Concrete wins…">${esc(e.accomplished)}</textarea>
+      <label class="f" for="jWell">What went well today?</label><textarea class="input" id="jWell" rows="3" placeholder="…">${esc(e.well)}</textarea>
+      <label class="f" for="jLes">Lessons learned</label><textarea class="input" id="jLes" rows="3" placeholder="…">${esc(e.lessons)}</textarea>
+      <button class="btn btn-primary" data-action="save-journal" style="margin-top:1rem">Save entry</button>
+    </div>
+    <div class="card"><h3>Past entries</h3><div id="journalPast" style="margin-top:.7rem;max-height:520px;overflow:auto">${journalPastHTML()}</div></div>
+  </div>`);
+}
+function reviewPastHTML(){
+  const ws=mondayOf();
+  const past=S.weeklyReviews.filter(x=>x.weekStart!==ws).sort((a,b)=>b.weekStart.localeCompare(a.weekStart)).slice(0,8);
+  return past.map(x=>`<div class="row-item" style="align-items:flex-start"><div class="t"><b>Week of ${fmtD(x.weekStart)}</b><small style="white-space:normal;display:block;margin-top:.25rem;line-height:1.5"><b style="color:var(--text)">Plan was:</b> ${esc(x.nextWeek||"—")}</small></div></div>`).join("")
+    ||emptyHTML("↺","No past reviews yet.");
+}
+function viewReview(){
+  const ws=mondayOf();
+  const r=S.weeklyReviews.find(x=>x.weekStart===ws)||{wentWell:"",improve:"",nextWeek:""};
+  setHTML("#view",`
+  ${viewHead(`Weekly <span class="grad">Review</span>`,`Week starting (Monday) · ${fmtD(ws)}`)}
+  <div class="grid g2">
+    <div class="card"><h3>This week's review</h3>
+      <label class="f" for="rWell">What went well?</label><textarea class="input" id="rWell" rows="3">${esc(r.wentWell)}</textarea>
+      <label class="f" for="rImp">What to improve?</label><textarea class="input" id="rImp" rows="3">${esc(r.improve)}</textarea>
+      <label class="f" for="rNext">Next week plan</label><textarea class="input" id="rNext" rows="4" placeholder="Top 3 outcomes for next week…">${esc(r.nextWeek)}</textarea>
+      <button class="btn btn-primary" data-action="save-review" style="margin-top:1rem">Save review</button>
+    </div>
+    <div class="card q-card"><h3>Ψ Quantum prompts</h3>
+      <ol style="margin:.5rem 0 .8rem 1.2rem;display:flex;flex-direction:column;gap:.3rem" class="sub">
+      ${Q_WEEKLY_PROMPTS.map(p=>`<li>${esc(p)}</li>`).join("")}</ol>
+      <label class="f" for="rQuantum">Quantum week</label><textarea class="input" id="rQuantum" rows="4" placeholder="Answer the prompts above…">${esc(r.quantum||"")}</textarea>
+    </div>
+    <div class="card"><h3>Past reviews</h3><div id="reviewPast" style="margin-top:.7rem;max-height:520px;overflow:auto">${reviewPastHTML()}</div></div>
+  </div>`);
+}
+/* ---------- goals / library ---------- */
+function viewGoals(){
+  setHTML("#view",`
+  ${viewHead(`Goal <span class="grad">Tracker</span>`,`${S.goals.filter(g=>!g.done).length} active goals · name the next action.`,
+    `<button class="btn btn-primary" data-action="add-goal">＋ New goal</button>`)}
+  <div class="grid g2" id="goalGrid">${S.goals.map(goalCardHTML).join("")||`<div class="card">${emptyHTML("🎯","No goals yet.")}</div>`}</div>`);
+}
+let bookFilter="all";
+const RES_HUB_TABS=[["books","Books"],["papers","Papers"],["reading","Reading"],["watching","Watching"]];
+function viewResources(){
+  const counts={books:S.books.length,papers:S.papers.length,
+    reading:S.resources.filter(r=>r.kind==="reading").length,watching:S.resources.filter(r=>r.kind==="watching").length};
+  let body="",acts="";
+  if(resTab==="books"){
+    acts=`<button class="btn btn-primary" data-action="add-book">＋ Add book</button>`;
+    body=`<div class="search-row"><div class="seg" role="group" aria-label="Book filter">${["all","reading","queued","done"].map(f=>`<button data-action="book-filter" data-v="${f}" class="${bookFilter===f?"sel":""}" aria-pressed="${bookFilter===f}">${f[0].toUpperCase()+f.slice(1)}</button>`).join("")}</div></div>
+    <div class="grid g3" id="bookGrid">${bookListHTML()}</div>`;
+  }else if(resTab==="papers"){
+    acts=`<button class="btn btn-primary" data-action="add-paper">＋ Add paper</button>`;
+    body=`<div class="card"><div class="plan-col-head"><h3>Literature matrix</h3>
+      <div class="seg" role="group" aria-label="Paper filter">${["all","to-read","reading","read"].map(f=>`<button data-action="paper-filter" data-v="${f}" class="${paperFilter===f?"sel":""}" aria-pressed="${paperFilter===f}">${f.replace("-"," ")}</button>`).join("")}</div></div>
+      <div id="paperList">${paperListHTML()}</div></div>`;
+  }else{
+    resFilter=resTab;
+    acts=`<button class="btn btn-primary" data-action="add-resource">＋ Add ${resTab}</button>`;
+    body=`<div class="card"><div id="resList">${resListHTML()}</div></div>`;
+  }
+  setHTML("#view",`
+  ${viewHead(`Resource <span class="grad">Hub</span>`,`Books · papers · reading · watching — one shelf`,acts)}
+  <div class="seg" role="tablist" aria-label="Resource hub" style="margin-bottom:1rem">${RES_HUB_TABS.map(([id,label])=>`<button role="tab" aria-selected="${resTab===id}" class="${resTab===id?"sel":""}" data-action="res-hub-tab" data-v="${id}">${label} <span class="mono">${counts[id]}</span></button>`).join("")}</div>
+  ${body}`);
+}
+function viewLibrary(){resTab="books";viewResources();}
+/* ---------- analytics ---------- */
+let analyticsRange=30;
+function analyticsCSV(){
+  const t=scoreTrend(analyticsRange);
+  const rows=["date,alignment",...t.labels.map((l,i)=>`${l},${t.vals[i]==null?"":t.vals[i]}`)];
+  const blob=new Blob([rows.join("\n")],{type:"text/csv"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);
+  a.download="habitus-alignment-"+dayKey()+".csv";a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast("CSV exported ⤓");
+}
+function viewAnalytics(){
+  const prev=scoreTrend(analyticsRange*2);
+  const cur=prev.vals.slice(analyticsRange),old=prev.vals.slice(0,analyticsRange);
+  const avg=a=>{const v=a.filter(x=>x!=null);return v.length?v.reduce((x,y)=>x+y,0)/v.length:null;};
+  const cA=avg(cur),oA=avg(old);
+  const delta=(cA!=null&&oA!=null)?Math.round(cA-oA):null;
+  setHTML("#view",`
+  ${viewHead(`Analy<span class="grad">tics</span>`,`What gets measured gets managed.`,
+    `<div class="seg" role="group" aria-label="Date range">${[7,14,30,90].map(n=>`<button data-action="an-range" data-v="${n}" class="${analyticsRange===n?"sel":""}" aria-pressed="${analyticsRange===n}">${n}d</button>`).join("")}</div>
+     <button class="btn btn-sm" data-action="an-csv">⤓ CSV</button>`)}
+  <div class="grid g2" style="margin-bottom:1rem">
+    <div class="card"><div class="plan-col-head"><h3>Alignment Trend</h3><span class="sub">${delta==null?"":(delta>=0?"+":"")+delta+" vs prior "+analyticsRange+"d"}</span></div>
+    <div class="sub">Last ${analyticsRange} days · <button class="btn btn-ghost btn-xs" data-action="score-formula">formula</button></div>
+    <canvas class="chart" data-chart="trend" data-n="${analyticsRange}" role="img" aria-label="Alignment trend, ${analyticsRange} days"></canvas></div>
+    <div class="card"><h3>Balance Index across Domains</h3><div class="sub">How evenly focus spreads · <b class="mono" id="balanceIdx" style="color:var(--accent);font-size:1.1rem">–</b></div><canvas class="chart" data-chart="balance" role="img" aria-label="Balance across domains"></canvas></div>
+  </div>
+  <div class="grid g3">
+    <div class="card"><h3>Subject Momentum</h3><div class="sub">Avg min/day · 7d</div><canvas class="chart" data-chart="momentum" role="img" aria-label="Subject momentum"></canvas></div>
+    <div class="card"><h3>Task Efficiency</h3><div class="sub">Completed ÷ created · 14d</div><canvas class="chart" data-chart="eff" role="img" aria-label="Task efficiency"></canvas></div>
+    <div class="card"><h3>Plan Adherence</h3><div class="sub">Blocks done ÷ planned · 14d</div><canvas class="chart" data-chart="adherence" role="img" aria-label="Plan adherence"></canvas></div>
+  </div>
+  <div class="grid g2" style="margin-top:1rem">
+    <div class="card"><h3>Plan vs Actual hours</h3><div class="sub">Last 7 days · planned vs executed block time</div><canvas class="chart" data-chart="planactual" role="img" aria-label="Planned versus actual hours"></canvas></div>
+    <div class="card"><h3>Variance insights</h3><div class="sub">Last 30 days · completed blocks with actuals</div><div id="varInsights">${varianceInsightsHTML()}</div></div>
+  </div>`);
+  const m=subjectMinutes(7),bi=$("#balanceIdx");
+  const rows=Object.entries(m).sort((a,b)=>b[1]-a[1]);
+  if(bi&&rows.length){const vs=rows.map(r=>r[1]),mean=vs.reduce((a,b)=>a+b,0)/vs.length,dev=vs.reduce((a,v)=>a+Math.abs(v-mean),0)/vs.length;
+    bi.textContent=Math.max(0,Math.round(100*(1-dev/(mean||1))));}
+}
+/* ---------- settings ---------- */
+const PRESETS=[
+  {id:"cockpit",name:"Calm Cockpit",desc:"Minimal motion, soft gradients",css:"linear-gradient(135deg,#0b0e17,#232a4a)"},
+  {id:"zen",name:"Zen Analytical",desc:"Simple, clean visuals",css:"linear-gradient(135deg,#ffffff,#d7e0f2)"},
+  {id:"lab",name:"High-Energy Lab",desc:"Stronger glow, dynamic charts",css:"linear-gradient(135deg,#07040f,#0e3a52)"}
+];
+const OB_ROLES=["Physics researcher","Quantum Computing Learner","Content Creator"];
+const OB_AREAS=["DFT / CASTEP","Quantum Computing","GRE Physics","Content Production"];
+const OB_PERIODS=["Morning","Afternoon","Evening","Late Night"];
+function viewSettings(){
+  const t=S.theme,w=S.scoreWeights;
+  const allRoles=[...new Set([...OB_ROLES,...S.roles])],allAreas=[...new Set([...OB_AREAS,...S.focusAreas])];
+  const seg=(name,opts,cur)=>`<div class="seg" role="group" aria-label="${name}">${opts.map(([v,l])=>`<button data-action="${name}" data-v="${v}" class="${cur===v?"sel":""}" aria-pressed="${cur===v}">${l}</button>`).join("")}</div>`;
+  setHTML("#view",`
+  ${viewHead(`Custom <span class="grad">Studio</span>`,`Professional polish, your way. Everything saves instantly on this device.`,
+    `<button class="btn btn-ghost btn-sm" data-action="re-onboard">⟳ Re-run "Judge Me" setup</button><button class="btn btn-ghost btn-sm" data-action="theme-reset">↺ Reset theme</button>`)}
+  <div class="grid g2">
+    <div class="card"><h3>Theme preset</h3><div class="grid g3" style="margin-top:.7rem" role="group" aria-label="Theme preset">
+      ${PRESETS.map(p=>`<button class="theme-opt ${t.preset===p.id?"sel":""}" data-action="set-preset" data-v="${p.id}" aria-pressed="${t.preset===p.id}"><div class="theme-prev" style="background:${p.css}"></div><div class="nm font-display">${p.name}</div><div class="ds">${p.desc}</div></button>`).join("")}
+    </div>
+      <h3 style="font-size:.78rem;letter-spacing:.12em;text-transform:uppercase;color:var(--faint);margin:1rem 0 .6rem">Accent color</h3>
+      <div class="swatches" role="group" aria-label="Accent color">${ACCENTS.map(a=>`<button class="swatch ${t.accent.toLowerCase()===a?"sel":""}" style="background:${a}" data-action="set-accent" data-v="${a}" aria-pressed="${t.accent.toLowerCase()===a}" aria-label="Accent ${a}"></button>`).join("")}
+      <div class="swatch" style="background:conic-gradient(#f55,#ff5,#5f5,#5ff,#55f,#f5f,#f55)" title="Custom color"><input type="color" data-set="accentCustom" value="${esc(t.accent)}" aria-label="Custom accent color"/></div></div>
+      <h3 style="font-size:.78rem;letter-spacing:.12em;text-transform:uppercase;color:var(--faint);margin:1rem 0 .6rem">Background</h3>
+      ${seg("set-bgfx",[["aurora","Aurora"],["dots","Dots"],["grid","Grid"],["none","Minimal"]],t.bgfx)}
+    </div>
+    <div class="card"><h3>Typography & layout</h3>
+      <label class="f" for="setRadius">Corner roundness</label><div class="slider-row"><input type="range" id="setRadius" data-set="radius" min="6" max="26" value="${t.radius}"/><output id="radiusOut" class="mono">${t.radius}px</output></div>
+      <label class="f" for="setFont">Text size</label><div class="slider-row"><input type="range" id="setFont" data-set="fontScale" min="88" max="118" value="${t.fontScale}"/><output id="fontOut" class="mono">${t.fontScale}%</output></div>
+      <label class="f">Density</label>${seg("set-density",[["comfortable","Comfortable"],["compact","Compact"],["auto","Auto"]],t.density)}
+      <p class="hint" style="margin-top:.3rem">Auto uses the compact layout on phones and narrow screens.</p>
+      <div style="margin-top:.8rem"><label class="f">Sidebar</label>${seg("set-nav",[["full","Full"],["icons","Icons only"]],t.nav)}</div>
+      <div style="margin-top:.8rem"><label class="f">Motion</label>${seg("set-motion",[["full","Full"],["reduced","Reduced"],["none","None"]],S.motion||"full")}
+      <p class="hint" style="margin-top:.35rem">Reduced respects your system's reduced-motion preference too.</p></div>
+    </div>
+  </div>
+  <div class="grid g2" style="margin-top:1rem">
+    <div class="card"><h3>Identity</h3>
+      <label class="f" for="setIdentity">I am…</label><input class="input" id="setIdentity" data-set="identity" value="${esc(S.identity)}" placeholder="e.g. I am a disciplined researcher"/>
+      <label class="f">Roles</label><div class="chips" role="group" aria-label="Roles">${allRoles.map(r=>`<button class="chip ${S.roles.includes(r)?"sel":""}" data-action="toggle-role" data-v="${esc(r)}" aria-pressed="${S.roles.includes(r)}">${esc(r)}</button>`).join("")}</div>
+      <div style="display:flex;gap:.5rem;margin-top:.5rem"><input class="input" id="roleNew" placeholder="Add custom role…" aria-label="Add custom role"/><button class="btn btn-sm" data-action="role-add">Add</button></div>
+      <label class="f">Focus areas</label><div class="chips" role="group" aria-label="Focus areas">${allAreas.map(a=>`<button class="chip ${S.focusAreas.includes(a)?"sel":""}" data-action="toggle-area" data-v="${esc(a)}" aria-pressed="${S.focusAreas.includes(a)}">${esc(a)}</button>`).join("")}</div>
+      <div style="display:flex;gap:.5rem;margin-top:.5rem"><input class="input" id="areaNew" placeholder="Add focus area…" aria-label="Add focus area"/><button class="btn btn-sm" data-action="area-add">Add</button></div>
+      <label class="f">Preferred study period</label>${seg("set-period",OB_PERIODS.map(p=>[p,p]),S.preferredStudy)}
+    </div>
+    <div class="card"><h3>Targets</h3>
+      <label class="f" for="setDeep">Deep work target · minutes / day</label><div class="slider-row"><input type="range" id="setDeep" data-set="deepWorkTarget" min="15" max="300" step="15" value="${S.deepWorkTarget}"/><output id="deepOut" class="mono">${S.deepWorkTarget}</output></div>
+      <label class="f" for="setStudy">Study target · minutes / day</label><div class="slider-row"><input type="range" id="setStudy" data-set="studyTarget" min="15" max="300" step="15" value="${S.studyTarget}"/><output id="studyOut" class="mono">${S.studyTarget}</output></div>
+      <label class="f" for="setWater">Water target · glasses</label><div class="slider-row"><input type="range" id="setWater" data-set="waterTarget" min="2" max="16" value="${S.waterTarget}"/><output id="waterOut" class="mono">${S.waterTarget}</output></div>
+      <div style="margin-top:1.2rem"><h3>Daily Alignment Tuning</h3>
+      <label class="checkline"><input type="checkbox" data-set="showScore" ${S.showScore?"checked":""}/> Show overall daily alignment</label>
+      <div class="sub" style="margin:.25rem 0 .4rem">Components with no applicable data are excluded — shown as "No data", never counted as 0%. Set a weight to 0 to remove a component. <a href="#" data-action="score-formula" style="color:var(--accent)">How is this computed?</a></div>
+      ${["execution","focus","learning","wellbeing"].map(k=>`<label class="f" for="setW_${k}" style="text-transform:capitalize">${k} weight</label><div class="slider-row"><input type="range" id="setW_${k}" data-set="weight" data-k="${k}" min="0" max="60" value="${w[k]??20}"/><output id="wOut_${k}" class="mono">${w[k]??20}</output></div>`).join("")}
+      </div>
+    </div>
+  </div>
+  <div class="card" id="setAnchor-clock" style="margin-top:1rem"><h3>◷ Flip Clock</h3>
+    <div class="sub" style="margin-bottom:.6rem">Appearance, sound, format and animation. <button class="btn btn-ghost btn-xs" data-action="fc-open" data-v="clock">Open clock →</button></div>
+    <div id="clockSettings">${fcSettingsHTML()}</div>
+  </div>
+  <div class="card q-card" id="setAnchor-quantum" style="margin-top:1rem"><div class="plan-col-head"><h3>Ψ Quantum Computing</h3><button class="btn btn-ghost btn-xs" data-route="learn/quantum">Workspace →</button></div>
+    ${qSettingsHTML()}
+  </div>
+  ${premiumSettingsHTML()}
+  <div class="card" id="setAnchor-diag" style="margin-top:1rem"><div class="plan-col-head"><h3>🔍 Diagnostics</h3>
+    <div style="display:flex;gap:.4rem;flex-wrap:wrap">
+      <button class="btn btn-sm" data-action="diag-scan">Run integrity scan</button>
+      <button class="btn btn-sm" data-action="diag-export">Export diagnostics</button>
+      <button class="btn btn-sm" data-action="diag-snap">Create snapshot</button>
+    </div></div>
+    <div id="diagBody">${diagHTML()}</div>
+  </div>
+  ${cloudAccountHTML()}${cloudSyncHTML()}${cloudDeviceHTML()}${cloudInstallHTML()}
+  <div class="card" id="setAnchor-data" style="margin-top:1rem"><h3>Storage health</h3>
+    <div class="kv"><span class="k">App build</span><span class="mono">${BUILD}</span></div>
+    <div class="kv"><span class="k">Database</span><span class="mono" id="dbStatus">…</span></div>
+    <div class="kv"><span class="k">Storage used</span><span class="mono" id="dbUsage">…</span></div>
+    <div class="bar" role="progressbar" aria-label="Storage used"><i id="dbUsageBar" style="width:0%"></i></div>
+    <div class="kv"><span class="k">Persistent storage</span><span id="dbPersist">…</span></div>
+    <div class="kv"><span class="k">Last successful save</span><span class="mono" id="dbSave">…</span></div>
+    <div class="kv"><span class="k">Last verified backup</span><span class="mono" id="dbVerified">…</span></div>
+    <div class="kv"><span class="k">External backup</span><span class="mono" id="dbExtBackup">…</span></div>
+    <div class="kv"><span class="k">Records</span><span class="mono" id="dbCounts">…</span></div>
+    <div class="head-actions" style="margin-top:.9rem"><button class="btn btn-sm" data-action="req-persist">Request persistent storage</button><button class="btn btn-sm" data-action="snap-now">📸 Snapshot now</button><button class="btn btn-sm" data-action="db-verify">✓ Verify backup</button><button class="btn btn-sm" data-action="db-scan">🔍 Integrity scan</button></div>
+    <p class="hint" id="mirrorNote"></p>
+  </div>
+  <div class="card" style="margin-top:1rem"><div class="plan-col-head"><h3>Snapshots</h3><span class="sub">tiered retention</span></div>
+    <div class="field-row" style="margin-bottom:.6rem">${["daily","weekly","monthly","manual"].map(t=>`<div><label class="f" for="ret_${t}" style="text-transform:capitalize">${t} keep</label><input class="input" id="ret_${t}" data-ret="${t}" type="number" min="1" max="60" value="${S.retention[t]}" style="margin-top:.25rem"/></div>`).join("")}</div>
+    <div id="snapList"><div class="sub">Loading…</div></div></div>
+  <div class="card" id="setAnchor-trash" style="margin-top:1rem"><div class="plan-col-head"><h3>🗑 Trash</h3><button class="btn btn-sm btn-danger" data-action="trash-empty">Empty trash</button></div><div id="trashList">${trashListHTML()}</div></div>
+  <div class="card" style="margin-top:1rem"><h3>Your data</h3>
+    <p class="sub" style="margin:.4rem 0 .9rem;line-height:1.6">${window.Cloud&&Cloud.enabled
+      ?"Synced through your private Cloud Firestore (owner-only). This browser also keeps a local IndexedDB mirror, timer recovery, snapshots and exports."
+      :"Everything lives in this browser's IndexedDB — nothing leaves your device."} Imports are validated, and a pre-import snapshot is saved automatically.</p>
+    <div class="head-actions"><button class="btn btn-sm" data-action="data-export">⤓ Export JSON</button><button class="btn btn-sm" data-action="data-import">⤒ Import JSON</button><button class="btn btn-sm btn-danger" data-action="data-reset">Reset all data</button></div>
+  </div>`);
+  setTimeout(()=>fillDataCards(),60);
+}
+/* ---------- modal form builders ---------- */
+function taskModal(x){
+  const isNew=!x||!x.id;x=Object.assign({title:"",priority:"med",due:"",estimated:"",top:false,mustWin:false},x||{});
+  openModal(isNew?"New task":"Edit task","Capture it, then execute.",
+    field("Title","title",x.title,"e.g. Shankar Ch. 4 problems")+
+    `<div class="field-row"><div><label class="f">Priority</label><div class="seg" id="prioSeg" role="group" aria-label="Priority" style="margin-top:.32rem">${[["high","⚡ High"],["med","Medium"],["low","Low"]].map(([v,l])=>`<button type="button" data-p="${v}" class="${x.priority===v?"sel":""}" aria-pressed="${x.priority===v}">${l}</button>`).join("")}</div><input type="hidden" name="priority" id="prioVal" value="${x.priority}"/></div>
+    <div>${field("Due date","due",x.due,"","date")}</div></div>`+
+    field("Estimated minutes","estimated",x.estimated,"45","number")+
+    `<div class="field-row"><div><label class="f" for="mTProj">Project</label><select class="input" id="mTProj" name="projectId" style="margin-top:.32rem"><option value="">—</option>${S.projects.map(pr=>`<option value="${pr.id}"${x.projectId===pr.id?" selected":""}>${esc(pr.title)}</option>`).join("")}</select></div>
+    <div><label class="f" for="mTGoal">Goal</label><select class="input" id="mTGoal" name="goalId" style="margin-top:.32rem"><option value="">—</option>${S.goals.map(g=>`<option value="${g.id}"${x.goalId===g.id?" selected":""}>${esc(g.title)}</option>`).join("")}</select></div></div>`+
+    `<div class="field-row"><div><label class="f">Energy needed</label><div class="seg" id="eSeg" role="group" aria-label="Energy needed" style="margin-top:.32rem">${[["low","Low"],["med","Med"],["high","High"]].map(([vv,ll])=>`<button type="button" data-e="${vv}" class="${(x.energy||"med")===vv?"sel":""}" aria-pressed="${(x.energy||"med")===vv}">${ll}</button>`).join("")}</div><input type="hidden" name="energy" id="eVal" value="${x.energy||"med"}"/></div>
+    <div>${field("Actual minutes","actualMin",x.actualMin??"","","number")}</div></div>`+
+    `<label class="checkline"><input type="checkbox" name="top" ${x.top?"checked":""}/> Top priority</label>
+     <label class="checkline"><input type="checkbox" name="mustWin" ${x.mustWin?"checked":""}/> Tomorrow's must-win</label>`,
+    v=>{const obj={title:String(v.title||"").trim()||"Untitled task",priority:v.priority,due:v.due,estimated:v.estimated,top:!!v.top,mustWin:!!v.mustWin,
+      projectId:v.projectId||null,goalId:v.goalId||null,energy:v.energy||"med",actualMin:v.actualMin===""||v.actualMin==null?null:clamp(0,10080,+v.actualMin||0)};
+      commit(isNew?"add-task":"edit-task",()=>{if(isNew)S.tasks.unshift(Object.assign({id:uid(),done:false,doneDate:"",createdAt:dayKey()},obj));else Object.assign(x,obj);});
+      Regions.tasks();Regions.dashToday();Regions.dashStats();Regions.dashScore();updateMiniScore();toast(isNew?"Task added":"Task updated");},
+    isNew?"Add task":"Save changes","✔");
+  const pseg=$("#prioSeg");
+  if(pseg)pseg.addEventListener("click",e=>{const b=e.target.closest("[data-p]");if(!b)return;
+    $$("button",pseg).forEach(y=>{y.classList.remove("sel");y.setAttribute("aria-pressed","false");});
+    b.classList.add("sel");b.setAttribute("aria-pressed","true");
+    const pv=$("#prioVal");if(pv)pv.value=b.dataset.p;});
+  const eseg=$("#eSeg");
+  if(eseg)eseg.addEventListener("click",e=>{const b=e.target.closest("[data-e]");if(!b)return;
+    $$("button",eseg).forEach(y=>{y.classList.remove("sel");y.setAttribute("aria-pressed","false");});
+    b.classList.add("sel");b.setAttribute("aria-pressed","true");
+    const ev=$("#eVal");if(ev)ev.value=b.dataset.e;});
+}
+function habitModal(h){
+  const isNew=!h;h=h||{name:"",icon:"🧠"};
+  const HICONS=["🧠","📄","⚛️","📝","🏃","💧","📖","💻","🎯","🧘","🎨","💪","📚","🔬"];
+  const curIcon=HICONS.includes(h.icon)?h.icon:"🧠";
+  openModal(isNew?"New habit":"Edit habit","What identity are you reinforcing?",
+    field("Habit name","name",h.name,"e.g. Deep work · 90 min")+
+    `<label class="f">Icon</label><div class="chips" id="hIconPick" role="group" aria-label="Habit icon">${HICONS.map(e=>`<button type="button" class="chip ${curIcon===e?"sel":""}" data-ic="${e}" aria-pressed="${curIcon===e}" style="font-size:1.25rem;padding:.45rem .85rem" aria-label="Icon ${e}">${e}</button>`).join("")}</div><input type="hidden" name="icon" id="hIconVal" value="${curIcon}"/>`,
+    v=>{commit(isNew?"add-habit":"edit-habit",()=>{if(isNew)S.habits.push({id:uid(),name:String(v.name||"").trim()||"Untitled habit",icon:v.icon||"🧠",history:{}});else Object.assign(h,{name:v.name,icon:v.icon});});
+      Regions.habits();Regions.dashToday();Regions.dashScore();Regions.dashStats();updateMiniScore();toast(isNew?"Habit added":"Habit updated");},
+    isNew?"Add habit":"Save changes","◎");
+  const pk=$("#hIconPick");
+  if(pk)pk.addEventListener("click",e=>{const b=e.target.closest("[data-ic]");if(!b)return;
+    $$(".chip",pk).forEach(x=>{x.classList.remove("sel");x.setAttribute("aria-pressed","false");});
+    b.classList.add("sel");b.setAttribute("aria-pressed","true");
+    const hv=$("#hIconVal");if(hv)hv.value=b.dataset.ic;});
+}
+function projectModal(p){
+  const isNew=!p;p=p||{title:"",desc:"",progress:10,status:"Active",tags:[],next:"",goalId:null,milestones:[]};
+  let ms=(p.milestones||[]).map(m=>({id:m.id||uid(),title:m.title||"",due:m.due||"",done:!!m.done,evidence:m.evidence||""}));
+  const auto=ms.length?Math.round(100*ms.filter(m=>m.done).length/ms.length):0;
+  const goalOpts=`<option value="">— No goal —</option>`+S.goals.map(g=>`<option value="${g.id}"${p.goalId===g.id?" selected":""}>${esc(g.title)}</option>`).join("");
+  const msHTML=()=>ms.map((m,i)=>`<div class="row-item${m.done?" done":""}"><button type="button" class="check${m.done?" on":""}" data-ms="${i}" aria-label="Toggle milestone">${m.done?"✓":""}</button><div class="t"><b>${esc(m.title)||"Untitled"}</b><small>${m.due?"Due "+fmtD(m.due):"No due date"}${m.evidence?" · "+esc(m.evidence):""}</small></div><button type="button" class="icon-btn" data-msdel="${i}" aria-label="Delete milestone">✕</button></div>`).join("")||`<p class="sub">No milestones yet.</p>`;
+  openModal(isNew?"New research project":"Edit project","Define the mission, name the next action.",
+    field("Title","title",p.title,"e.g. MoS₂ monolayer band structure")+
+    `<label class="f" for="mPGoal">Linked goal</label><select class="input" id="mPGoal" name="goalId" style="margin-top:.32rem">${goalOpts}</select>`+
+    `<label class="f" for="mDesc">Description</label><textarea class="input" id="mDesc" style="margin-top:.32rem" name="desc" placeholder="What is this project about?">${esc(p.desc||"")}</textarea>`+
+    field("Next action","next",p.next,"e.g. Build input files")+
+    `<label class="f">Milestones</label><div id="msList">${msHTML()}</div>
+     <div class="field-row" style="margin-top:.5rem"><input class="input" id="msTitle" placeholder="Milestone title" aria-label="Milestone title"/><input class="input" id="msDue" type="date" aria-label="Milestone due date"/></div>
+     <button type="button" class="btn btn-ghost btn-sm" id="msAdd" style="margin-top:.5rem">+ Add milestone</button>
+     <p class="hint">Auto progress from milestones: <b class="mono">${auto}%</b> — the slider is a manual override.</p>`+
+    `<label class="f" for="mProg">Progress · <output id="pOut" class="mono">${p.progress}%</output></label><input type="range" id="mProg" name="progress" min="0" max="100" value="${p.progress}" data-out="pOut"/>`+
+    `<label class="f" for="mStatus">Status</label><select class="input" id="mStatus" style="margin-top:.32rem" name="status">${["Active","Paused","Done"].map(s=>`<option${p.status===s?" selected":""}>${s}</option>`).join("")}</select>`+
+    field("Tags (comma separated)","tags",(p.tags||[]).join(", "),"CASTEP, 2D materials"),
+    v=>{const obj={title:String(v.title||"").trim()||"Untitled",goalId:v.goalId||null,desc:v.desc,next:v.next,milestones:ms,progress:clamp(0,100,+v.progress||0),status:v.status,tags:String(v.tags||"").split(",").map(s=>s.trim()).filter(Boolean)};
+      commit(isNew?"add-project":"edit-project",()=>{if(isNew)S.projects.push(Object.assign({id:uid()},obj));else Object.assign(p,obj);});
+      Regions.projects();toast(isNew?"Project created":"Project updated");},
+    isNew?"Create project":"Save changes","⚛");
+  const paint=()=>{const el=$("#msList");if(el)el.innerHTML=msHTML();};
+  const ml=$("#msList");
+  if(ml)ml.addEventListener("click",e=>{
+    const t=e.target.closest("[data-ms]"),d=e.target.closest("[data-msdel]");
+    if(t){ms[+t.dataset.ms].done=!ms[+t.dataset.ms].done;paint();}
+    else if(d){ms.splice(+d.dataset.msdel,1);paint();}
+  });
+  const add=$("#msAdd");
+  if(add)add.onclick=()=>{const ti=$("#msTitle"),du=$("#msDue");if(!ti.value.trim()){ti.focus();return;}
+    ms.push({id:uid(),title:ti.value.trim(),due:du.value,done:false,evidence:""});ti.value="";du.value="";paint();};
+}
+const NOTE_TYPES=["concept","research","literature","derivation","content","quantum"];
+function noteModal(n){
+  const isNew=!n;n=n||{title:"",body:"",tags:[],type:"concept"};
+  openModal(isNew?"New note":"Edit note","Distill it until it's obvious.",
+    `<div class="field-row"><div>${field("Title","title",n.title,"e.g. Bloch's theorem")}</div>
+    <div><label class="f" for="mNType">Note type</label><select class="input" id="mNType" name="type" style="margin-top:.32rem">${NOTE_TYPES.map(t=>`<option${(n.type||"concept")===t?" selected":""}>${t}</option>`).join("")}</select></div></div>`+
+    `<label class="f" for="mBody">Body</label><textarea class="input" id="mBody" style="margin-top:.32rem" name="body" rows="6" placeholder="Write the concept in your own words…">${esc(n.body||"")}</textarea>`+
+    field("Tags (comma separated)","tags",(n.tags||[]).join(", "),"Solid State, Theory"),
+    v=>{const obj={title:String(v.title||"").trim()||"Untitled concept",type:v.type||"concept",body:v.body,tags:String(v.tags||"").split(",").map(s=>s.trim()).filter(Boolean),updated:dayKey()};
+      commit(isNew?"add-note":"edit-note",()=>{if(isNew)S.notes.unshift(Object.assign({id:uid()},obj));else Object.assign(n,obj);});
+      Regions.notes();Regions.dashStats();toast(isNew?"Note saved":"Note updated");},
+    isNew?"Save note":"Save changes","✎");
+}
+function goalModal(g){
+  const isNew=!g;g=g||{title:"",targetDate:"",nextAction:"",progress:0,motivation:"",metric:"",baseline:"",target:"",status:"active"};
+  const linked=S.projects.filter(p=>p.goalId===(g.id||null));
+  openModal(isNew?"New goal":"Edit goal","Aim, then name the next physical action.",
+    field("Goal","title",g.title,"e.g. Ship 4 Manim explainer videos")+
+    `<label class="f" for="mMot">Motivation — why does this matter?</label><textarea class="input" id="mMot" style="margin-top:.32rem" name="motivation" rows="2" placeholder="The deeper reason…">${esc(g.motivation||"")}</textarea>`+
+    `<div class="field-row"><div>${field("Metric","metric",g.metric,"e.g. chapters done")}</div><div>${field("Baseline","baseline",g.baseline,"e.g. 0")}</div></div>`+
+    `<div class="field-row"><div>${field("Target","target",g.target,"e.g. 8")}</div><div><label class="f" for="mGStatus">Status</label><select class="input" id="mGStatus" name="status" style="margin-top:.32rem">${["active","paused","done","archived"].map(s=>`<option${(g.status||"active")===s?" selected":""}>${s}</option>`).join("")}</select></div></div>`+
+    field("Target date","targetDate",g.targetDate,"","date")+
+    field("Next action","nextAction",g.nextAction,"e.g. Script video 1")+
+    (linked.length?`<p class="hint">🔗 ${linked.length} linked project${linked.length>1?"s":""}: ${linked.map(p=>esc(p.title)).join(" · ")}</p>`:"")+
+    `<label class="f" for="mGoal">Progress · <output id="gOut" class="mono">${g.progress}%</output></label><input type="range" id="mGoal" name="progress" min="0" max="100" value="${g.progress}" data-out="gOut"/>`,
+    v=>{const obj={title:String(v.title||"").trim()||"Untitled goal",targetDate:v.targetDate,nextAction:v.nextAction,progress:clamp(0,100,+v.progress||0),
+      motivation:String(v.motivation||"").trim(),metric:String(v.metric||"").trim(),baseline:String(v.baseline||"").trim(),target:String(v.target||"").trim(),
+      status:v.status||"active",done:v.status==="done"};
+      commit(isNew?"add-goal":"edit-goal",()=>{if(isNew)S.goals.push(Object.assign({id:uid()},obj));else Object.assign(g,obj);});
+      Regions.goals();toast(isNew?"Goal added":"Goal updated");},
+    isNew?"Add goal":"Save changes","🎯");
+}
+function bookModal(b){
+  const isNew=!b;b=b||{title:"",author:"",status:"queued",progress:0};
+  openModal(isNew?"Add book":"Edit book","Feed the reading queue.",
+    field("Title","title",b.title,"e.g. Electronic Structure")+field("Author","author",b.author,"e.g. R. M. Martin")+
+    `<label class="f" for="mBStatus">Status</label><select class="input" id="mBStatus" style="margin-top:.32rem" name="status">${["queued","reading","done"].map(s=>`<option ${b.status===s?"selected":""}>${s}</option>`).join("")}</select>`+
+    `<label class="f" for="mBProg">Progress · <output id="bOut" class="mono">${b.progress}%</output></label><input type="range" id="mBProg" name="progress" min="0" max="100" value="${b.progress}" data-out="bOut"/>`,
+    v=>{const obj={title:String(v.title||"").trim()||"Untitled",author:v.author,status:v.status,progress:clamp(0,100,+v.progress||0)};
+      commit(isNew?"add-book":"edit-book",()=>{if(isNew)S.books.push(Object.assign({id:uid()},obj));else Object.assign(b,obj);});
+      Regions.books();toast(isNew?"Book added":"Book updated");},
+    isNew?"Add book":"Save changes","📚");
+}
+function blockModal(b){
+  const isNew=!b;const date=S.blocksDate||dayKey();
+  b=b||{title:"",start:9*60,dur:60,domain:"General"};
+  const locked=!isNew&&b.actualStart!=null;
+  openModal(isNew?"Add block":"Edit block","Schedule it like an experiment.",
+    field("Title","title",b.title,"e.g. 90-min morning deep work")+
+    (locked?`<p class="hint" style="border:1px solid var(--border);border-radius:8px;padding:.5rem .7rem">🔒 Planned time is locked — actuals exist. Edit actuals via the Execution panel; the original plan is never rewritten.</p>`
+      :`<div class="field-row"><div>${field("Start time","start",minFmt(b.start),"","time")}</div><div>${field("Duration (min)","dur",b.dur,"60","number")}</div></div>`)+
+    `<label class="f" for="mDom">Domain</label><input class="input" id="mDom" style="margin-top:.32rem" name="domain" list="domList" value="${esc(b.domain||"")}" placeholder="e.g. DFT / CASTEP"/><datalist id="domList">${[...new Set([...S.focusAreas,...S.timelineBlocks.map(x=>x.domain)])].filter(Boolean).map(d=>`<option value="${esc(d)}">`).join("")}</datalist>`+
+    `<div class="field-row"><div><label class="f" for="mBTask">Linked task</label><select class="input" id="mBTask" name="taskId" style="margin-top:.32rem"><option value="">—</option>${S.tasks.filter(t=>!t.done).map(t=>`<option value="${t.id}"${b.taskId===t.id?" selected":""}>${esc(t.title)}</option>`).join("")}</select></div>
+    <div><label class="f" for="mBProj">Linked project</label><select class="input" id="mBProj" name="projectId" style="margin-top:.32rem"><option value="">—</option>${S.projects.map(pr=>`<option value="${pr.id}"${b.projectId===pr.id?" selected":""}>${esc(pr.title)}</option>`).join("")}</select></div></div>`+
+    field("Intention","intention",b.intention||"","Why does this block exist?")+
+    `<label class="checkline"><input type="checkbox" name="buffer" ${b.buffer?"checked":""}/> Buffer / break block</label>`,
+    v=>{const parts=String(v.start||"9:00").split(":");const st=(+parts[0]||0)*60+(+parts[1]||0);
+      const obj={title:String(v.title||"").trim()||"Untitled block",domain:v.domain||"General",
+        taskId:v.taskId||null,projectId:v.projectId||null,intention:String(v.intention||"").trim(),buffer:!!v.buffer};
+      if(!locked){obj.start=clamp(0,24*60-15,st);obj.dur=clamp(15,24*60,Math.max(15,+v.dur||60));}
+      commit(isNew?"add-block":"edit-block",()=>{
+        if(isNew)S.timelineBlocks.push(Object.assign({id:uid(),date,done:false,status:"planned",actualStart:null,actualEnd:null,varianceReason:"",outcome:"",sessionIds:[],execState:null},obj));
+        else Object.assign(b,obj);});
+      Regions.plannerBlocks();Regions.exec();toast(isNew?"Block added":"Block updated");},
+    isNew?"Add block":"Save","▦");
+}
