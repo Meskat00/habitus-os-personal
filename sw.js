@@ -1,7 +1,7 @@
 /* Habitus OS service worker — app-shell caching only.
    Never caches: Firebase Auth, Firestore, personal records, tokens, backups. */
 "use strict";
-const CACHE_VERSION = "habitus-os-v5-1-release-5"; /* bumped: force update detection for focus-clock fit fix */
+const CACHE_VERSION = "habitus-os-v5-2-release-1"; /* bump on every release so installed copies update */
 /* Config files that must never be served stale from cache. */
 const NEVER_CACHE_PATHS = ["owner.json"];
 function neverCache(url){
@@ -15,6 +15,27 @@ const APP_SHELL = [
   "./index.html",
   "./manifest.webmanifest",
   "./offline.html",
+  "./css/app.css",
+  "./css/quote.css",
+  "./css/flipclock.css",
+  "./js/config.js",
+  "./js/core.js",
+  "./js/domain.js",
+  "./js/views.js",
+  "./js/app.js",
+  "./js/durability.js",
+  "./js/plan-actual.js",
+  "./js/learn.js",
+  "./js/lab.js",
+  "./js/flipclock.js",
+  "./js/quantum.js",
+  "./js/sync.js",
+  "./js/cloud-boot.mjs",
+  "./js/pwa.js",
+  "./js/boot.js",
+  "./vendor/firebase/10.12.2/firebase-app.js",
+  "./vendor/firebase/10.12.2/firebase-auth.js",
+  "./vendor/firebase/10.12.2/firebase-firestore.js",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
   "./icons/icon-maskable-192.png",
