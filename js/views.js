@@ -361,16 +361,14 @@ function focusActiveHTML(){
   const lk=f.link||{},task=lk.taskId?byId(S.tasks,lk.taskId):null;
   setHTML("#view",`
   ${viewHead(`In <span class="grad">Session</span>`,`${esc(f.type)} · ${esc(f.subject)} — distractions are just data.`,
-    `<button class="btn btn-sm" data-action="fc-open" data-v="countdown" title="Open flip clock panel">${UI_I.clock} Flip clock</button>
-     <button class="btn btn-sm" data-action="fc-full" data-v="countdown" title="Fullscreen (F)">${UI_I.maximize}</button>`)}
+    `<button class="btn btn-sm" data-action="fc-open" data-v="countdown" title="Open my clock">${UI_I.clock} My Clock</button>
+     <a class="btn btn-sm" href="./clock.html" target="_blank" rel="noopener" title="Open clock full page">${UI_I.maximize}</a>`)}
   <div class="card focus-active" style="position:relative;overflow:hidden">
     <div class="fc-ambient" aria-hidden="true"></div>
     <div class="eyebrow">${esc(f.type)} · ${esc(f.subject)}</div>
-    <div class="flip-clock" id="fcFocusClock" ${fcThemeAttrs()} style="margin:1rem 0">
-      <div id="fcFocusMount"></div>
-      <div class="fc-label" id="fcFocusState">${f.paused?"paused":"remaining"}</div>
-      ${task?`<div class="fc-sub">${UI_I.target} <b>${esc(task.title)}</b></div>`:""}
-    </div>
+    <iframe class="fc-clock-frame" title="My flip clock timer" src="./clock.html?embed=1&mode=focus" style="width:100%;height:min(62vh,560px);border:none;border-radius:20px;margin:1rem 0;background:#07080b"></iframe>
+    <div class="fc-label" id="fcFocusState">${f.paused?"paused":"remaining"}</div>
+    ${task?`<div class="fc-sub">${UI_I.target} <b>${esc(task.title)}</b></div>`:""}
     <div class="fc-progress" role="progressbar" aria-label="Session progress" style="margin:0 auto"><i id="fProgBar"></i></div>
     <div class="grid g3" style="margin:1.3rem auto;max-width:440px">
       <div><b class="mono" style="font-size:1.25rem" id="fDistN2">${f.distractions}</b><div class="sub">distractions</div></div>
@@ -389,17 +387,15 @@ function focusActiveHTML(){
   fcMountFocusFlip();
 }
 function fcMountFocusFlip(){
-  if(fcFocusInst){FC.remove(fcFocusInst);fcFocusInst=null;}
-  const mount=document.getElementById("fcFocusMount");if(!mount||!FOCUS)return;
-  const fc=new FlipClock(mount,{});
-  fcFocusInst={mount,clock:fc,getString:now=>fcCountdownString(now),onTick:now=>{
+  /* Meskat's clock (iframe above) is the Focus clock; keep progress/state live */
+  const upd=()=>{
     const st=document.getElementById("fcFocusState");
-    if(st)st.textContent=FOCUS?(FOCUS.overtime?"overtime":(FOCUS.paused?"paused":"remaining")):"";
+    if(!st){clearInterval(iv);return;}
+    st.textContent=FOCUS?(FOCUS.overtime?"overtime":(FOCUS.paused?"paused":"remaining")):"";
     const pb=document.getElementById("fProgBar");
-    if(pb&&FOCUS)pb.style.width=Math.min(100,100*(1-fcFocusLeft(now)/FOCUS.total))+"%";
-  },_lastStr:null};
-  const first=fcCountdownString(Date.now());fc.build(first);fcFocusInst._lastStr=first;
-  FC.add(fcFocusInst);
+    if(pb&&FOCUS)pb.style.width=Math.min(100,100*(1-fcFocusLeft(Date.now())/FOCUS.total))+"%";
+  };
+  const iv=setInterval(upd,1000);upd();
 }
 
 /* ---------- planner ---------- */

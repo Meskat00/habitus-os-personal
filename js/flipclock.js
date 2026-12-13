@@ -421,7 +421,7 @@ function fcModeSeg(cur){
 /* ---------- Meskat's clock, embedded + linked to activity tracking ---------- */
 const FC_MODE_MAP={clock:"clock",countdown:"focus",focus:"focus",timer:"timer",stopwatch:"stopwatch",presentation:"timer"};
 let fcTrack={subject:"",type:"Deep Work"};
-function fcClockFrame(){return document.getElementById("fcMyClock");}
+function fcClockFrame(){return document.querySelector(".fc-clock-frame");}
 let fcPendingCmds=[];
 function fcClockCmdSoon(cmd,data){fcPendingCmds.push([cmd,data]);}
 function fcClockCmd(cmd,data){
@@ -483,7 +483,7 @@ function openClock(mode){
       <span><a class="fc-btn" href="./clock.html" target="_blank" rel="noopener" title="Open clock full page">${FC_I.maximize} Full page</a>
       <button class="fc-btn" data-action="fc-close" title="Close (Esc)" aria-label="Close clock">${FC_I.x}</button></span>
     </div>
-    <iframe id="fcMyClock" title="My flip clock timer" src="./clock.html?embed=1&mode=${m}" style="width:100%;height:min(72vh,640px);border:none;border-radius:20px;margin-top:.9rem;background:#07080b"></iframe>
+    <iframe id="fcMyClock" class="fc-clock-frame" title="My flip clock timer" src="./clock.html?embed=1&mode=${m}" style="width:100%;height:min(72vh,640px);border:none;border-radius:20px;margin-top:.9rem;background:#07080b"></iframe>
     <div class="fc-sub" style="margin-top:.7rem">Linked to Habitus tracking — finished Focus and Timer sessions, and stopwatch runs over 30s, are logged to your activity automatically.</div>
   </div>`;
   root.addEventListener("click",e=>{if(e.target===root)closeClock();});
