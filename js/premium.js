@@ -26,7 +26,7 @@ function parseQuickAdd(text,today){
   const base=today instanceof Date?new Date(today.getFullYear(),today.getMonth(),today.getDate()):new Date(new Date().setHours(0,0,0,0));
   let s=" "+String(text||"").replace(/\s+/g," ").trim()+" ";
   let priority="med",top=false,due=dayKey(base),dateLabel="";
-  const cut=(re,fn)=>{const m=s.match(re);if(!m)return false;fn(m);s=s.replace(re," ");return true;};
+  const cut=(re,fn)=>{const m=s.match(re);if(!m)return false;fn(m);s=s.replace(re," ").replace(/ {2,}/g," ");return true;};
   /* priority */
   cut(/ !(high|hi|h|1)(?= )/i,()=>{priority="high";})||
   cut(/ !(low|lo|l|3)(?= )/i,()=>{priority="low";})||

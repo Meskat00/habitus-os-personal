@@ -25,6 +25,7 @@ describe("parseQuickAdd", () => {
   it("reads weekday names as the next such day", () => {
     expect(qa("Seminar on friday")).toMatchObject({ title: "Seminar", due: "2026-03-13" });
     expect(qa("Read paper fri").due).toBe("2026-03-13");
+    expect(qa("Submit abstract fri !high")).toMatchObject({ title: "Submit abstract", due: "2026-03-13", priority: "high" });
     expect(qa("Group meeting next wed").due).toBe("2026-03-18");
     expect(qa("Plan week monday").due).toBe("2026-03-16");
   });

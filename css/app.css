@@ -430,3 +430,10 @@ body.density-compact h2.font-display{font-size:1.45rem}
   .tbl{font-size:.8rem}
   .tbl th,.tbl td{padding:.4rem .35rem}
 }
+/* Phones: keep the top bar inside the screen (it used to push the page ~100px wider). */
+@media(max-width:640px){
+  .topbar{gap:.45rem}
+  .topbar .btn-sm{padding-left:.55rem;padding-right:.55rem}
+  #cmdkBtn span,.topbar [data-action="goto"][data-v="settings"]{display:none}
+  .topbar .clock{font-size:.92rem}.topbar .date{font-size:.74rem;white-space:nowrap}
+}

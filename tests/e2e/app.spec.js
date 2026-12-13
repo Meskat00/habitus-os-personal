@@ -96,3 +96,14 @@ test("offline page works under its policy", async ({ page }) => {
   await expect(page.locator("#retry")).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test("pages fit the screen without sideways scrolling", async ({ page }) => {
+  await startLocal(page);
+  for (const r of ["today", "habits", "tasks", "planner", "settings"]) {
+    await page.evaluate((x) => Habitus.router.go(x), r);
+    await page.waitForTimeout(200);
+    const [layout, screenW, scrollW] = await page.evaluate(() => [innerWidth, screen.width, document.documentElement.scrollWidth]);
+    expect(layout, `${r}: layout width`).toBeLessThanOrEqual(Math.max(screenW, 1280));
+    expect(scrollW, `${r}: page scrolls sideways`).toBeLessThanOrEqual(layout + 1);
+  }
+});

@@ -16,7 +16,8 @@
     "test:e2e": "playwright test",
     "test:rules": "firebase emulators:exec --only firestore --project demo-habitus \"vitest run --config vitest.rules.config.js\"",
     "check": "node tools/check-site.mjs",
-    "build": "node tools/build-site.mjs"
+    "build": "node tools/build-site.mjs",
+    "screenshots": "node tools/screenshots.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.17.0",
