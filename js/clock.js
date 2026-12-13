@@ -277,8 +277,8 @@ function renderLaps(){
 /* focus sessions */
 function logSeg(){if(F.seg){today().ms+=Math.max(0,Date.now()-F.seg);F.seg=0}}
 function fGo(){
- if(F.running){F.rem=frem();F.running=false;logSeg()}
- else{if(!(F.rem>0))F.rem=fdur();F.endAt=Date.now()+F.rem;F.running=true;if(F.phase==='focus')F.seg=Date.now()}
+ if(F.running){F.rem=frem();F.running=false;logSeg();bridge('focus-paused',{phase:F.phase,remMs:F.rem})}
+ else{if(!(F.rem>0))F.rem=fdur();F.endAt=Date.now()+F.rem;F.running=true;if(F.phase==='focus')F.seg=Date.now();bridge('focus-resumed',{phase:F.phase,remMs:F.rem})}
  changed();
 }
 function fReset(){logSeg();F.running=false;F.rem=fdur();jump=true;changed()}
@@ -527,6 +527,9 @@ window.addEventListener('message',e=>{
   }
   else if(d.cmd==='pause-focus'){if(F.running)fGo();}
   else if(d.cmd==='resume-focus'){if(!F.running&&F.rem>0)fGo();}
+  else if(d.cmd==='set-timer'){setMode('timer');tSet(Math.max(1,d.minutes||5)*60000);if(d.start)tGo();}
+  else if(d.cmd==='set-stopwatch'){setMode('stopwatch');W.acc=d.elapsedMs||0;W.laps=d.laps||[];W.running=false;renderLaps();changed();csLoop();if(d.running)wGo();}
+  else if(d.cmd==='start-break'){setMode('focus');F.phase=d.long?'long':'short';if(d.minutes){if(d.long)S.fLong=d.minutes;else S.fShort=d.minutes;}F.rem=fdur();F.running=false;fGo();}
   else if(d.cmd==='state'){
     bridge('state',{mode:mode,timerMs:trem(),timerDurMs:T.dur,timerRunning:T.running,
       watchMs:wel(),watchRunning:W.running,laps:W.laps.slice(),

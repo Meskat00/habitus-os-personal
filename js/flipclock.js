@@ -422,6 +422,8 @@ function fcModeSeg(cur){
 const FC_MODE_MAP={clock:"clock",countdown:"focus",focus:"focus",timer:"timer",stopwatch:"stopwatch",presentation:"timer"};
 let fcTrack={subject:"",type:"Deep Work"};
 function fcClockFrame(){return document.getElementById("fcMyClock");}
+let fcPendingCmds=[];
+function fcClockCmdSoon(cmd,data){fcPendingCmds.push([cmd,data]);}
 function fcClockCmd(cmd,data){
   const f=fcClockFrame();
   if(f&&f.contentWindow)f.contentWindow.postMessage(Object.assign({type:"habitus-clock-cmd",cmd},data||{}),"*");
@@ -444,6 +446,13 @@ window.addEventListener("message",e=>{
   const d=e.data||{};if(d.type!=="habitus-clock")return;
   if(d.event==="ready"){
     if(FOCUS&&!FOCUS.paused)fcClockCmd("start-focus",{minutes:Math.max(1,Math.round(FOCUS.left/60))});
+    const q=fcPendingCmds;fcPendingCmds=[];q.forEach(([c,data])=>fcClockCmd(c,data));
+  }
+  else if(d.event==="focus-paused"){
+    if(FOCUS&&!FOCUS.paused&&d.phase==="focus"){FOCUS.paused=true;FOCUS.pauseStart=Date.now();FOCUS.status="paused";a11yAnnounce("Session paused.");}
+  }
+  else if(d.event==="focus-resumed"){
+    if(FOCUS&&FOCUS.paused&&d.phase==="focus"){FOCUS.pausedTotal+=Date.now()-FOCUS.pauseStart;FOCUS.paused=false;FOCUS.status="running";FOCUS.endsAt=Date.now()+FOCUS.left*1000;a11yAnnounce("Session resumed.");}
   }
   else if(d.event==="focus-complete"){
     if(FOCUS){endFocusSession(true);}
@@ -792,7 +801,7 @@ function fcStartBreak(long,linkedSessionId){
   a11yAnnounce(`${FC_BREAK.label} started. ${mins} minutes.`);
   toast(`Break time — ${mins} min.`);
   TE.persistSoon();
-  openClock("countdown");fcBreakUI();
+  fcClockCmdSoon("start-break",{minutes:mins,long:!!long});openClock("countdown");
 }
 function fcBreakUI(){
   const body=document.getElementById("fcPanelBody");if(!body)return;
@@ -1282,9 +1291,10 @@ function fcShortcutHelp(){
 /* focus zero-crossing/overtime now handled centrally by TE.checkFocus */
 function fcSettingsHTML(){
   const c=S.clock;
+  const myClockNote=`<div class="fc-sub" style="text-align:left;margin-bottom:.9rem">Your flip clock timer is now the Habitus clock. Its theme, card, digits and sound live in the clock's own Settings (gear icon inside the clock). The options below control Habitus session behaviour (breaks, sounds, wake lock).</div>`;
   const themeNames={cockpit:"Research Cockpit",quantum:"Quantum Lab",deepfocus:"Deep Focus",paper:"Paper White",terminal:"Terminal",present:"Presentation",custom:"Custom"};
   const animNames={real:"Realistic Flip",gentle:"Gentle Flip",crossfade:"Crossfade",none:"No Animation"};
-  return `
+  return myClockNote+`
   <div class="grid g2">
     <div>
       <label class="f">Theme</label><div class="chips" role="group" aria-label="Clock theme">${FC_THEMES.map(t=>`<button class="chip ${c.theme===t?"sel":""}" data-action="fc-set" data-k="theme" data-v="${t}" aria-pressed="${c.theme===t}">${themeNames[t]}</button>`).join("")}</div>

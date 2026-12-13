@@ -944,12 +944,14 @@ const TR_ACTIONS={
     FC_SW.link=r.link||null;FC_SW.label=r.label||"";
     FC_SW.startedAt=Date.now()-(r.elapsed||0); /* absence counts: keep original timeline */
     FC_SW.finished=false;trClear("sw");trNext();TE.kick();
+    fcClockCmdSoon("set-stopwatch",{elapsedMs:FC_SW.elapsed,running:FC_SW.running,laps:FC_SW.laps});
     if(!TR_RECOVERY.length)openClock("stopwatch");
     toast("Stopwatch resumed — time away included");},
   "tr-sw-exc":(el,ds)=>{const r=TR_RECOVERY[+ds.i].rec;
     FC_SW.running=!!r.running;FC_SW.elapsed=r.elapsed||0;FC_SW.laps=r.laps||[];
     FC_SW.link=r.link||null;FC_SW.label=r.label||"";FC_SW.startedAt=Date.now();FC_SW.finished=false;
     trClear("sw");trNext();TE.kick();
+    fcClockCmdSoon("set-stopwatch",{elapsedMs:FC_SW.elapsed,running:false,laps:FC_SW.laps});
     if(!TR_RECOVERY.length)openClock("stopwatch");
     toast("Stopwatch resumed — time away excluded");},
   "tr-sw-interrupt":(el,ds)=>{const r=TR_RECOVERY[+ds.i].rec;
