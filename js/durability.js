@@ -8,7 +8,7 @@ const ENTITY_KINDS=["habits","tasks","projects","notes","focusSessions","timelin
   "breaks","presentations","quantumPaths","quantumTopics","quantumSkills","quantumExercises","quantumProjects","quantumExperiments","quantumReviews","trash"];
 function idbReq(rq){return new Promise((res,rej)=>{rq.onsuccess=()=>res(rq.result);rq.onerror=()=>rej(rq.error||new Error("indexeddb"));});}
 const DB_KINDS=ENTITY_KINDS.filter(k=>k!=="trash");
-const PREF_KEYS=["theme","scoreWeights","identity","roles","focusAreas","preferredStudy","deepWorkTarget","studyTarget","waterTarget","showScore","onboarded","water","blocksDate","trash","retention","lastExternalBackup","lastVerified","motion","navOpen","clock","quantum","schemaVersion","weeklyPlan","monthlyPlan"];
+const PREF_KEYS=["theme","scoreWeights","identity","roles","focusAreas","preferredStudy","deepWorkTarget","studyTarget","waterTarget","showScore","onboarded","water","blocksDate","trash","retention","lastExternalBackup","lastVerified","motion","navOpen","clock","quantum","schemaVersion","weeklyPlan","monthlyPlan","reading","restDays","countdowns"];
 const DB={
   db:null,available:false,NAME:"habitus-os",VER:3, /* v3: quantum + breaks + presentations stores */
   kstore:k=>"k_"+k,
@@ -222,6 +222,12 @@ function normalizeState(st){
   for(const k of["daily","weekly","monthly","manual"])st.retention[k]=clamp(1,60,+st.retention[k]||5);
   if(!["full","reduced","none"].includes(st.motion))st.motion="full";
   if(!st.navOpen||typeof st.navOpen!=="object")st.navOpen={};
+  if(!st.reading||typeof st.reading!=="object")st.reading={};
+  {const r=st.reading;r.goal=+r.goal>0?clamp(5,720,Math.round(+r.goal)):60;r.streakMin=+r.streakMin>0?clamp(1,240,Math.round(+r.streakMin)):15;
+    if(!["reading","all"].includes(r.filter))r.filter="reading";if(![7,30,90,365,0].includes(r.range))r.range=30;}
+  st.restDays=[...new Set((Array.isArray(st.restDays)?st.restDays:[]).filter(k=>typeof k==="string"&&/^\d{4}-\d\d-\d\d$/.test(k)))].sort().slice(-400);
+  st.countdowns=(Array.isArray(st.countdowns)?st.countdowns:[]).filter(c=>c&&typeof c==="object"&&/^\d{4}-\d\d-\d\d$/.test(c.date)&&typeof c.title==="string")
+    .map(c=>({id:typeof c.id==="string"&&c.id?c.id.slice(0,40):uid(),title:c.title.slice(0,60),date:c.date})).slice(-20);
   st.clock=Object.assign(defaultClockPrefs(),st.clock||{});
   if(!FC_THEMES.includes(st.clock.theme))st.clock.theme="cockpit";
   if(!FC_ANIMS.includes(st.clock.anim))st.clock.anim="real";
@@ -477,14 +483,16 @@ function validateFields(k,it){
       chk("goalId",vId),chk("milestones",vArr));break;
     case "notes":R.push(chk("title",v=>vStr(v,300),true),chk("type",v=>NOTE_TYPES.includes(v)),chk("body",v=>vStr(v,100000)),chk("tags",vArr),chk("updated",vDate));break;
     case "focusSessions":R.push(chk("date",vDate,true),chk("type",v=>vStr(v,60)),chk("subject",v=>vStr(v,120)),chk("minutes",v=>vNum(v,0,1440)),chk("distractions",v=>vNum(v,0,1000)),chk("quality",v=>vNum(v,0,5)),
-      chk("taskId",vId),chk("projectId",vId),chk("blockId",vId),chk("outcome",v=>vStr(v,2000)),chk("note",v=>vStr(v,20000)),chk("difficulty",v=>vNum(v,1,5)),chk("energy",v=>vNum(v,1,5)),chk("startedAt",v=>vNum(v,0,1e15)),chk("endedAt",v=>vNum(v,0,1e15)));break;
+      chk("taskId",vId),chk("projectId",vId),chk("blockId",vId),chk("outcome",v=>vStr(v,2000)),chk("note",v=>vStr(v,20000)),chk("difficulty",v=>vNum(v,1,5)),chk("energy",v=>vNum(v,1,5)),chk("startedAt",v=>vNum(v,0,1e15)),chk("endedAt",v=>vNum(v,0,1e15)),
+      chk("bookId",vId),chk("pages",v=>vNum(v,0,100000)),chk("clockId",v=>vStr(v,40)));break;
     case "timelineBlocks":R.push(chk("date",vDate,true),chk("title",v=>vStr(v,300),true),chk("start",v=>vNum(v,0,1440)),chk("dur",v=>vNum(v,1,1440)),chk("done",vBool),chk("domain",v=>vStr(v,120)),
       chk("taskId",vId),chk("projectId",vId),chk("intention",v=>vStr(v,500)),chk("buffer",vBool),chk("status",v=>vStr(v,30)),chk("actualStart",v=>vNum(v,0,1440)),chk("actualEnd",v=>vNum(v,0,1440)),chk("varianceReason",v=>vStr(v,80)),chk("outcome",v=>vStr(v,2000)),chk("sessionIds",vArr));break;
     case "journalEntries":R.push(chk("date",vDate,true),chk("mood",v=>vNum(v,1,5)),chk("accomplished",v=>vStr(v,20000)),chk("well",v=>vStr(v,20000)),chk("lessons",v=>vStr(v,20000)));break;
     case "weeklyReviews":R.push(chk("weekStart",vDate,true),chk("wentWell",v=>vStr(v,20000)),chk("improve",v=>vStr(v,20000)),chk("nextWeek",v=>vStr(v,20000)));break;
     case "goals":R.push(chk("title",v=>vStr(v,300),true),chk("targetDate",vDate),chk("nextAction",v=>vStr(v,500)),chk("progress",v=>vNum(v,0,100)),chk("done",vBool),
       chk("motivation",v=>vStr(v,2000)),chk("metric",v=>vStr(v,300)),chk("baseline",v=>vStr(v,300)),chk("target",v=>vStr(v,300)),chk("status",v=>vStr(v,30)));break;
-    case "books":R.push(chk("title",v=>vStr(v,300),true),chk("author",v=>vStr(v,200)),chk("status",v=>["queued","reading","done","paused"].includes(v)),chk("progress",v=>vNum(v,0,100)));break;
+    case "books":R.push(chk("title",v=>vStr(v,300),true),chk("author",v=>vStr(v,200)),chk("status",v=>["queued","reading","done","paused"].includes(v)),chk("progress",v=>vNum(v,0,100)),
+      chk("totalPages",v=>vNum(v,0,100000)),chk("pagesRead",v=>vNum(v,0,100000)),chk("startedOn",vDate),chk("finishedOn",vDate));break;
     case "topics":R.push(chk("name",v=>vStr(v,200),true),chk("subject",v=>vStr(v,80)),chk("parentId",vId),chk("mastery",v=>vNum(v,0,100)),chk("confidence",v=>vNum(v,1,5)),chk("notes",v=>vStr(v,20000)),chk("lastReviewed",vDate),chk("nextReview",vDate),chk("reviewCount",v=>vNum(v,0,100000)),chk("ease",v=>vNum(v,1,10)),chk("prevInterval",v=>vNum(v,0,3650)),chk("stage",v=>["learning","practicing","review","mastered"].includes(v)),chk("formulas",vArr));break;
     case "problems":R.push(chk("topicId",vId),chk("subject",v=>vStr(v,120)),chk("source",v=>vStr(v,300)),chk("statement",v=>vStr(v,5000)),chk("attempt",v=>vStr(v,10000)),chk("errorCat",v=>vStr(v,60)),chk("lesson",v=>vStr(v,10000)),chk("status",v=>["open","reviewed","mastered"].includes(v)),chk("difficulty",v=>vNum(v,1,5)),chk("date",vDate),chk("lastReviewed",vDate),chk("nextReview",vDate),chk("reviewCount",v=>vNum(v,0,100000)),chk("ease",v=>vNum(v,1,10)),chk("attempts",vArr));break;
     case "calcRuns":R.push(chk("projectId",vId),chk("code",v=>vStr(v,40)),chk("version",v=>vStr(v,40)),chk("structure",v=>vStr(v,200)),chk("method",v=>vStr(v,300)),chk("cutoff",v=>vNum(v,0,100000)),chk("kgrid",v=>vStr(v,40)),chk("convCrit",v=>vStr(v,300)),chk("status",v=>["queued","running","converged","failed"].includes(v)),chk("energy",v=>vNum(v,-1e12,1e12)),chk("outputPath",v=>vStr(v,500)),chk("result",v=>vStr(v,2000)),chk("notes",v=>vStr(v,20000)),chk("date",vDate),chk("wallTime",v=>vStr(v,60)),chk("errorMessage",v=>vStr(v,5000)),chk("machine",v=>vStr(v,200)),chk("xc",v=>vStr(v,120)),chk("pseudo",v=>vStr(v,200)),chk("spin",v=>vStr(v,120)),chk("soc",v=>typeof v==="boolean"));break;

@@ -76,9 +76,10 @@ function quickAddSummary(r){
 function habitBestStreak(h){
   const keys=Object.keys((h&&h.history)||{}).filter(k=>h.history[k]).sort();
   let best=0,run=0,prev=null;
+  const restBetween=(a,b)=>{if(typeof isRestDay!=="function")return false;for(let x=addDays(a,1);dayKey(x)<b;x=addDays(x,1))if(!isRestDay(dayKey(x)))return false;return true;};
   for(const k of keys){
     const d=parseD(k);
-    run=(prev&&dayKey(addDays(prev,1))===k)?run+1:1;
+    run=(prev&&(dayKey(addDays(prev,1))===k||restBetween(prev,k)))?run+1:1;
     if(run>best)best=run;prev=d;
   }
   return best;
@@ -255,9 +256,9 @@ function premiumSettingsHTML(){
 const SHORTCUTS=[
   ["?","Show this list"],["Ctrl/⌘ K","Command palette"],["/","Command palette"],["n","New task"],["q","Jump to quick add"],
   ["g then t","Today"],["g then f","Focus"],["g then p","Planner"],["g then k","Tasks"],["g then h","Habits"],
-  ["g then n","Notes"],["g then j","Journal"],["g then r","Weekly review"],["g then a","Analytics"],["g then s","Settings"]
+  ["g then n","Notes"],["g then j","Journal"],["g then r","Weekly review"],["g then a","Analytics"],["g then b","Reading & Focus"],["g then s","Settings"]
 ];
-const GO_KEYS={t:"today",f:"focus",p:"planner",k:"tasks",h:"habits",n:"notes",j:"journal",r:"review",a:"analytics",s:"settings"};
+const GO_KEYS={t:"today",f:"focus",p:"planner",k:"tasks",h:"habits",n:"notes",j:"journal",r:"review",a:"analytics",b:"reading",s:"settings"};
 function shortcutsModal(){
   openModal("Keyboard shortcuts","Work without the mouse.",
     `<div class="kbd-list">${SHORTCUTS.map(([k,v])=>`<div class="kv"><span class="k">${k.split(" then ").map(x=>`<kbd>${esc(x)}</kbd>`).join(" then ")}</span><span>${esc(v)}</span></div>`).join("")}</div>`,
@@ -300,6 +301,8 @@ function premiumInit(){
   Cmdk.cmds.push(
     {t:"Export calendar (.ics)",s:"Data",i:UI_I.calendar,run:()=>exportCalendar()},
     {t:"Keyboard shortcuts",s:"Help",i:"⌨",run:()=>shortcutsModal()},
+    {t:"Reading & Focus insights",s:"Go to",i:UI_I.book,run:()=>go("reading")},
+    {t:"Take today as a rest day",s:"Habits",i:UI_I.flame,run:()=>{const on=toggleRestDay();toast(on?"Today is a rest day. Your streaks are safe.":"Rest day removed");}},
     {t:"Reminders",s:"Go to",i:"⏰",run:()=>{go("settings");setTimeout(()=>{const el=$("#setAnchor-premium");if(el&&el.scrollIntoView)el.scrollIntoView();},200);}}
   );
   document.addEventListener("keydown",onPremiumKey);

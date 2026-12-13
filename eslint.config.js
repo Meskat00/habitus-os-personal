@@ -6,7 +6,7 @@ import globals from "globals";
 // (see index.html). no-undef and no-unused-vars can't follow that, so they
 // are off for those files only; everything else in "recommended" applies.
 export default [
-  { ignores: ["node_modules/", "vendor/", "_site/", "test-results/", "playwright-report/", "coverage/"] },
+  { ignores: ["node_modules/", "vendor/", "_site/", "test-results/", "playwright-report/", "coverage/", "dist/"] },
   js.configs.recommended,
   {
     files: ["js/**/*.js"],

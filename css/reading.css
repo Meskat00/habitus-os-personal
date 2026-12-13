@@ -1,0 +1,60 @@
+/* Reading & Focus page, countdowns and month / year review (js/reading.js) */
+.rd-page .rd-sub{margin:.2rem 0 .6rem;font-size:.92rem}
+.rd-legend{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem .9rem;font-size:.8rem;color:var(--muted);margin:0 0 .5rem}
+.rd-legend span{display:inline-flex;align-items:center;gap:.35rem}
+.rd-legend i{width:10px;height:10px;border-radius:3px;flex:none;display:inline-block}
+.rd-legend i.rd-ln{width:16px;height:2px;border-radius:1px;background:var(--accent)}
+.rd-legend i.rd-dash{width:16px;height:0;border-radius:0;border-top:2px dashed color-mix(in srgb,var(--text) 58%,transparent)}
+.rd-cw{min-height:40px}
+.rd-scroll{overflow-x:auto}
+.rd-filters{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem 1rem;margin-top:1.4rem}
+svg.rd-ch{display:block;overflow:visible}
+.rd-ax{fill:color-mix(in srgb,var(--text) 62%,transparent);font:13px Inter,system-ui,sans-serif}
+.rd-lb{fill:var(--text);font:14px Inter,system-ui,sans-serif}
+.rd-gl{stroke:color-mix(in srgb,var(--text) 9%,transparent)}
+.rd-bl{stroke:color-mix(in srgb,var(--text) 24%,transparent)}
+.rd-ref{stroke:color-mix(in srgb,var(--text) 58%,transparent);stroke-width:1.5;stroke-dasharray:6 4;fill:none}
+.rd-hm0{fill:color-mix(in srgb,var(--text) 8%,transparent)}
+.rd-hm1{fill:color-mix(in srgb,var(--accent) 30%,transparent)}
+.rd-hm2{fill:color-mix(in srgb,var(--accent) 52%,transparent)}
+.rd-hm3{fill:color-mix(in srgb,var(--accent) 76%,transparent)}
+.rd-hm4{fill:var(--accent)}
+.rd-hmr{fill:transparent;stroke:color-mix(in srgb,var(--text) 35%,transparent);stroke-width:1.5;stroke-dasharray:2 2}
+.rd-hc:hover{stroke:var(--text);stroke-width:1.5}
+rect.rd-hit{fill:transparent}
+rect.rd-hit:hover{fill:color-mix(in srgb,var(--text) 6%,transparent)}
+.rd-empty{padding:1.8rem 0;text-align:center;color:var(--muted)}
+.rd-t{width:100%;border-collapse:collapse;font-size:.9rem;margin-top:.5rem}
+.rd-t th{text-align:start;font-weight:600;font-size:.78rem;color:var(--muted);padding:.5rem .4rem;border-bottom:1px solid var(--border)}
+.rd-t td{padding:.45rem .4rem;border-bottom:1px solid var(--border);vertical-align:middle}
+.rd-vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+#rdTip{position:fixed;left:0;top:0;z-index:300;pointer-events:none;background:var(--bg1,#0b0e17);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:.5rem .7rem;font-size:.82rem;box-shadow:0 10px 30px rgba(0,0,0,.35);opacity:0;transition:opacity .12s;max-width:280px}
+#rdTip.on{opacity:1}
+#rdTip b{display:block;font-size:1rem;font-weight:600}
+#rdTip .tt{color:var(--muted)}
+#rdTip .tk{display:flex;align-items:center;gap:.45rem}
+#rdTip .tk i{width:12px;height:3px;border-radius:2px;flex:none}
+#rdTip .tk em{font-style:normal;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#rdTip .tk span{margin-left:auto;padding-left:.8rem;font-variant-numeric:tabular-nums}
+/* countdowns on Today */
+.rd-cds{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:.7rem;margin:.6rem 0 .8rem}
+.rd-cd{position:relative;padding:.8rem .9rem;border-radius:14px;background:var(--surface2);border:1px solid var(--border)}
+.rd-cd>b{font-size:1.7rem;line-height:1.1;color:var(--accent)}
+.rd-cd>span{margin-left:.3rem;color:var(--muted);font-size:.85rem}
+.rd-cd-t{font-weight:600;margin-top:.2rem;overflow-wrap:anywhere}
+.rd-cd .icon-btn{position:absolute;top:.35rem;right:.35rem}
+.rd-cd-form{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin-top:.4rem}
+.rd-cd-form .input{flex:1 1 160px;width:auto}
+/* month / year in review */
+.rd-rgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.7rem;margin-top:.7rem}
+.rd-rs b{display:block;font-size:1.35rem;line-height:1.2}
+.rd-rs-n{font-size:.78rem}
+@media(max-width:600px){
+  table.rd-t.stack thead{display:none}
+  table.rd-t.stack tr{display:grid;padding-block:.5rem;border-bottom:1px solid var(--border)}
+  table.rd-t.stack td{display:flow-root;border:0;padding:.2rem 0;padding-inline-start:7.5em}
+  table.rd-t.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--muted)}
+  table.rd-t.stack td:empty{display:none}
+}
+.rd-page .stat{display:flex;flex-direction:column;align-items:flex-start;gap:.1rem}
+.rd-page .stat .bar{align-self:stretch;margin-top:.45rem}

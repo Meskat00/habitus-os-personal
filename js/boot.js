@@ -5,7 +5,9 @@ Object.assign(Actions,Q_ACTIONS);
 Object.assign(Actions,DIAG_ACTIONS);
 Object.assign(Actions,{"q-export-portable":()=>qExportPortable()});
 Object.assign(Actions,PREMIUM_ACTIONS);
+Object.assign(Actions,READING_ACTIONS);
 premiumInit();
+readingInit();
 /* Public namespace: the single organized surface of the application. */
 Object.assign(window.Habitus,{
   version:BUILD,

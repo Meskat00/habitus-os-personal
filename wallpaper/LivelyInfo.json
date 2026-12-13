@@ -1,0 +1,14 @@
+{
+  "AppVersion": "2.0.7.0",
+  "Title": "Habitus My Clock",
+  "Thumbnail": "thumbnail.jpg",
+  "Preview": "thumbnail.jpg",
+  "Desc": "A calm flip clock with timer, stopwatch, Focus mode, alarms, world clocks, countdowns, night dimming and a message board.",
+  "Author": "Meskat",
+  "License": "MIT, see LICENSE",
+  "Contact": "https://github.com/Meskat00/habitus-os-personal",
+  "Type": 1,
+  "FileName": "clock.html",
+  "Arguments": null,
+  "IsAbsolutePath": false
+}

@@ -420,13 +420,13 @@ function fcModeSeg(cur){
 }
 /* ---------- Meskat's clock, embedded + linked to activity tracking ---------- */
 const FC_MODE_MAP={clock:"clock",countdown:"focus",focus:"focus",timer:"timer",stopwatch:"stopwatch",presentation:"timer"};
-let fcTrack={subject:"",type:"Deep Work"};
+let fcTrack={subject:"",type:"Deep Work",distractions:0,bookId:null};
 function fcClockFrame(){return document.querySelector(".fc-clock-frame");}
 let fcPendingCmds=[];
 function fcClockCmdSoon(cmd,data){fcPendingCmds.push([cmd,data]);}
 function fcClockCmd(cmd,data){
   const f=fcClockFrame();
-  if(f&&f.contentWindow)f.contentWindow.postMessage(Object.assign({type:"habitus-clock-cmd",cmd},data||{}),"*");
+  if(f&&f.contentWindow)f.contentWindow.postMessage(Object.assign({type:"habitus-clock-cmd",cmd},data||{}),location.origin==="null"?"*":location.origin);
 }
 function fcLogClockSession({type,subject,minutes,note}){
   const mins=Math.max(1,Math.round(minutes));
@@ -443,11 +443,19 @@ function fcLogClockSession({type,subject,minutes,note}){
   return sess;
 }
 window.addEventListener("message",e=>{
+  const fr=fcClockFrame();
+  if(!fr||e.source!==fr.contentWindow||(location.origin!=="null"&&e.origin!==location.origin))return;
   const d=e.data||{};if(d.type!=="habitus-clock")return;
   if(d.event==="ready"){
     if(FOCUS&&!FOCUS.paused)fcClockCmd("start-focus",{minutes:Math.max(1,Math.round(FOCUS.left/60))});
     const q=fcPendingCmds;fcPendingCmds=[];q.forEach(([c,data])=>fcClockCmd(c,data));
+    rdSendClock(fcTrack.bookId||undefined);
   }
+  else if(d.event==="pick-title"){fcTrack.bookId=d.bookId?String(d.bookId):null;}
+  else if(d.event==="add-title"){rdClockAddTitle(d.title);}
+  else if(d.event==="session-pages"){rdClockPages(d.clockId,d.pages);}
+  else if(d.event==="open-insights"){closeClock();go("reading");}
+  else if(d.event==="focus-stopped"){if(!FOCUS)rdLogClockSession(d);}
   else if(d.event==="focus-paused"){
     if(FOCUS&&!FOCUS.paused&&d.phase==="focus"){FOCUS.paused=true;FOCUS.pauseStart=Date.now();FOCUS.status="paused";a11yAnnounce("Session paused.");}
   }
@@ -455,7 +463,12 @@ window.addEventListener("message",e=>{
     if(FOCUS&&FOCUS.paused&&d.phase==="focus"){FOCUS.pausedTotal+=Date.now()-FOCUS.pauseStart;FOCUS.paused=false;FOCUS.status="running";FOCUS.endsAt=Date.now()+FOCUS.left*1000;a11yAnnounce("Session resumed.");}
   }
   else if(d.event==="focus-complete"){
-    if(FOCUS){endFocusSession(true);}
+    if(FOCUS){
+      if(d.bookId&&byId(S.books,String(d.bookId)))FOCUS.bookId=String(d.bookId);
+      FOCUS.pages=Math.max(0,Math.round(+d.pages||0));FOCUS.clockId=d.clockId?String(d.clockId).slice(0,40):null;
+      endFocusSession(true);
+    }
+    else if(d.startedAt)rdLogClockSession(d);
     else fcLogClockSession({minutes:(d.durationMs||25*60000)/60000,note:"Focus session from My Clock"});
   }
   else if(d.event==="timer-complete"){
@@ -484,7 +497,7 @@ function openClock(mode){
       <button class="fc-btn" data-action="fc-close" title="Close (Esc)" aria-label="Close clock">${FC_I.x}</button></span>
     </div>
     <iframe id="fcMyClock" class="fc-clock-frame" title="My flip clock timer" src="./clock.html?embed=1&mode=${m}" style="width:100%;height:min(72vh,640px);border:none;border-radius:20px;margin-top:.9rem;background:#07080b"></iframe>
-    <div class="fc-sub" style="margin-top:.7rem">Linked to Habitus tracking — finished Focus and Timer sessions, and stopwatch runs over 30s, are logged to your activity automatically.</div>
+    <div class="fc-sub" style="margin-top:.7rem">Linked to Habitus tracking — finished Focus and Timer sessions, and stopwatch runs over 30s, are logged automatically. Pick the book you are reading in the clock’s Focus mode and its time and pages go to Reading &amp; Focus.</div>
   </div>`;
   root.addEventListener("click",e=>{if(e.target===root)closeClock();});
   document.body.appendChild(root);
@@ -494,7 +507,7 @@ function openClock(mode){
   const dist=document.getElementById("fcTrackDist");
   if(dist)dist.addEventListener("click",()=>{
     if(FOCUS){FOCUS.distractions=(FOCUS.distractions||0)+1;toast(`Distraction logged (${FOCUS.distractions})`);}
-    else toast("Start a focus session first — distractions attach to it");
+    else{fcTrack.distractions=(fcTrack.distractions||0)+1;toast(`Distraction noted (${fcTrack.distractions}) — it is saved with this clock session`);}
   });
   if(S.clock.wakeLock)fcWakeLock(true);
 }
