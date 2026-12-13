@@ -263,12 +263,12 @@ function tAdd(ms){
 }
 function timerEnd(){
  if(!T.running)return;if(T.endAt-Date.now()>40){arm();return}
- T.running=false;T.rem=0;T.done=true;changed();chime('done');ringAll();toast("Time's up");
+ T.running=false;T.rem=0;T.done=true;changed();chime('done');ringAll();toast("Time's up");bridge('timer-complete',{durationMs:T.dur});
 }
 /* stopwatch */
 function wGo(){if(W.running){W.acc=wel();W.running=false}else{W.start=Date.now();W.running=true}changed();csLoop()}
 function wLap(){const e=wel();if(!e)return;const prev=W.laps.length?W.laps[0].t:0;W.laps.unshift({n:W.laps.length+1,l:e-prev,t:e});if(W.laps.length>99)W.laps.length=99;renderLaps();changed()}
-function wReset(){W.acc=0;W.start=0;W.running=false;W.laps=[];renderLaps();changed();csLoop()}
+function wReset(){if(wel()>=30000)bridge('stopwatch-finished',{elapsedMs:wel(),laps:W.laps.slice()});W.acc=0;W.start=0;W.running=false;W.laps=[];renderLaps();changed();csLoop()}
 function renderLaps(){
  const L=W.laps;let b=-1,w=-1;
  if(L.length>2){const ls=L.map(x=>+x.l);b=Math.min(...ls);w=Math.max(...ls)}
@@ -287,7 +287,7 @@ function fSkip(){logSeg();F.phase=F.phase==='focus'?'short':'focus';F.running=fa
 function focusEnd(){
  if(!F.running)return;if(F.endAt-Date.now()>40){arm();return}
  let next;
- if(F.phase==='focus'){logSeg();today().s++;F.n++;next=F.n%S.fEvery===0?'long':'short';toast('Session done. Time for a '+(next==='long'?'long':'short')+' break')}
+ if(F.phase==='focus'){logSeg();today().s++;F.n++;next=F.n%S.fEvery===0?'long':'short';toast('Session done. Time for a '+(next==='long'?'long':'short')+' break');bridge('focus-complete',{durationMs:S.fFocus*60000,sessions:F.n})}
  else{next='focus';toast('Break over. Back to focus')}
  chime('focus');F.phase=next;F.running=false;F.rem=fdur();
  if(S.fAuto)fGo();else changed();
@@ -511,3 +511,28 @@ document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-selected',b.da
 renderPanel();presets();renderLaps();audio();applyAll();arm();loop(false);csLoop();show();
 if(T.done&&mode==='timer')toast('Your timer finished while the page was closed');
 }
+
+/* ---------- Habitus bridge: activity tracking link ---------- */
+function bridge(event,data){
+  try{if(window.parent&&window.parent!==window)
+    window.parent.postMessage(Object.assign({type:'habitus-clock',event:event},data||{}),'*');}catch(e){}
+}
+window.addEventListener('message',e=>{
+  const d=e.data||{};if(d.type!=='habitus-clock-cmd')return;
+  if(d.cmd==='set-mode'&&MODES[d.mode])setMode(d.mode);
+  else if(d.cmd==='start-focus'){
+    setMode('focus');F.phase='focus';
+    if(d.minutes){S.fFocus=Math.max(1,Math.round(d.minutes));}
+    F.rem=fdur();F.running=false;fGo();
+  }
+  else if(d.cmd==='pause-focus'){if(F.running)fGo();}
+  else if(d.cmd==='resume-focus'){if(!F.running&&F.rem>0)fGo();}
+  else if(d.cmd==='state'){
+    bridge('state',{mode:mode,timerMs:trem(),timerDurMs:T.dur,timerRunning:T.running,
+      watchMs:wel(),watchRunning:W.running,laps:W.laps.slice(),
+      focusPhase:F.phase,focusMs:frem(),focusRunning:F.running,focusSessions:F.n});
+  }
+});
+(function(){const q=new URLSearchParams(location.search);
+  if(q.get('mode')&&MODES[q.get('mode')])setMode(q.get('mode'));
+  bridge('ready',{mode:mode});})();

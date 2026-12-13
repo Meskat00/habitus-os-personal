@@ -418,23 +418,75 @@ function fcThemeAttrs(){
 function fcModeSeg(cur){
   return `<div class="fc-modes seg" role="group" aria-label="Clock mode">${FC_MODES.map(m=>`<button data-action="fc-mode" data-v="${m[0]}" class="${cur===m[0]?"sel":""}" aria-pressed="${cur===m[0]}">${m[1]}</button>`).join("")}</div>`;
 }
+/* ---------- Meskat's clock, embedded + linked to activity tracking ---------- */
+const FC_MODE_MAP={clock:"clock",countdown:"focus",focus:"focus",timer:"timer",stopwatch:"stopwatch",presentation:"timer"};
+let fcTrack={subject:"",type:"Deep Work"};
+function fcClockFrame(){return document.getElementById("fcMyClock");}
+function fcClockCmd(cmd,data){
+  const f=fcClockFrame();
+  if(f&&f.contentWindow)f.contentWindow.postMessage(Object.assign({type:"habitus-clock-cmd",cmd},data||{}),"*");
+}
+function fcLogClockSession({type,subject,minutes,note}){
+  const mins=Math.max(1,Math.round(minutes));
+  const now=Date.now();
+  const sess={id:uid(),date:dayKey(),type:type||fcTrack.type||"Deep Work",
+    subject:subject||fcTrack.subject||"Clock session",minutes:mins,distractions:FOCUS?FOCUS.distractions||0:0,
+    quality:4,taskId:null,projectId:null,blockId:null,outcome:"",difficulty:3,energy:3,
+    note:note||"Logged from My Clock",startedAt:now-mins*60000,endedAt:now,status:"completed",
+    plannedMin:mins,completed:true,overtimeMin:0,pausedMin:0,
+    actualFocusedSeconds:mins*60,actualWallSeconds:mins*60};
+  commit("clock-session",()=>{S.focusSessions.push(sess);});
+  Regions.sessions();Regions.exec();Regions.dashToday();Regions.dashStats();Regions.dashScore();updateMiniScore();
+  toast(`Session logged — ${mins} min`);
+  return sess;
+}
+window.addEventListener("message",e=>{
+  const d=e.data||{};if(d.type!=="habitus-clock")return;
+  if(d.event==="ready"){
+    if(FOCUS&&!FOCUS.paused)fcClockCmd("start-focus",{minutes:Math.max(1,Math.round(FOCUS.left/60))});
+  }
+  else if(d.event==="focus-complete"){
+    if(FOCUS){endFocusSession(true);}
+    else fcLogClockSession({minutes:(d.durationMs||25*60000)/60000,note:"Focus session from My Clock"});
+  }
+  else if(d.event==="timer-complete"){
+    fcLogClockSession({minutes:(d.durationMs||0)/60000,note:"Timer session from My Clock"});
+  }
+  else if(d.event==="stopwatch-finished"){
+    const laps=(d.laps||[]).length;
+    fcLogClockSession({type:"Stopwatch",subject:fcTrack.subject||"Stopwatch session",
+      minutes:(d.elapsedMs||0)/60000,note:`Stopwatch from My Clock${laps?` · ${laps} lap(s)`:""}`});
+  }
+});
 function openClock(mode){
   closeClock();
+  const m=FC_MODE_MAP[mode||S.clock.mode||"clock"]||"clock";
   S.clock.mode=mode||S.clock.mode||"clock";fcPanelMode=S.clock.mode;
   const root=document.createElement("div");
   root.className="fc-overlay";root.id="fcOverlay";
-  root.innerHTML=`<div class="fc-panel" role="dialog" aria-modal="true" aria-label="Habitus Flip Clock">
-    <div class="fc-ambient" aria-hidden="true"></div>
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;position:relative">
-      ${fcModeSeg(fcPanelMode)}
-      <span><a class="fc-btn" href="./clock.html" title="Open my flip clock timer">${FC_I.clock} My Clock</a> <button class="fc-btn" data-action="fc-full" title="Fullscreen (F)" aria-label="Enter fullscreen">${FC_I.maximize}</button>
+  root.innerHTML=`<div class="fc-panel fc-panel-clock" role="dialog" aria-modal="true" aria-label="Habitus Clock">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:.8rem;flex-wrap:wrap;position:relative">
+      <div style="display:flex;align-items:center;gap:.55rem;flex-wrap:wrap">
+        <input class="input" id="fcTrackSubject" placeholder="What are you working on?" aria-label="Session subject" style="max-width:230px" value="${esc(fcTrack.subject)}">
+        <select class="input" id="fcTrackType" aria-label="Session type" style="max-width:150px">${FOCUS_TYPES.map(t=>`<option${t===fcTrack.type?" selected":""}>${t}</option>`).join("")}</select>
+        <button class="fc-btn" id="fcTrackDist" title="Log a distraction">${UI_I.zap} Distraction</button>
+      </div>
+      <span><a class="fc-btn" href="./clock.html" target="_blank" rel="noopener" title="Open clock full page">${FC_I.maximize} Full page</a>
       <button class="fc-btn" data-action="fc-close" title="Close (Esc)" aria-label="Close clock">${FC_I.x}</button></span>
     </div>
-    <div id="fcPanelBody" style="position:relative"></div>
+    <iframe id="fcMyClock" title="My flip clock timer" src="./clock.html?embed=1&mode=${m}" style="width:100%;height:min(72vh,640px);border:none;border-radius:20px;margin-top:.9rem;background:#07080b"></iframe>
+    <div class="fc-sub" style="margin-top:.7rem">Linked to Habitus tracking — finished Focus and Timer sessions, and stopwatch runs over 30s, are logged to your activity automatically.</div>
   </div>`;
   root.addEventListener("click",e=>{if(e.target===root)closeClock();});
   document.body.appendChild(root);
-  renderFcPanel();
+  const subj=document.getElementById("fcTrackSubject"),type=document.getElementById("fcTrackType");
+  if(subj)subj.addEventListener("input",()=>{fcTrack.subject=subj.value;});
+  if(type)type.addEventListener("change",()=>{fcTrack.type=type.value;});
+  const dist=document.getElementById("fcTrackDist");
+  if(dist)dist.addEventListener("click",()=>{
+    if(FOCUS){FOCUS.distractions=(FOCUS.distractions||0)+1;toast(`Distraction logged (${FOCUS.distractions})`);}
+    else toast("Start a focus session first — distractions attach to it");
+  });
   if(S.clock.wakeLock)fcWakeLock(true);
 }
 function closeClock(){
@@ -442,28 +494,7 @@ function closeClock(){
   const o=document.getElementById("fcOverlay");if(o)o.remove();
   fcFullClose();fcWakeLock(false);
 }
-function renderFcPanel(){
-  const body=document.getElementById("fcPanelBody");if(!body)return;
-  if(fcPanelInst){FC.remove(fcPanelInst);fcPanelInst=null;}
-  const m=fcPanelMode;
-  body.innerHTML=`<div class="flip-clock" id="fcPanelClock" data-fcmode="${fcPanelMode}" ${fcThemeAttrs()}>
-    <div class="fc-ambient" aria-hidden="true"></div>
-    <div style="display:flex;align-items:center;justify-content:center">
-      <div id="fcFlipMount"></div>
-      <div class="fc-meridiem" id="fcMeridiem" aria-hidden="true"></div>
-    </div>
-    <div class="fc-label" id="fcClockLabel"></div>
-    <div class="fc-sub" id="fcClockSub"></div>
-    <div id="fcModeUI" style="width:100%;display:flex;flex-direction:column;align-items:center;gap:.9rem"></div>
-  </div>`;
-  const label=document.getElementById("fcClockLabel"),sub=document.getElementById("fcClockSub"),ui=document.getElementById("fcModeUI");
-  if(m==="clock")fcClockUI(label,sub,ui);
-  else if(m==="countdown")fcCountdownUI(label,sub,ui);
-  else if(m==="stopwatch")fcStopwatchUI(label,sub,ui);
-  else fcPresentationUI(label,sub,ui);
-  const seg=document.querySelector("#fcOverlay .fc-modes");
-  if(seg)$$("button",seg).forEach(b=>{const on=b.dataset.v===m;b.classList.toggle("sel",on);b.setAttribute("aria-pressed",String(on));});
-}
+function renderFcPanel(){ /* his clock renders itself; kept for legacy callers */ }
 /* ---------- CLOCK mode UI ---------- */
 function fcClockUI(label,sub,ui){
   label.textContent="Local time";

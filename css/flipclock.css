@@ -313,3 +313,7 @@ html[data-motion-effective="reduced"] *,html[data-motion-effective="reduced"] *:
   .fc-panel{animation:none}
   .flip-clock[data-fcmode="countdown"] .fc-digits::before{animation:none}
   .fc-btn,.fc-modes.seg button{transition:none}}
+
+/* v5.5 — Meskat's clock embedded as the Habitus clock */
+.fc-panel-clock{width:min(1120px,100%)}
+.fc-panel-clock .fc-btn{text-decoration:none}

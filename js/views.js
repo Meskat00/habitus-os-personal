@@ -828,7 +828,7 @@ function viewSettings(){
       </div>
     </div>
   </div>
-  <div class="card" id="setAnchor-clock" style="margin-top:1rem"><h3>${UI_I.clock} Flip Clock</h3>
+  <div class="card" id="setAnchor-clock" style="margin-top:1rem"><h3>${UI_I.clock} My Clock</h3>
     <div class="sub" style="margin-bottom:.6rem">Appearance, sound, format and animation. <button class="btn btn-ghost btn-xs" data-action="fc-open" data-v="clock">Open clock →</button></div>
     <div id="clockSettings">${fcSettingsHTML()}</div>
   </div>
