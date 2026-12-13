@@ -231,7 +231,6 @@ function reviewModal(entry){
     body+`<div class="mood-row" id="rqRow" role="group" aria-label="Recall quality">${[1,2,3,4,5].map(q=>`<button type="button" class="mood-btn" data-q="${q}" aria-label="Quality ${q} of 5">${q}</button>`).join("")}</div>
     <p class="hint">1 = forgot · 3 = shaky · 5 = perfect recall</p>`,
     null,"","★");
-  const hidem=$("#modalRoot .modal-foot .btn-primary");if(hidem)hidem.style.display="none";
   const row=$("#rqRow");
   if(row)row.addEventListener("click",e=>{
     const b=e.target.closest("[data-q]");if(!b)return;
@@ -283,7 +282,6 @@ function drillPaint(){
         <p class="hint">Rate your recall 1–5</p>`
       :`<button type="button" class="btn btn-primary" id="drillShow" style="margin-top:.6rem">Show answer</button>`),
     null,"","🎯");
-  const hided=$("#modalRoot .modal-foot .btn-primary");if(hided)hided.style.display="none";
   const sh=$("#drillShow");
   if(sh)sh.onclick=()=>{d.show=true;drillPaint();};
   const mr=$("#dqRow");
