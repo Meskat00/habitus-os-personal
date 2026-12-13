@@ -510,7 +510,6 @@ body.dataset.mode=mode;
 document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-selected',b.dataset.m===mode));
 renderPanel();presets();renderLaps();audio();applyAll();arm();loop(false);csLoop();show();
 if(T.done&&mode==='timer')toast('Your timer finished while the page was closed');
-}
 
 /* ---------- Habitus bridge: activity tracking link ---------- */
 function bridge(event,data){
@@ -539,3 +538,4 @@ window.addEventListener('message',e=>{
 (function(){const q=new URLSearchParams(location.search);
   if(q.get('mode')&&MODES[q.get('mode')])setMode(q.get('mode'));
   bridge('ready',{mode:mode});})();
+}
