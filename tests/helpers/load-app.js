@@ -14,7 +14,7 @@ export const read = (p) => readFileSync(resolve(root, p), "utf8");
 
 export function scriptOrder() {
   const html = read("index.html");
-  return [...html.matchAll(/<script src="\.\/(js\/[^"]+\.js)"><\/script>/g)].map((m) => m[1]);
+  return [...html.matchAll(/<script src="\.\/(js\/[^"?]+\.js)(?:\?v=[^"]+)?"><\/script>/g)].map((m) => m[1]);
 }
 
 export function loadApp({ skip = ["js/boot.js", "js/pwa.js"], now } = {}) {
