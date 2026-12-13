@@ -399,9 +399,9 @@ body.density-compact h2.font-display{font-size:1.45rem}
 .auth-ok{color:var(--good);font-size:.85rem;margin-top:.9rem;line-height:1.5}
 #emailForm{text-align:left;margin-top:1rem}
 .auth-err{color:#f87171;font-size:.85rem;margin-top:.9rem;line-height:1.5}
-.auth-note{display:flex;align-items:center;justify-content:center;gap:.45rem;color:var(--muted);
-  font-size:.78rem;margin:1.6rem auto 0;line-height:1.5;text-align:center;text-wrap:balance;max-width:34ch}
-.auth-note svg{flex-shrink:0;opacity:.85}
+.auth-note{display:block;color:var(--muted);
+  font-size:.78rem;margin:1.6rem auto 0;line-height:1.55;text-align:center}
+.auth-note svg{display:inline-block;vertical-align:-2px;margin-right:.45rem;opacity:.85}
 /* ---------- rotating physicist quote (Today) ---------- */
 .quote-card{text-align:center;padding:1.05rem 1.5rem;margin-bottom:1rem;position:relative;overflow:hidden}
 .quote-card::before{content:"";position:absolute;inset:0 0 auto 0;height:2px;
