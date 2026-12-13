@@ -53,10 +53,7 @@ const Cloud={
     this.deviceName=localStorage.getItem("habitus-device-name")||Cloud.defaultDeviceName();
     try{this.meta=JSON.parse(localStorage.getItem("habitus-sync-meta")||"{}");}catch(e){this.meta={};}
     this.enabled=true;
-    try{
-      await this.api.setOne("devices",this.deviceId,{name:this.deviceName,firstSeen:Date.now(),
-        lastSeen:Date.now(),appVersion:BUILD,trusted:this.trusted,_uAt:Date.now(),_rev:1,_schema:1,_owner:this.uid});
-    }catch(e){Diag.log("cloud","device register failed",e.message);}
+    try{await this.saveDevice();}catch(e){Diag.log("cloud","device register failed",e.message);}
     this.setStatus(navigator.onLine?"syncing":"offline");
     Diag.log("cloud","setup ok",this.deviceName+" trusted="+this.trusted);
   },
@@ -397,6 +394,19 @@ const Cloud={
     try{this.mergeKind(kind,docs||[]);}finally{this._suspended=false;}
     Persist.soon();
     if(typeof render==="function"){try{render();}catch(e){hwarn("sync.applyRemote",e);}}
+  },
+
+  /* ---------- device record ----------
+     Always written whole, with the same envelope as every other document, so the
+     Firestore rules can check it (setDoc replaces the document). */
+  async saveDevice(){
+    if(!this.api||!this.uid)return;
+    const key="habitus-device-first-seen";
+    let first=Number(localStorage.getItem(key))||0;
+    if(!first){first=Date.now();try{localStorage.setItem(key,String(first));}catch(e){hwarn("sync.saveDevice",e);}}
+    const rev=(this.meta["device:rev"]||0)+1;this.meta["device:rev"]=rev;
+    await this.api.setOne("devices",this.deviceId,{name:this.deviceName,firstSeen:first,
+      lastSeen:Date.now(),appVersion:BUILD,trusted:this.trusted,_uAt:Date.now(),_rev:rev,_schema:1,_owner:this.uid});
   },
 
   /* ---------- active timer claim ---------- */

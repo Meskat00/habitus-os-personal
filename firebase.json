@@ -1,1 +1,44 @@
-{"firestore":{"indexes":"firestore.indexes.json","rules":"firestore.rules"},"hosting":{"cleanUrls":false,"ignore":["firebase.json",".firebaserc","firestore.rules","firestore.indexes.json",".github/**","README.md","SECURITY.md","PRIVACY.md","robots.txt"],"public":".","trailingSlash":false}}
+{
+  "firestore": {
+    "indexes": "firestore.indexes.json",
+    "rules": "firestore.rules"
+  },
+  "hosting": {
+    "cleanUrls": false,
+    "ignore": [
+      "**/.*",
+      ".firebaserc",
+      ".github/**",
+      "LICENSE",
+      "PRIVACY.md",
+      "README.md",
+      "SECURITY.md",
+      "_site/**",
+      "docs/**",
+      "eslint.config.js",
+      "firebase.json",
+      "firestore.indexes.json",
+      "firestore.rules",
+      "node_modules/**",
+      "package-lock.json",
+      "package.json",
+      "playwright.config.js",
+      "robots.txt",
+      "tests/**",
+      "tools/**",
+      "vitest.config.js",
+      "vitest.rules.config.js"
+    ],
+    "public": ".",
+    "trailingSlash": false
+  },
+  "emulators": {
+    "firestore": {
+      "port": 8080
+    },
+    "ui": {
+      "enabled": false
+    },
+    "singleProjectMode": true
+  }
+}

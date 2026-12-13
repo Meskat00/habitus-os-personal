@@ -1,0 +1,7 @@
+node_modules/
+vendor/
+_site/
+package-lock.json
+owner.json
+test-results/
+playwright-report/

@@ -191,9 +191,11 @@ function normalizeState(st){
   if(!q.defaultBackend)q.defaultBackend="";
   st.quantum=q;
   st.theme=Object.assign(d.theme,st.theme||{});
-  st.scoreWeights=Object.assign(d.scoreWeights,st.scoreWeights||{});
-  if(st.scoreWeights.habits!=null&&st.scoreWeights.wellbeing==null){st.scoreWeights.wellbeing=st.scoreWeights.habits;delete st.scoreWeights.habits;}
-  if(st.scoreWeights.tasks!=null&&st.scoreWeights.execution==null){st.scoreWeights.execution=st.scoreWeights.tasks;delete st.scoreWeights.tasks;}
+  // Map old weight names before defaults are filled in, or the defaults hide them.
+  const sw0=(st.scoreWeights&&typeof st.scoreWeights==="object")?st.scoreWeights:{};
+  st.scoreWeights=Object.assign(d.scoreWeights,sw0);
+  if(sw0.habits!=null){if(sw0.wellbeing==null)st.scoreWeights.wellbeing=sw0.habits;delete st.scoreWeights.habits;}
+  if(sw0.tasks!=null){if(sw0.execution==null)st.scoreWeights.execution=sw0.tasks;delete st.scoreWeights.tasks;}
   if(st.scoreWeights.journal!=null)delete st.scoreWeights.journal;
   for(const k of["execution","focus","learning","wellbeing"])if(typeof st.scoreWeights[k]!=="number")st.scoreWeights[k]=d.scoreWeights[k];
   if(!st.water||typeof st.water!=="object")st.water={};
@@ -504,21 +506,22 @@ function validateFields(k,it){
   return R.find(Boolean)||null;
 }
 function fkIssuesOf(st){
-  const ids={};for(const k of DB_KINDS)ids[k]=new Set((st[k]||[]).map(x=>x&&x.id));
+  const list=k=>Array.isArray(st[k])?st[k]:[];
+  const ids={};for(const k of DB_KINDS)ids[k]=new Set(list(k).map(x=>x&&x.id));
   const out=[];
   const chk=(kind,id,label)=>{if(id&&!ids[kind].has(id))out.push(`${label} links to a missing ${kind}.`);};
-  for(const t of st.tasks||[])chk("projects",t.projectId,`Task "${t.title||"?"}"`),chk("goals",t.goalId,`Task "${t.title||"?"}"`);
-  for(const b of st.timelineBlocks||[])chk("tasks",b.taskId,`Block "${b.title||"?"}"`),chk("projects",b.projectId,`Block "${b.title||"?"}"`);
-  for(const s of st.focusSessions||[])chk("tasks",s.taskId,"A focus session"),chk("timelineBlocks",s.blockId,"A focus session"),chk("projects",s.projectId,"A focus session");
-  for(const p of st.problems||[])chk("topics",p.topicId,"A problem");
-  for(const r of st.resources||[])chk("topics",r.topicId,`Resource "${r.title||"?"}"`);
-  for(const m of st.manuscripts||[])chk("projects",m.projectId,`Manuscript "${m.title||"?"}"`);
-  for(const t of st.quantumTopics||[]){chk("quantumTopics",t.parentId,`Quantum topic "${t.title||"?"}"`);for(const pid of t.prerequisiteIds||[])chk("quantumTopics",pid,`Quantum topic "${t.title||"?"}" prerequisite`);}
-  for(const e of st.quantumExercises||[])chk("quantumTopics",e.topicId,`Exercise "${e.title||"?"}"`);
-  for(const x of st.quantumExperiments||[]){chk("quantumProjects",x.linkedProjectId,`Experiment "${x.title||"?"}"`);chk("papers",x.linkedPaperId,`Experiment "${x.title||"?"}"`);}
-  for(const r of st.quantumReviews||[])chk("quantumTopics",r.topicId,"A quantum review");
-  for(const c of st.calcRuns||[])chk("projects",c.projectId,"A calculation run");
-  for(const s of st.studioItems||[])chk("goals",s.goalId,`Studio piece "${s.title||"?"}"`);
+  for(const t of list("tasks"))chk("projects",t.projectId,`Task "${t.title||"?"}"`),chk("goals",t.goalId,`Task "${t.title||"?"}"`);
+  for(const b of list("timelineBlocks"))chk("tasks",b.taskId,`Block "${b.title||"?"}"`),chk("projects",b.projectId,`Block "${b.title||"?"}"`);
+  for(const s of list("focusSessions"))chk("tasks",s.taskId,"A focus session"),chk("timelineBlocks",s.blockId,"A focus session"),chk("projects",s.projectId,"A focus session");
+  for(const p of list("problems"))chk("topics",p.topicId,"A problem");
+  for(const r of list("resources"))chk("topics",r.topicId,`Resource "${r.title||"?"}"`);
+  for(const m of list("manuscripts"))chk("projects",m.projectId,`Manuscript "${m.title||"?"}"`);
+  for(const t of list("quantumTopics")){chk("quantumTopics",t.parentId,`Quantum topic "${t.title||"?"}"`);for(const pid of t.prerequisiteIds||[])chk("quantumTopics",pid,`Quantum topic "${t.title||"?"}" prerequisite`);}
+  for(const e of list("quantumExercises"))chk("quantumTopics",e.topicId,`Exercise "${e.title||"?"}"`);
+  for(const x of list("quantumExperiments")){chk("quantumProjects",x.linkedProjectId,`Experiment "${x.title||"?"}"`);chk("papers",x.linkedPaperId,`Experiment "${x.title||"?"}"`);}
+  for(const r of list("quantumReviews"))chk("quantumTopics",r.topicId,"A quantum review");
+  for(const c of list("calcRuns"))chk("projects",c.projectId,"A calculation run");
+  for(const s of list("studioItems"))chk("goals",s.goalId,`Studio piece "${s.title||"?"}"`);
   return out;
 }
 function validateImport(d){
