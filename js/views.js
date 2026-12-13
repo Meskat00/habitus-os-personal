@@ -415,7 +415,7 @@ function plannerWeekHTML(anchor){
       <div class="sub">${["Mon","Tue","Wed","Thu","Fri","Sat","Sun"][days.indexOf(d)]}</div>
       <div class="mono" style="font-size:1.05rem;margin:.15rem 0">${d===dayKey()?`<b style="color:var(--accent)">${d.slice(8)}</b>`:d.slice(8)}</div>
       ${bl.slice(0,4).map(b=>`<span class="week-chip${b.done?" done":""}">${esc(b.title.slice(0,18))}</span>`).join("")}
-      ${bl.length>4?`<span class="sub">+${bl.length-4}</span>`:""||(!bl.length?'<span class="sub">—</span>':"")}
+      ${bl.length>4?`<span class="sub">+${bl.length-4}</span>`:(!bl.length?'<span class="sub">—</span>':"")}
     </button>`;}).join("")}</div></div>`;
 }
 function plannerAgendaHTML(anchor){
@@ -906,7 +906,7 @@ function projectModal(p){
      <div class="field-row" style="margin-top:.5rem"><input class="input" id="msTitle" placeholder="Milestone title" aria-label="Milestone title"/><input class="input" id="msDue" type="date" aria-label="Milestone due date"/></div>
      <button type="button" class="btn btn-ghost btn-sm" id="msAdd" style="margin-top:.5rem">+ Add milestone</button>
      <p class="hint">Auto progress from milestones: <b class="mono">${auto}%</b> — the slider is a manual override.</p>`+
-    `<label class="f" for="mProg">Progress · <output id="pOut" class="mono">${p.progress}%</output></label><input type="range" id="mProg" name="progress" min="0" max="100" value="${p.progress}" oninput="document.getElementById('pOut').textContent=this.value+'%'"/>`+
+    `<label class="f" for="mProg">Progress · <output id="pOut" class="mono">${p.progress}%</output></label><input type="range" id="mProg" name="progress" min="0" max="100" value="${p.progress}" data-out="pOut"/>`+
     `<label class="f" for="mStatus">Status</label><select class="input" id="mStatus" style="margin-top:.32rem" name="status">${["Active","Paused","Done"].map(s=>`<option${p.status===s?" selected":""}>${s}</option>`).join("")}</select>`+
     field("Tags (comma separated)","tags",(p.tags||[]).join(", "),"CASTEP, 2D materials"),
     v=>{const obj={title:String(v.title||"").trim()||"Untitled",goalId:v.goalId||null,desc:v.desc,next:v.next,milestones:ms,progress:clamp(0,100,+v.progress||0),status:v.status,tags:String(v.tags||"").split(",").map(s=>s.trim()).filter(Boolean)};
@@ -948,7 +948,7 @@ function goalModal(g){
     field("Target date","targetDate",g.targetDate,"","date")+
     field("Next action","nextAction",g.nextAction,"e.g. Script video 1")+
     (linked.length?`<p class="hint">🔗 ${linked.length} linked project${linked.length>1?"s":""}: ${linked.map(p=>esc(p.title)).join(" · ")}</p>`:"")+
-    `<label class="f" for="mGoal">Progress · <output id="gOut" class="mono">${g.progress}%</output></label><input type="range" id="mGoal" name="progress" min="0" max="100" value="${g.progress}" oninput="document.getElementById('gOut').textContent=this.value+'%'"/>`,
+    `<label class="f" for="mGoal">Progress · <output id="gOut" class="mono">${g.progress}%</output></label><input type="range" id="mGoal" name="progress" min="0" max="100" value="${g.progress}" data-out="gOut"/>`,
     v=>{const obj={title:String(v.title||"").trim()||"Untitled goal",targetDate:v.targetDate,nextAction:v.nextAction,progress:clamp(0,100,+v.progress||0),
       motivation:String(v.motivation||"").trim(),metric:String(v.metric||"").trim(),baseline:String(v.baseline||"").trim(),target:String(v.target||"").trim(),
       status:v.status||"active",done:v.status==="done"};
@@ -961,7 +961,7 @@ function bookModal(b){
   openModal(isNew?"Add book":"Edit book","Feed the reading queue.",
     field("Title","title",b.title,"e.g. Electronic Structure")+field("Author","author",b.author,"e.g. R. M. Martin")+
     `<label class="f" for="mBStatus">Status</label><select class="input" id="mBStatus" style="margin-top:.32rem" name="status">${["queued","reading","done"].map(s=>`<option ${b.status===s?"selected":""}>${s}</option>`).join("")}</select>`+
-    `<label class="f" for="mBProg">Progress · <output id="bOut" class="mono">${b.progress}%</output></label><input type="range" id="mBProg" name="progress" min="0" max="100" value="${b.progress}" oninput="document.getElementById('bOut').textContent=this.value+'%'"/>`,
+    `<label class="f" for="mBProg">Progress · <output id="bOut" class="mono">${b.progress}%</output></label><input type="range" id="mBProg" name="progress" min="0" max="100" value="${b.progress}" data-out="bOut"/>`,
     v=>{const obj={title:String(v.title||"").trim()||"Untitled",author:v.author,status:v.status,progress:clamp(0,100,+v.progress||0)};
       commit(isNew?"add-book":"edit-book",()=>{if(isNew)S.books.push(Object.assign({id:uid()},obj));else Object.assign(b,obj);});
       Regions.books();toast(isNew?"Book added":"Book updated");},

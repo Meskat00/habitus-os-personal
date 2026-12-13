@@ -34,14 +34,14 @@ const DB={
       this.available=true;this.lastError=null;return true;
     }catch(err){console.warn("[db] unavailable:",err);this.available=false;this.lastError=err;
       try{this.inIframe=(window.self!==window.top);}catch(e){this.inIframe=true;}
-      try{if(this.db)this.db.close();}catch(_){}this.db=null;return false;}
+      try{if(this.db)this.db.close();}catch(_e){hwarn("durability.onblocked",_e);}this.db=null;return false;}
   },
   async _migrateV1(){
     /* one bad record must never abort the migration: every put is isolated */
     const putSafe=(store,val)=>new Promise(done=>{
       let r;try{r=store.put(val);}catch(e){done(false);return;}
       r.onsuccess=()=>done(true);
-      r.onerror=e=>{try{e.preventDefault();}catch(_){}done(false);};
+      r.onerror=e=>{try{e.preventDefault();}catch(_e){hwarn("durability.onerror",_e);}done(false);};
     });
     const tx=this.db.transaction(["records","snaps",...DB_KINDS.map(k=>"k_"+k),"meta"],"readwrite");
     const rec=tx.objectStore("records"),snap=tx.objectStore("snaps"),meta=tx.objectStore("meta");
@@ -64,7 +64,7 @@ const DB={
     }
     /* NOTE: the legacy "records" store is intentionally left in place (stale, unread).
        Removing it needs a versionchange; it will be cleaned on the next schema bump. */
-    await this._txDone(tx).catch(()=>{});
+    await this._txDone(tx).catch(e=>hwarn("durability.onerror",e));
   },
   async probe(){
     const tx=this.db.transaction("meta","readwrite");
@@ -135,9 +135,9 @@ const DB={
     return c;
   },
   async putMeta(k,v){const tx=this.db.transaction("meta","readwrite");const st=tx.objectStore("meta");await idbReq(st.put({k,v}));await this._txDone(tx);},
-  async getMeta(k){const tx=this.db.transaction("meta","readonly");const st=tx.objectStore("meta");const r=await idbReq(st.get(k));await this._txDone(tx).catch(()=>{});return r?r.v:undefined;},
+  async getMeta(k){const tx=this.db.transaction("meta","readonly");const st=tx.objectStore("meta");const r=await idbReq(st.get(k));await this._txDone(tx).catch(e=>hwarn("durability.getMeta",e));return r?r.v:undefined;},
   async putSnap(s){const tx=this.db.transaction("snaps","readwrite");await idbReq(tx.objectStore("snaps").put(s));await this._txDone(tx);},
-  async listSnaps(){const tx=this.db.transaction("snaps","readonly");const a=await idbReq(tx.objectStore("snaps").getAll());await this._txDone(tx).catch(()=>{});return (a||[]).sort((x,y)=>y.ts-x.ts);},
+  async listSnaps(){const tx=this.db.transaction("snaps","readonly");const a=await idbReq(tx.objectStore("snaps").getAll());await this._txDone(tx).catch(e=>hwarn("durability.listSnaps",e));return (a||[]).sort((x,y)=>y.ts-x.ts);},
   async delSnap(id){const tx=this.db.transaction("snaps","readwrite");await idbReq(tx.objectStore("snaps").delete(id));await this._txDone(tx);},
   async wipe(){return this._txAll("readwrite",async tx=>{for(const k of DB_KINDS)await idbReq(tx.objectStore(this.kstore(k)).clear());});}
 };
@@ -156,7 +156,7 @@ const Persist={
         if(payload.length<1500000){localStorage.setItem(LS_MIRROR,payload);Health.mirrorSkipped=false;}
         else{localStorage.removeItem(LS_MIRROR);Health.mirrorSkipped=true;}
       }catch(e){/* mirror is best-effort */}
-      if(DB.available){try{await DB.putMeta("health",{lastSave:Health.lastSave,lastBackup:Health.lastBackup,lastVerified:Health.lastVerified});}catch(e){}}
+      if(DB.available){try{await DB.putMeta("health",{lastSave:Health.lastSave,lastBackup:Health.lastBackup,lastVerified:Health.lastVerified});}catch(e){hwarn("durability.now",e);}}
       maybeDailySnapshot();
     }catch(err){Store.onSaveError(err);}
   }
@@ -166,7 +166,7 @@ function emergencyMirror(){
     localStorage.setItem(LS_PREFS,JSON.stringify(Persist.prefsDoc()));
     const payload=JSON.stringify(S);
     if(payload.length<1500000)localStorage.setItem(LS_MIRROR,payload);
-  }catch(e){}
+  }catch(e){hwarn("durability.emergencyMirror",e);}
 }
 window.addEventListener("beforeunload",emergencyMirror);
 function normalizeState(st){
@@ -286,7 +286,7 @@ const Snapshots={
     await DB.putSnap(snap);
     await this.prune();
     Health.lastBackup=Date.now();
-    try{await DB.putMeta("health",{lastSave:Health.lastSave,lastBackup:Health.lastBackup,lastVerified:Health.lastVerified});}catch(e){}
+    try{await DB.putMeta("health",{lastSave:Health.lastSave,lastBackup:Health.lastBackup,lastVerified:Health.lastVerified});}catch(e){hwarn("durability.take",e);}
     return snap.id;
   },
   async prune(){
@@ -317,12 +317,12 @@ async function maybeDailySnapshot(){
   try{
     const all=await DB.listSnaps();const t=dayKey();
     if(!all.some(s=>dayKey(new Date(s.ts))===t))await Snapshots.take("auto-daily");
-  }catch(e){}
+  }catch(e){hwarn("durability.maybeDailySnapshot",e);}
 }
 /* ---------- migration from legacy localStorage ---------- */
 async function migrateFromLocalStorage(){
   let raw=null;
-  try{const m=JSON.parse(localStorage.getItem(LS_MIRROR));if(m&&(m.state||m.habits))raw=m.state||m;}catch(e){}
+  try{const m=JSON.parse(localStorage.getItem(LS_MIRROR));if(m&&(m.state||m.habits))raw=m.state||m;}catch(e){hwarn("durability.migrateFromLocalStorage",e);}
   const legacy=raw||migrateLegacy();
   if(!legacy)return null;
   const st=normalizeState(legacy);
@@ -332,7 +332,7 @@ async function migrateFromLocalStorage(){
     await Snapshots.take("migration",st);
     const back=await DB.loadAll();
     if(back&&back.prefs)for(const k of ["habitus-os-arch:v1","habitus-full:v1","habitus-os:v1","habitusPro.state.v1","habitus-os:v1"]){
-      try{localStorage.removeItem(k);}catch(e){}
+      try{localStorage.removeItem(k);}catch(e){hwarn("durability.migrateFromLocalStorage",e);}
     }
     setTimeout(()=>toast("Workspace migrated to the durable database ✓"),800);
   }catch(err){console.warn("[migrate] idb write failed:",err);}
@@ -524,15 +524,15 @@ function fkIssuesOf(st){
 function validateImport(d){
   const errors=[],warnings=[],counts={};
   if(!d||typeof d!=="object"){errors.push("File is not a JSON object.");return{errors,warnings,counts,state:null,checksum:null,fk:[]};}
-  let checksumOk=null;
+  let checksumOk=null,st,__recompute;
   if(d.v===3&&d.kinds){
     const recomputed=JSON.stringify({kinds:d.kinds,prefs:d.prefs});
     if(d.checksum)checksumOk="pending";
-    var st=Object.assign({},d.prefs||{});for(const k of DB_KINDS)st[k]=d.kinds[k];
-    var __recompute=recomputed;
+    st=Object.assign({},d.prefs||{});for(const k of DB_KINDS)st[k]=d.kinds[k];
+    __recompute=recomputed;
   }else{
-    var st=(d.state&&typeof d.state==="object")?d.state:d;
-    var __recompute=null;
+    st=(d.state&&typeof d.state==="object")?d.state:d;
+    __recompute=null;
   }
   const seen=new Set();
   for(const k of ENTITY_KINDS){
@@ -789,7 +789,7 @@ function trashListHTML(){
 /* ---------- focus persistence + recovery ---------- */
 const persistFocusSoon=debounce(()=>{
   if(!DB.available)return;
-  if(!FOCUS){DB.putMeta("focus",null).catch(()=>{});return;}
+  if(!FOCUS){DB.putMeta("focus",null).catch(e=>hwarn("durability.trashListHTML",e));return;}
   const f=FOCUS,lk=f.link||{};
   DB.putMeta("focus",{
     id:f.id,type:f.type,subject:f.subject,
@@ -805,7 +805,7 @@ const persistFocusSoon=debounce(()=>{
     linkedTaskId:lk.taskId||null,linkedProjectId:lk.projectId||null,
     linkedPlannerBlockId:lk.blockId||null,linkedLearningTopicId:lk.topicId||null,
     linkedQuantumTopicId:lk.quantumTopicId||null,linkedQuantumProjectId:lk.quantumProjectId||null,
-    link:f.link||null,plannedMin:f.plannedMin,savedAt:Date.now()}).catch(()=>{});
+    link:f.link||null,plannedMin:f.plannedMin,savedAt:Date.now()}).catch(e=>hwarn("durability.trashListHTML",e));
 },1000);
 /* ---------- unified timer recovery: focus, stopwatch, break, presentation, immersive ---------- */
 /* (old interval-based focusTickFn removed — TE.checkFocus is the single completion path) */
@@ -826,7 +826,7 @@ async function recoverTimers(){
     let left=foc.left;
     if(!foc.paused)left=Math.max(0,foc.left-(now-foc.savedAt)/1000);
     if(left>=30)TR_RECOVERY.push({kind:"focus",rec:{...foc,left}});
-    else DB.putMeta("focus",null).catch(()=>{});
+    else DB.putMeta("focus",null).catch(e=>hwarn("durability.recoverTimers",e));
   }
   if(sw&&(sw.running||(sw.elapsed||0)>5000))TR_RECOVERY.push({kind:"sw",rec:sw});
   if(brk&&brk.endsAt>now-30*60000)TR_RECOVERY.push({kind:"brk",rec:brk});
@@ -861,7 +861,7 @@ function trRender(){
     null,"","");
 }
 function trNext(){TR_RECOVERY.shift();trRender();}
-function trClear(kind){try{DB.putMeta(kind==="focus"?"focus":"timer."+kind,null).catch(()=>{});}catch(e){}}
+function trClear(kind){try{DB.putMeta(kind==="focus"?"focus":"timer."+kind,null).catch(e=>hwarn("durability.trClear",e));}catch(e){hwarn("durability.trClear",e);}}
 const TR_ACTIONS={
   "tr-focus-resume":(el,ds)=>{const r=TR_RECOVERY[+ds.i].rec;
     /* same session ID, original start, previous pauses/adjustments/overtime — no duplicate session */
@@ -953,8 +953,8 @@ async function refreshHealth(){
       Health.quota=e.quota||null;Health.usage=e.usage||null;
     }
     if(navigator.storage&&navigator.storage.persisted)Health.persisted=await navigator.storage.persisted();
-  }catch(e){}
-  try{const h=await DB.getMeta("health");if(h){Health.lastSave=h.lastSave||null;Health.lastBackup=h.lastBackup||null;}}catch(e){}
+  }catch(e){hwarn("durability.refreshHealth",e);}
+  try{const h=await DB.getMeta("health");if(h){Health.lastSave=h.lastSave||null;Health.lastBackup=h.lastBackup||null;}}catch(e){hwarn("durability.refreshHealth",e);}
 }
 function fmtBytes(b){if(b==null)return "—";if(b<1024)return b+" B";if(b<1048576)return (b/1024).toFixed(1)+" KB";return (b/1048576).toFixed(1)+" MB";}
 function fmtTime(ts){return ts?new Date(ts).toLocaleString():"—";}
@@ -1103,8 +1103,8 @@ async function boot(){
     }
     if(!st)st=await migrateFromLocalStorage();
   }else{
-    try{st=JSON.parse(localStorage.getItem(LS_MIRROR));}catch(e){}
-    if(!st){try{st=JSON.parse(localStorage.getItem(LS_PREFS));}catch(e){}}
+    try{st=JSON.parse(localStorage.getItem(LS_MIRROR));}catch(e){hwarn("durability.boot",e);}
+    if(!st){try{st=JSON.parse(localStorage.getItem(LS_PREFS));}catch(e){hwarn("durability.boot",e);}}
     if(!st){const l=migrateLegacy();if(l)st=l;}
     DB.showFallbackBanner();
   }
@@ -1122,7 +1122,7 @@ async function boot(){
       else setTimeout(()=>toast(`Upgraded to Pro 5.1 ✓ — ${mig.report.moved} records, snapshot kept`),900);
     }else{Persist.soon();}
   }
-  try{const h=await DB.getMeta("health");if(h)Object.assign(Health,h);}catch(e){}
+  try{const h=await DB.getMeta("health");if(h)Object.assign(Health,h);}catch(e){hwarn("durability.boot",e);}
   applyTheme();applyMotion();
   if(window.Cloud&&Cloud.enabled&&window.__fbApi){
     try{await Cloud.afterLocalBoot();}catch(e){Diag.log("cloud","afterLocalBoot",e.message);}
@@ -1130,7 +1130,7 @@ async function boot(){
   render();tick();setInterval(tick,15000);
   tickPhysQuote();setInterval(tickPhysQuote,5000);
   refreshHealth().then(()=>{fillDataCards();});
-  if(navigator.storage&&navigator.storage.persist){navigator.storage.persist().then(p=>{Health.persisted=p;}).catch(()=>{});}
+  if(navigator.storage&&navigator.storage.persist){navigator.storage.persist().then(p=>{Health.persisted=p;}).catch(e=>hwarn("durability.boot",e));}
   if(!S.onboarded)setTimeout(()=>Onboarding.start(),450);
   else setTimeout(()=>recoverTimers(),600);
   backupAgeCheck();

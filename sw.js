@@ -8,13 +8,14 @@ function neverCache(url){
   try{
     const u = new URL(url, self.location.origin);
     return NEVER_CACHE_PATHS.some(n => u.pathname === "/" + n || u.pathname.endsWith("/" + n));
-  }catch(e){ return false; }
+  }catch{ return false; }
 }
 const APP_SHELL = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
   "./offline.html",
+  "./js/offline.js",
   "./css/app.css",
   "./css/quote.css",
   "./css/flipclock.css",
@@ -62,12 +63,14 @@ function bypass(url){
       if(NETWORK_ONLY.some(h => u.hostname === h || u.hostname.endsWith("." + h))) return true;
     }
     return NETWORK_ONLY.some(h => u.hostname === h || u.hostname.endsWith("." + h));
-  }catch(e){ return true; }
+  }catch{ return true; }
 }
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(CACHE_VERSION).then((cache) => cache.addAll(APP_SHELL)).then(() => self.skipWaiting())
-      .catch(() => {})
+      /* A failed cache fill must fail the install, so the browser keeps the
+         old worker and retries later instead of running with an empty cache. */
+      .catch((err) => { console.warn("[habitus-sw] install failed:", err); throw err; })
   );
 });
 self.addEventListener("activate", (event) => {
@@ -83,7 +86,7 @@ self.addEventListener("fetch", (event) => {
   const url = req.url;
   if(bypass(url)) return; /* network-only: auth, Firestore, SDK */
   if(neverCache(url)) return; /* config: always fresh from network */
-  /* Navigation: cache-first with offline fallback. */
+  /* Navigation: network first (keeps index.html fresh), cached copy or offline page when offline. */
   if(req.mode === "navigate"){
     event.respondWith(
       caches.match("./index.html").then((cached) =>

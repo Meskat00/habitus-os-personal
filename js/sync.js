@@ -64,7 +64,7 @@ const Cloud={
     try{return /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)?"Phone":"Computer";}
     catch(e){return "Device";}
   },
-  saveMeta(){try{localStorage.setItem("habitus-sync-meta",JSON.stringify(this.meta));}catch(e){}},
+  saveMeta(){try{localStorage.setItem("habitus-sync-meta",JSON.stringify(this.meta));}catch(e){hwarn("sync.saveMeta",e);}},
 
   /* ---------- status ---------- */
   setStatus(s,err){
@@ -272,7 +272,7 @@ const Cloud={
     const done=()=>{localStorage.setItem("habitus-cloud-init","1");};
     const finish=async(msg)=>{
       done();this.ready=true;
-      await this.downloadAll().catch(()=>{});
+      await this.downloadAll().catch(e=>hwarn("sync.finish",e));
       this.subscribeCore();
       this.noteChange();
       this.setStatus("synced");
@@ -387,16 +387,16 @@ const Cloud={
     // active-timer claim (cross-device timer safety)
     try{this.listeners.push(this.api.listenDoc("syncMetadata","activeTimer",(doc,err)=>{
       if(err||!doc)return;this.onPeerTimer(doc.data);
-    }));}catch(e){}
+    }));}catch(e){hwarn("sync.W",e);}
     Diag.log("cloud","subscribed",this.listeners.length+" listeners");
   },
-  unsubscribeAll(){for(const u of this.listeners){try{u();}catch(e){}}this.listeners=[];},
+  unsubscribeAll(){for(const u of this.listeners){try{u();}catch(e){hwarn("sync.unsubscribeAll",e);}}this.listeners=[];},
   applyRemote(kind,docs){
     if(!this.ready||this._suspended||this.paused)return;
     this._suspended=true;
     try{this.mergeKind(kind,docs||[]);}finally{this._suspended=false;}
     Persist.soon();
-    if(typeof render==="function"){try{render();}catch(e){}}
+    if(typeof render==="function"){try{render();}catch(e){hwarn("sync.applyRemote",e);}}
   },
 
   /* ---------- active timer claim ---------- */
@@ -404,11 +404,11 @@ const Cloud={
     if(!this.enabled||!this.api)return;
     try{await this.api.setOne("syncMetadata","activeTimer",Object.assign(
       {deviceId:this.deviceId,deviceName:this.deviceName,startedAt:Date.now(),updatedAt:Date.now(),
-       _uAt:Date.now(),_rev:1,_schema:1,_owner:this.uid},info||{}));}catch(e){}
+       _uAt:Date.now(),_rev:1,_schema:1,_owner:this.uid},info||{}));}catch(e){hwarn("sync.claimTimer",e);}
   },
   async releaseTimer(){
     if(!this.enabled||!this.api)return;
-    try{await this.api.delOne("syncMetadata","activeTimer");}catch(e){}
+    try{await this.api.delOne("syncMetadata","activeTimer");}catch(e){hwarn("sync.releaseTimer",e);}
     this.supersededTimer=false;
   },
   onPeerTimer(data){
@@ -508,8 +508,8 @@ const Cloud={
     if(this.api){
       try{
         // best-effort flush; persistent queue survives restart anyway
-        await this.syncDirty().catch(()=>{});
-      }catch(e){}
+        await this.syncDirty().catch(e=>hwarn("sync.signOut",e));
+      }catch(e){hwarn("sync.signOut",e);}
     }
     const pending=this.pendingOps();
     if(pending>0&&!removeLocal){
@@ -521,7 +521,7 @@ const Cloud={
       if(!ok)return false;
     }
     this.unsubscribeAll();this.hidePeerBanner();
-    try{if(this.api)await this.api.signOut();}catch(e){}
+    try{if(this.api)await this.api.signOut();}catch(e){hwarn("sync.signOut",e);}
     // clear sensitive in-memory state
     for(const k of Object.keys(S))delete S[k];
     Object.assign(S,normalizeState(seedState()));
@@ -529,16 +529,16 @@ const Cloud={
     this.saveMeta();
     if(removeLocal){
       try{
-        try{if(window.indexedDB&&window.DB)indexedDB.deleteDatabase(DB.NAME);}catch(e){}
+        try{if(window.indexedDB&&window.DB)indexedDB.deleteDatabase(DB.NAME);}catch(e){hwarn("sync.signOut",e);}
         if(window.DB)DB.available=false;
         for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);
           if(k&&k.indexOf("habitus")===0&&k!=="habitus-device-id"&&k!=="habitus-device-name")localStorage.removeItem(k);}
         localStorage.removeItem("habitus-cloud-init");
         localStorage.removeItem("habitus-sync-meta");
         localStorage.removeItem("habitus-trusted-device");
-      }catch(e){}
+      }catch(e){hwarn("sync.signOut",e);}
     }
-    try{if(document.exitFullscreen&&document.fullscreenElement)await document.exitFullscreen();}catch(e){}
+    try{if(document.exitFullscreen&&document.fullscreenElement)await document.exitFullscreen();}catch(e){hwarn("sync.signOut",e);}
     location.reload();
     return true;
   },

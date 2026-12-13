@@ -25,3 +25,25 @@ window.OWNER_UID="";
 window.FIREBASE_SDK_VERSION="10.12.2";
 window.CLOUD_ENABLED=!!(window.FIREBASE_CONFIG.apiKey
   &&window.FIREBASE_CONFIG.apiKey!=="REPLACE_WITH_FIREBASE_API_KEY");
+
+/* ============================================================
+   ERROR LOG — every caught-but-handled error goes through hwarn()
+   instead of being silently dropped. It keeps the last 50 in memory
+   (and in Settings → Diagnostics via Diag) and prints them to the console
+   when localStorage "habitus-debug" is "1". It never throws.
+============================================================ */
+window.HabitusErrors=[];
+function hwarn(where,err){
+  try{
+    const msg=String((err&&(err.message||err.name))||err||"unknown error").slice(0,300);
+    const log=window.HabitusErrors,last=log[log.length-1];
+    if(last&&last.where===where&&last.msg===msg){last.count++;last.at=Date.now();}
+    else{
+      log.push({where:String(where),msg,count:1,at:Date.now()});if(log.length>50)log.shift();
+      if(!hwarn.busy&&typeof Diag!=="undefined"){hwarn.busy=true;try{Diag.log(where,msg);}finally{hwarn.busy=false;}}
+    }
+    let debug=false;try{debug=localStorage.getItem("habitus-debug")==="1";}catch(_e){debug=false;}
+    if(debug)console.warn("[habitus]",where,err);
+  }catch(_e){/* logging must never break the app */}
+}
+window.hwarn=hwarn;

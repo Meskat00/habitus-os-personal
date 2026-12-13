@@ -251,7 +251,7 @@ const Actions={
     if(f.paused){f.pausedTotal+=Date.now()-f.pauseStart;f.paused=false;f.status="running";a11yAnnounce("Session resumed.");}
     else{f.paused=true;f.pauseStart=Date.now();f.status="paused";a11yAnnounce("Session paused.");}
     TE.kick();persistFocusSoon();
-    try{if(window.Cloud&&Cloud.enabled&&FOCUS)Cloud.claimTimer({kind:"focus",label:FOCUS.subject,paused:FOCUS.paused});}catch(e){}
+    try{if(window.Cloud&&Cloud.enabled&&FOCUS)Cloud.claimTimer({kind:"focus",label:FOCUS.subject,paused:FOCUS.paused});}catch(e){hwarn("app",e);}
     viewFocus();},
   "f-dist":()=>{if(!FOCUS)return;FOCUS.distractions++;persistFocusSoon();const n=$("#fDistN2");if(n)n.textContent=FOCUS.distractions;toast("Distraction logged");},
   "f-end":()=>endFocusSession(false),
@@ -301,7 +301,7 @@ const Actions={
           Object.assign(S,normalizeState(st));
           applyTheme();applyMotion();render();
         }
-      }catch(e){}
+      }catch(e){hwarn("app",e);}
       toast("✓ Database connected — IndexedDB active");
     }else{DB.showFallbackBanner();toast("Still unavailable — see “Why?”");}
   },
@@ -318,7 +318,7 @@ const Actions={
   },
   "db-reset":async()=>{
     if(!confirm("Reset the local database?\n\nYour current data will first be saved to the local backup, then the database is rebuilt and your data restored. Continue?"))return;
-    try{Persist.now&&Persist.now();}catch(e){}
+    try{Persist.now&&Persist.now();}catch(e){hwarn("app.done",e);}
     await new Promise(r=>setTimeout(r,700));
     try{await new Promise((res,rej)=>{const rq=indexedDB.deleteDatabase(DB.NAME);rq.onsuccess=()=>res();rq.onerror=()=>rej(rq.error||new Error("delete-failed"));rq.onblocked=()=>rej(new Error("blocked"));});}
     catch(e){toast("Could not reset (another tab may hold the DB). Close other tabs and retry.");return;}
@@ -505,7 +505,7 @@ document.addEventListener("pointerdown",e=>{
   blk.addEventListener("pointermove",move);
   blk.addEventListener("pointerup",up);
   blk.addEventListener("pointercancel",up);
-  try{blk.setPointerCapture(e.pointerId);}catch(err){}
+  try{blk.setPointerCapture(e.pointerId);}catch(err){hwarn("app.up",err);}
 });
 
 /* ================================================================
@@ -521,9 +521,9 @@ function startFocusSession(type,subject,minutes,link){
     status:"running",plannedMin:Math.max(1,Math.round(minutes)),adjustments:[]};
   TE.kick();
   persistFocusSoon();
-  try{document.documentElement.classList.add("focusing");}catch(e){}
+  try{document.documentElement.classList.add("focusing");}catch(e){hwarn("app.startFocusSession",e);}
   a11yAnnounce(`Focus session started. ${subject}. ${Math.round(minutes)} minutes.`);
-  try{if(window.Cloud&&Cloud.enabled)Cloud.claimTimer({kind:"focus",label:subject,totalSeconds:total});}catch(e){}
+  try{if(window.Cloud&&Cloud.enabled)Cloud.claimTimer({kind:"focus",label:subject,totalSeconds:total});}catch(e){hwarn("app.startFocusSession",e);}
   viewFocus();
 }
 function tickFocus(){
@@ -575,10 +575,10 @@ function buildSessionRecord(f,{status,finished}){
 }
 function endFocusSession(finished){
   const f=FOCUS;if(!f)return;clearInterval(f.timer);FOCUS=null;
-  try{if(window.Cloud&&Cloud.enabled)Cloud.releaseTimer();}catch(e){}
-  try{document.documentElement.classList.remove("focusing");}catch(e){}
+  try{if(window.Cloud&&Cloud.enabled)Cloud.releaseTimer();}catch(e){hwarn("app.endFocusSession",e);}
+  try{document.documentElement.classList.remove("focusing");}catch(e){hwarn("app.endFocusSession",e);}
   if(fcFocusInst){FC.remove(fcFocusInst);fcFocusInst=null;}
-  if(DB.available)DB.putMeta("focus",null).catch(()=>{});
+  if(DB.available)DB.putMeta("focus",null).catch(e=>hwarn("app.endFocusSession",e));
   document.title="Habitus OS — Research Command Center";
   if(finished&&!f.overtime){
     FC_Audio.focusDone(S.clock.volume);
@@ -789,7 +789,7 @@ function tick(){
       // Active timers keep running; just re-render the current view with the new day's data
       render();
       toast("🌅 New day — workspace refreshed");
-    }catch(e){}
+    }catch(e){hwarn("app.tick",e);}
   }
 }
 $("#menuFab").addEventListener("click",()=>document.body.classList.toggle("menu-open"));
@@ -797,4 +797,10 @@ $("#scrim").addEventListener("click",()=>document.body.classList.remove("menu-op
 $("#importFile").addEventListener("change",e=>{
   const f=e.target.files[0];if(!f)return;
   handleImportFile(f);e.target.value="";
+});
+/* Range sliders show their value in a sibling <output>: <input data-out="pOut">.
+   Replaces inline oninput="" handlers, which a content security policy blocks. */
+document.addEventListener("input",e=>{
+  const id=e.target&&e.target.dataset&&e.target.dataset.out;if(!id)return;
+  const o=document.getElementById(id);if(o)o.textContent=e.target.value+"%";
 });

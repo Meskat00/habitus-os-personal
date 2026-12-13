@@ -18,7 +18,9 @@ import {
   onSnapshot, query, where, serverTimestamp
 } from "../vendor/firebase/10.12.2/firebase-firestore.js";
 
-const VER = window.FIREBASE_SDK_VERSION || "10.12.2";
+/* Error log from js/config.js (classic script, loaded first). */
+const hwarn = window.hwarn || (() => {});
+
 const cfg = window.FIREBASE_CONFIG || {};
 let OWNER_UID = window.OWNER_UID || "";
 /* Owner UID lives in owner.json (repo root) so access can be granted without
@@ -29,7 +31,7 @@ async function resolveOwnerUid(){
   try{
     const r=await fetch("owner.json",{cache:"no-store"});
     if(r.ok){ const j=await r.json(); if(j&&j.uid) OWNER_UID=String(j.uid); }
-  }catch(e){}
+  }catch(e){hwarn("cloud-boot.resolveOwnerUid",e);}
   return OWNER_UID;
 }
 const appShell = () => document.getElementById("appShell");
@@ -65,7 +67,7 @@ function ensureTrustedDevice(){
       const v=localStorage.getItem("habitus-trusted-device");
       if(v==="1")return resolve(true);
       if(v==="0")return resolve(false);
-    }catch(e){ return resolve(false); }
+    }catch{ return resolve(false); }
     const ov=document.createElement("div");
     ov.className="auth-wrap"; ov.style.position="fixed"; ov.style.zIndex="300";
     ov.innerHTML=`<div class="auth-card" role="dialog" aria-modal="true" aria-labelledby="tdT">
@@ -76,7 +78,7 @@ function ensureTrustedDevice(){
       <p class="hint">On untrusted devices the app keeps personal data in memory only and never persists the cloud cache.</p>
     </div>`;
     document.body.appendChild(ov);
-    const done=(val)=>{ try{localStorage.setItem("habitus-trusted-device",val?"1":"0");}catch(e){} ov.remove(); resolve(val); };
+    const done=(val)=>{ try{localStorage.setItem("habitus-trusted-device",val?"1":"0");}catch(e){hwarn("cloud-boot.done",e);} ov.remove(); resolve(val); };
     ov.querySelector("#tdYes").onclick=()=>done(true);
     ov.querySelector("#tdNo").onclick=()=>done(false);
   });
@@ -126,7 +128,7 @@ async function initDb(app, trusted){
       return initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})});
     }catch(e){
       console.warn("[habitus] persistent cache unavailable, using memory cache:",e);
-      try{ window.HabitusCloudCacheWarn="Persistent offline cache unavailable on this browser — using memory cache."; }catch(_){}
+      try{ window.HabitusCloudCacheWarn="Persistent offline cache unavailable on this browser — using memory cache."; }catch(_e){hwarn("cloud-boot.initDb",_e);}
     }
   }
   return getFirestore(app);
@@ -153,7 +155,7 @@ async function main(){
   if(gBtn) gBtn.onclick=async()=>{
     clearError();
     try{ await signInWithPopup(auth,new GoogleAuthProvider()); }
-    catch(e){ authError("Sign-in failed. Please try again.", false); }
+    catch(e){ hwarn("cloud-boot.googleSignIn", e); authError("Sign-in failed. Please try again.", false); }
   };
   if(eTgl&&eForm) eTgl.onclick=()=>{ eForm.hidden=!eForm.hidden; };
   if(eForm) eForm.onsubmit=async(ev)=>{
@@ -161,14 +163,14 @@ async function main(){
     const em=document.getElementById("authEmail").value.trim();
     const pw=document.getElementById("authPass").value;
     try{ await signInWithEmailAndPassword(auth,em,pw); }
-    catch(e){ authError("Sign-in failed. Check your credentials and try again.", false); }
+    catch(e){ hwarn("cloud-boot.emailSignIn", e); authError("Sign-in failed. Check your credentials and try again.", false); }
   };
 
   onAuthStateChanged(auth, async(user)=>{
     if(!user){ started(); showAuth(true); return; }
     if(!OWNER_UID||user.uid!==OWNER_UID){
       const signedInUid=user.uid, signedInEmail=user.email||"";
-      try{ await fbSignOut(auth); }catch(e){}
+      try{ await fbSignOut(auth); }catch(e){hwarn("cloud-boot.onsubmit",e);}
       started(); showAuth(true);
       authError(OWNER_UID
         ? "Access denied. This is a private single-owner workspace."
@@ -184,8 +186,8 @@ async function main(){
             +"Your UID: "+signedInUid+" — send this UID to Muse to grant owner access.";
           e.appendChild(d);
         }
-      }catch(_){}
-      try{ window.Cloud&&window.Cloud.setStatus("local"); }catch(e){}
+      }catch(_e){hwarn("cloud-boot.onsubmit",_e);}
+      try{ window.Cloud&&window.Cloud.setStatus("local"); }catch(e){hwarn("cloud-boot.onsubmit",e);}
       return;
     }
     showAuth(false); // loading state while we initialize

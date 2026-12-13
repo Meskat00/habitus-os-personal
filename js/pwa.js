@@ -85,7 +85,7 @@ const PWA={
         if(w.state==="installed"&&navigator.serviceWorker.controller)this.onUpdateReady(w);});};
       reg.addEventListener("updatefound",()=>track(reg.installing));
       if(reg.waiting)this.onUpdateReady(reg.waiting);
-      setInterval(()=>{reg.update().catch(()=>{});},6*3600*1000);
+      setInterval(()=>{reg.update().catch(e=>hwarn("pwa.track",e));},6*3600*1000);
     }).catch(()=>{const sw=document.getElementById("swStatus");if(sw)sw.textContent="unavailable";});
     setTimeout(()=>{const sw=document.getElementById("swStatus");if(sw&&sw.textContent==="--"){sw.textContent="unavailable";
       const ps=document.getElementById("pwaStatus");if(ps&&ps.textContent==="Checking…")ps.textContent="Browser mode";}},8000);
@@ -99,14 +99,14 @@ const PWA={
       if(window.FC_PRES&&FC_PRES.running)return false;
       if(window.Cloud&&(Cloud.syncing||Cloud.pendingOps()>0))return false;
       if(document.querySelector("#modalRoot form"))return false;
-    }catch(e){}
+    }catch(e){hwarn("pwa.safeToUpdate",e);}
     return true;
   },
   onUpdateReady(worker){
     const apply=async()=>{
-      try{if(window.Cloud)await Cloud.syncDirty().catch(()=>{});}catch(e){}
-      try{await Snapshots.take("pre-update");}catch(e){}
-      try{if(window.Persist&&Persist.now)await Persist.now();}catch(e){}
+      try{if(window.Cloud)await Cloud.syncDirty().catch(e=>hwarn("pwa.apply",e));}catch(e){hwarn("pwa.apply",e);}
+      try{await Snapshots.take("pre-update");}catch(e){hwarn("pwa.apply",e);}
+      try{if(window.Persist&&Persist.now)await Persist.now();}catch(e){hwarn("pwa.apply",e);}
       worker.postMessage({type:"HABITUS_SKIP_WAITING"});
     };
     const upd=document.getElementById("swUpdate");
@@ -143,21 +143,21 @@ Object.assign(Actions,{
   "cloud-signout":()=>{if(window.Cloud)Cloud.signOut(false);},
   "cloud-signout-wipe":()=>{if(window.Cloud)Cloud.signOut(true);},
   "cloud-trusted-toggle":()=>{const v=!(localStorage.getItem("habitus-trusted-device")==="1");
-    try{localStorage.setItem("habitus-trusted-device",v?"1":"0");}catch(e){}
+    try{localStorage.setItem("habitus-trusted-device",v?"1":"0");}catch(e){hwarn("pwa.checkUpdate",e);}
     toast(v?"Trusted — restarting with offline storage":"Untrusted — restarting");setTimeout(()=>location.reload(),700);},
   "cloud-device-rename":()=>{if(!window.Cloud||!Cloud.enabled)return;
     openModal("Device name","Identifies this device for timer handoff.",
       `<label class="f" for="mDName">Name</label><input class="input" id="mDName" name="dname" value="${esc(Cloud.deviceName||"")}" style="margin-top:.3rem"/>`,
       v=>{const nm=String(v.dname||"").trim();if(!nm)return;
-        try{localStorage.setItem("habitus-device-name",nm);}catch(e){}
-        Cloud.deviceName=nm;if(Cloud.api)Cloud.api.setOne("devices",Cloud.deviceId,{name:nm}).catch(()=>{});
+        try{localStorage.setItem("habitus-device-name",nm);}catch(e){hwarn("pwa.checkUpdate",e);}
+        Cloud.deviceName=nm;if(Cloud.api)Cloud.api.setOne("devices",Cloud.deviceId,{name:nm}).catch(e=>hwarn("pwa.checkUpdate",e));
         render();toast("Device renamed");},"Save →","📱");},
   "cloud-remove-local":async()=>{
     if(!window.Cloud)return;
     const ok=await Cloud.confirmAsync("Remove local offline data (IndexedDB + caches) from this device? The cloud copy is untouched. The app will restart.");
     if(!ok)return;
-    try{const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)));}catch(e){}
-    try{if(window.DB&&DB.clearAll)await DB.clearAll();}catch(e){}
+    try{const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)));}catch(e){hwarn("pwa.checkUpdate",e);}
+    try{if(window.DB&&DB.clearAll)await DB.clearAll();}catch(e){hwarn("pwa.checkUpdate",e);}
     location.reload();},
   "cloud-install":()=>{if(window.__pwaPrompt)window.__pwaPrompt.prompt();else toast("Use your browser's install/share menu");},
   "cloud-update-check":()=>PWA.checkUpdate(),

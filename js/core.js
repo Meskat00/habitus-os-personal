@@ -11,7 +11,7 @@ const Diag={
       this._buf.push({t:Date.now(),area:String(area||"?"),msg:String(msg||"?"),
         detail:detail!=null?String(detail).slice(0,300):""});
       if(this._buf.length>120)this._buf.splice(0,this._buf.length-120);
-    }catch(e){}
+    }catch(e){hwarn("core.log",e);}
   },
   list(){return this._buf.slice().reverse();},
   clear(){this._buf.length=0;}
@@ -115,7 +115,7 @@ const Store={
     fn(this.state);
     if(!this.validate())console.warn("[store] validation failed after",label);
     this.save();
-    try{if(window.Cloud)Cloud.noteChange();}catch(e){}
+    try{if(window.Cloud)Cloud.noteChange();}catch(e){hwarn("core.commit",e);}
   },
   save(){Persist.soon();},
   isQuotaError(err){
@@ -189,7 +189,7 @@ function resolvedDensity(){
   try{
     if(window.matchMedia&&matchMedia("(max-width:720px)").matches)return "compact";
     if(/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent||""))return "compact";
-  }catch(e){}
+  }catch(e){hwarn("core.resolvedDensity",e);}
   return "comfortable";
 }
 function applyTheme(){
@@ -215,15 +215,15 @@ function applyMotion(){
    (e.g. rotating the phone, resizing a desktop window). */
 try{
   const __dmq=window.matchMedia&&window.matchMedia("(max-width:720px)");
-  if(__dmq&&__dmq.addEventListener)__dmq.addEventListener("change",()=>{try{applyTheme();}catch(e){}});
-}catch(e){}
+  if(__dmq&&__dmq.addEventListener)__dmq.addEventListener("change",()=>{try{applyTheme();}catch(e){hwarn("core.applyMotion",e);}});
+}catch(e){hwarn("core.applyMotion",e);}
 /* Re-layout the planner timeline when crossing the mobile breakpoint (rotation/resize). */
 try{
   const __tlmq=window.matchMedia&&window.matchMedia("(max-width:640px)");
   if(__tlmq&&__tlmq.addEventListener)__tlmq.addEventListener("change",()=>{
-    try{if(typeof route!=="undefined"&&route==="planner"&&window.Regions&&Regions.plannerBlocks)Regions.plannerBlocks();}catch(e){}
+    try{if(typeof route!=="undefined"&&route==="planner"&&window.Regions&&Regions.plannerBlocks)Regions.plannerBlocks();}catch(e){hwarn("core.applyMotion",e);}
   });
-}catch(e){}
+}catch(e){hwarn("core.applyMotion",e);}
 function updateMiniScore(){
   const sc=dailyScore(new Date());
   const ms=$("#miniScore");if(!ms)return;

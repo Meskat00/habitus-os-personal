@@ -26,7 +26,7 @@ window.HabitusBoot=boot;
     window.__habitusStarted=true;
     if(authShell)authShell.hidden=true;
     if(appShell)appShell.hidden=false;
-    try{toast("Cloud unavailable — running locally");}catch(e){}
+    try{toast("Cloud unavailable — running locally");}catch(e){hwarn("boot.__habitusLocalFallback",e);}
     boot();
   };
   if(!window.CLOUD_ENABLED){

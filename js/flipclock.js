@@ -100,9 +100,9 @@ FlipClock.prototype._setStatic=function(d,ch){
 };
 FlipClock.prototype._flipTo=function(d,from,to){
   let mode=S.clock.anim;
-  try{if(document.documentElement.dataset.motionEffective==="reduced"&&(mode==="real"||mode==="gentle"))mode="crossfade";}catch(e){}
+  try{if(document.documentElement.dataset.motionEffective==="reduced"&&(mode==="real"||mode==="gentle"))mode="crossfade";}catch(e){hwarn("flipclock._flipTo",e);}
   /* overlap protection: cancel any in-flight animation on this digit and reset to a clean slate */
-  try{if(d._a1){d._a1.cancel();d._a1=null;}if(d._a2){d._a2.cancel();d._a2=null;}}catch(e){}
+  try{if(d._a1){d._a1.cancel();d._a1=null;}if(d._a2){d._a2.cancel();d._a2=null;}}catch(e){hwarn("flipclock._flipTo",e);}
   d.classList.remove("landing");
   if(mode==="none"||from===to){this._setStatic(d,to);return;}
   if(mode==="crossfade"){
@@ -138,7 +138,7 @@ FlipClock.prototype._flipTo=function(d,from,to){
       lb.style.transform="";
       d.classList.add("landing"); /* subtle landing shadow during the second half */
       let a2=null;
-      try{a2=lb.animate([{transform:"rotateX(90deg)"},{transform:"rotateX(0deg)"}],{duration:t2,easing:easeOut,fill:"forwards"});}catch(e){}
+      try{a2=lb.animate([{transform:"rotateX(90deg)"},{transform:"rotateX(0deg)"}],{duration:t2,easing:easeOut,fill:"forwards"});}catch(e){hwarn("flipclock.done1",e);}
       d._a2=a2;
       const done2=()=>{d._a2=null;d.classList.remove("landing");lb.classList.add("hidden");this._setStatic(d,to);d.dataset.ch=to;};
       if(a2&&a2.finished)a2.finished.then(done2).catch(done2);else setTimeout(done2,t2+30);
@@ -200,10 +200,10 @@ const TE={
   kick(){FC.kick();},
   needsTick(){return FC.instances.length>0||!!FOCUS||FC_BREAK.active||FC_PRES.running||FC_SW.running;},
   housekeep(now){
-    try{this.checkFocus(now);}catch(e){}
-    try{this.checkBreak(now);}catch(e){}
-    try{this.checkPres(now);}catch(e){}
-    if(FOCUS&&(!this._fUi||now-this._fUi>500)){this._fUi=now;try{tickFocus();}catch(e){}}
+    try{this.checkFocus(now);}catch(e){hwarn("flipclock.housekeep",e);}
+    try{this.checkBreak(now);}catch(e){hwarn("flipclock.housekeep",e);}
+    try{this.checkPres(now);}catch(e){hwarn("flipclock.housekeep",e);}
+    if(FOCUS&&(!this._fUi||now-this._fUi>500)){this._fUi=now;try{tickFocus();}catch(e){hwarn("flipclock.housekeep",e);}}
     if(now-this._persistT>5000){this._persistT=now;this.persist();}
     /* accessible current value — silent (aria-live=off), refreshed at most every 5s */
     if(!this._a11yT||now-this._a11yT>5000){this._a11yT=now;
@@ -214,7 +214,7 @@ const TE={
         else if(FC_PRES.running)v="Presentation: "+a11yDur(Math.max(0,(FC_PRES.pausedAcc+(FC_PRES.paused?0:now-FC_PRES.startedAt))/1000))+" elapsed";
         else if(FC_SW.running)v="Stopwatch: "+a11yDur(fcSwMs(now)/1000)+" elapsed";
         if(v)a11ySetValue(v);
-      }catch(e){}
+      }catch(e){hwarn("flipclock.housekeep",e);}
     }
   },
   checkFocus(now){
@@ -245,7 +245,7 @@ const TE={
     a11yAnnounce("Break over. Ready for the next session.");
     toast("☕ Break over — ready?");
     this.persist();
-    try{if(document.getElementById("fcOverlay"))renderFcPanel();}catch(e){}
+    try{if(document.getElementById("fcOverlay"))renderFcPanel();}catch(e){hwarn("flipclock.checkBreak",e);}
   },
   checkPres(now){
     const p=FC_PRES,c=S.clock;
@@ -273,15 +273,15 @@ const TE={
       if(!c.presSilent)FC_Audio.bell(c.volume,880,1.5);
       notifyUser("Presentation time","Time is up.","habitus-pres-done");
       a11yAnnounce("Presentation time is up.");
-      try{if(navigator.vibrate&&c.presVibrate)navigator.vibrate([120,60,120]);}catch(e){}
+      try{if(navigator.vibrate&&c.presVibrate)navigator.vibrate([120,60,120]);}catch(e){hwarn("flipclock.checkPres",e);}
       if(!c.presOvertime){fcPresStop();toast("⏰ Time!");}
       this.persist();
-      try{if(document.getElementById("fcOverlay"))renderFcPanel();}catch(e){}
+      try{if(document.getElementById("fcOverlay"))renderFcPanel();}catch(e){hwarn("flipclock.checkPres",e);}
     }
   },
   _lastSnap:"",
   persist(){
-    try{persistFocusSoon();}catch(e){}
+    try{persistFocusSoon();}catch(e){hwarn("flipclock.persist",e);}
     if(!DB.available)return;
     const now=Date.now();
     let snap;
@@ -297,11 +297,11 @@ const TE={
     if(key===this._lastSnap)return; /* unchanged — skip the write */
     this._lastSnap=key;
     try{
-      DB.putMeta("timer.sw",snap.sw).catch(()=>{});
-      DB.putMeta("timer.break",snap.brk).catch(()=>{});
-      DB.putMeta("timer.pres",snap.pres).catch(()=>{});
-      DB.putMeta("timer.fs",snap.fs).catch(()=>{});
-    }catch(e){}
+      DB.putMeta("timer.sw",snap.sw).catch(e=>hwarn("flipclock.persist",e));
+      DB.putMeta("timer.break",snap.brk).catch(e=>hwarn("flipclock.persist",e));
+      DB.putMeta("timer.pres",snap.pres).catch(e=>hwarn("flipclock.persist",e));
+      DB.putMeta("timer.fs",snap.fs).catch(e=>hwarn("flipclock.persist",e));
+    }catch(e){hwarn("flipclock.persist",e);}
   },
   persistSoon(){clearTimeout(this._psT);this._psT=setTimeout(()=>this.persist(),800);}
 };
@@ -638,7 +638,7 @@ function fcPresWarnSecs(){
 function fcPresWarn(which,remSecs){
   const c=S.clock;
   if(!c.presSilent)FC_Audio.bell(c.volume,which==="final"?660:880,0.9);
-  try{if(navigator.vibrate&&c.presVibrate)navigator.vibrate(which==="final"?[200,100,200]:[140]);}catch(e){}
+  try{if(navigator.vibrate&&c.presVibrate)navigator.vibrate(which==="final"?[200,100,200]:[140]);}catch(e){hwarn("flipclock.fcPresWarn",e);}
   a11yAnnounce(which==="final"?`Final warning. ${a11yDur(remSecs)} remaining.`:`Warning. ${a11yDur(remSecs)} remaining.`);
   toast(which==="final"?"⚠ Final warning":"⚠ Warning");
 }
@@ -786,7 +786,7 @@ function a11yEnsure(){
 }
 /* Current accessible value — updated silently (aria-live=off), never announced per second. */
 function a11ySetValue(text){
-  try{const{val}=a11yEnsure();if(val.textContent!==text)val.textContent=text;}catch(e){}
+  try{const{val}=a11yEnsure();if(val.textContent!==text)val.textContent=text;}catch(e){hwarn("flipclock.a11ySetValue",e);}
 }
 /* Announce only key transitions (start/pause/resume/warnings/completion/laps) — never every second. */
 function a11yAnnounce(msg){
@@ -796,7 +796,7 @@ function a11yAnnounce(msg){
     ann.dataset.last=msg;ann.textContent="";
     const set=()=>{ann.textContent=msg;};
     if(typeof requestAnimationFrame==="function")requestAnimationFrame(set);else set();
-  }catch(e){}
+  }catch(e){hwarn("flipclock.set",e);}
 }
 function a11yDur(sec){
   sec=Math.max(0,Math.round(sec));
@@ -822,14 +822,14 @@ document.addEventListener("visibilitychange",()=>{
     if(!inst.mount.isConnected)continue;
     const str=inst.getString(Date.now());
     inst.clock.build(str);inst._lastStr=str;
-  }}catch(e){}
+  }}catch(e){hwarn("flipclock.fcWakeLock",e);}
   /* day may have changed while the app was in the background — refresh if so */
   try{
     const dk=dayKey();
     if(typeof _lastDayKey!=="undefined"&&dk!==_lastDayKey){
       _lastDayKey=dk;render();toast("🌅 New day — workspace refreshed");
     }
-  }catch(e){}
+  }catch(e){hwarn("flipclock.fcWakeLock",e);}
 });
 
 /* ---------- fullscreen experience ---------- */
@@ -856,7 +856,7 @@ function fcFullOpen(mode){
     <div class="fc-bottom" id="fcFullBottom"></div>`;
   document.body.appendChild(root);
   const el=root;
-  if(el.requestFullscreen)el.requestFullscreen().catch(()=>{});
+  if(el.requestFullscreen)el.requestFullscreen().catch(e=>hwarn("flipclock.fcFullOpen",e));
   renderFcFull();
   // burn-in protection: tiny drift, only after 5 idle minutes; any interaction restarts the wait
   let bx=0;
@@ -875,8 +875,8 @@ function fcFullClose(){
   clearTimeout(fcFullIdleT);clearInterval(fcBurnT);fcFullIdleT=fcBurnT=null;
   fcWakeLock(false); /* release immediately */
   const el=document.getElementById("fcFull");if(el)el.remove();
-  if(document.fullscreenElement&&document.fullscreenElement.id==="fcFull")document.exitFullscreen().catch(()=>{});
-  if(fcFullOpener){try{fcFullOpener.focus();}catch(e){}fcFullOpener=null;} /* keyboard focus back */
+  if(document.fullscreenElement&&document.fullscreenElement.id==="fcFull")document.exitFullscreen().catch(e=>hwarn("flipclock.fcFullClose",e));
+  if(fcFullOpener){try{fcFullOpener.focus();}catch(e){hwarn("flipclock.fcFullClose",e);}fcFullOpener=null;} /* keyboard focus back */
 }
 function fcFullTitle(){
   const m=fcFullMode;
@@ -931,7 +931,7 @@ function fcSyncCustom(secs){
   if(h)h.value=Math.floor(secs/3600);
   if(m)m.value=Math.floor(secs%3600/60);
   if(s)s.value=secs%60;
-  if(fcPanelInst){try{const str=fmtDur(secs);fcPanelInst.clock.set(str);fcPanelInst._lastStr=str;}catch(e){}}
+  if(fcPanelInst){try{const str=fmtDur(secs);fcPanelInst.clock.set(str);fcPanelInst._lastStr=str;}catch(e){hwarn("flipclock.fcSyncCustom",e);}}
 }
 function fcReadCustomSecs(){
   const g=id=>+((document.getElementById(id)||{}).value)||0;
@@ -1106,10 +1106,10 @@ const FC_ACTIONS={
   "fc-adj":(el,ds)=>fcAdjustFocus(+ds.v),
   "fc-cancel-focus":()=>{if(!FOCUS)return;if(!confirm("Cancel this focus session? It will be recorded as cancelled."))return;
     const f=FOCUS;if(f.timer)clearInterval(f.timer);FOCUS=null;
-    try{document.documentElement.classList.remove("focusing");}catch(e){}
+    try{document.documentElement.classList.remove("focusing");}catch(e){hwarn("flipclock.fcRefreshPanel",e);}
     const rec=buildSessionRecord(f,{status:"cancelled",finished:false});
     commit("cancel-session",()=>{S.focusSessions.push(rec);});
-    if(DB.available)DB.putMeta("focus",null).catch(()=>{});
+    if(DB.available)DB.putMeta("focus",null).catch(e=>hwarn("flipclock",e));
     document.title="Habitus OS — Research Command Center";
     Regions.sessions();updateMiniScore();
     TE.persistSoon();closeClock();viewFocus();toast("Session recorded as cancelled");},

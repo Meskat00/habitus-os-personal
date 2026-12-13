@@ -152,7 +152,7 @@ function topicModal(t,parentId){
     field("Topic","name",t.name,"e.g. Kohn–Sham equations")+
     `<div class="field-row"><div>${field("Subject","subject",t.subject,"DFT")}</div>
     <div><label class="f" for="mTPar">Parent topic</label><select class="input" id="mTPar" name="parentId" style="margin-top:.32rem">${pOpts}</select></div></div>`+
-    `<div class="field-row"><div><label class="f" for="mTMas">Mastery · <output id="tmOut" class="mono">${t.mastery}%</output></label><input type="range" id="mTMas" name="mastery" min="0" max="100" value="${t.mastery}" oninput="document.getElementById('tmOut').textContent=this.value+'%'"/></div>
+    `<div class="field-row"><div><label class="f" for="mTMas">Mastery · <output id="tmOut" class="mono">${t.mastery}%</output></label><input type="range" id="mTMas" name="mastery" min="0" max="100" value="${t.mastery}" data-out="tmOut"/></div>
     <div><label class="f" for="mTConf">Confidence (1–5)</label><select class="input" id="mTConf" name="confidence" style="margin-top:.32rem">${[1,2,3,4,5].map(i=>`<option${t.confidence===i?" selected":""}>${i}</option>`).join("")}</select></div></div>`+
     `<div class="field-row"><div><label class="f" for="mTStage">Stage</label><select class="input" id="mTStage" name="stage" style="margin-top:.32rem">${TOPIC_STAGES.map(s=>`<option${t.stage===s?" selected":""}>${s}</option>`).join("")}</select></div>
     <div>${field("Next review", "nextReview", t.nextReview||dayKey(), "", "date")}</div></div>`+
@@ -208,7 +208,7 @@ function resourceModal(r){
      <div class="field-row"><div><label class="f" for="mRQTopic">Quantum topic</label><select class="input" id="mRQTopic" name="quantumTopicId" style="margin-top:.32rem">${qOpts}</select></div>
      <div><label class="f" for="mRQStage">Roadmap stage</label><select class="input" id="mRQStage" name="quantumStage" style="margin-top:.32rem"><option value="">—</option>${Q_ROADMAP.map(s=>`<option value="${s.n}"${String(r.quantumStage)===String(s.n)?" selected":""}>Stage ${s.n} · ${esc(s.name)}</option>`).join("")}</select></div></div>
      <label class="f" for="mRQProg">Progress · <output id="rqProgOut" class="mono">${r.progress||0}%</output></label>
-     <input type="range" id="mRQProg" name="progress" min="0" max="100" value="${r.progress||0}" oninput="document.getElementById('rqProgOut').textContent=this.value+'%'"/></details>`,
+     <input type="range" id="mRQProg" name="progress" min="0" max="100" value="${r.progress||0}" data-out="rqProgOut"/></details>`,
     v=>{const obj={title:String(v.title||"").trim()||"Untitled",url:String(v.url||"").trim(),kind:v.kind,topicId:v.topicId||null,
       status:v.status,rating:+v.rating||0,notes:String(v.notes||"").trim(),
       quantum:!!v.quantum,quantumTopicId:v.quantumTopicId||null,
