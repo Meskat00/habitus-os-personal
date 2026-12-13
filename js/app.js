@@ -64,8 +64,8 @@ function backupAgeCheck(){
   const days=Math.floor((Date.now()-last)/864e5);
   if(days>=14)setTimeout(()=>toast(days>=30?`⚠ No external backup for ${days} days — export one from Settings → Data.`:`No external backup for ${days} days. Consider exporting from Settings → Data.`),2500);
 }
-function syncCollapseIcon(){const i=$("#navCollapseIco");if(i)i.textContent=S.theme.nav==="icons"?"▶":"◀";}
-function toggleNav(){commit("nav",()=>{S.theme.nav=S.theme.nav==="icons"?"full":"icons";});applyTheme();}
+function syncCollapseIcon(){const i=$("#navCollapseIco");if(i)i.style.transform=S.theme.nav==="icons"?"rotate(180deg)":"";}
+function toggleNav(){commit("nav",()=>{S.theme.nav=S.theme.nav==="icons"?"full":"icons";});applyTheme();renderNav();}
 
 /* ================================================================
    LAYER 9 — Router (shell renders once per route change)
@@ -260,7 +260,7 @@ const Actions={
   "set-accent":(el,ds)=>{commit("set-accent",()=>{S.theme.accent=ds.v;});$$('.swatches [data-action="set-accent"]').forEach(b=>{const on=b===el;b.classList.toggle("sel",on);b.setAttribute("aria-pressed",String(on));});applyTheme();},
   "set-bgfx":(el,ds)=>{commit("set-bgfx",()=>{S.theme.bgfx=ds.v;});segSelect(el);applyTheme();},
   "set-density":(el,ds)=>{commit("set-density",()=>{S.theme.density=ds.v;});segSelect(el);applyTheme();},
-  "set-nav":(el,ds)=>{commit("set-nav",()=>{S.theme.nav=ds.v;});segSelect(el);applyTheme();},
+  "set-nav":(el,ds)=>{commit("set-nav",()=>{S.theme.nav=ds.v;});segSelect(el);applyTheme();renderNav();},
   "set-motion":(el,ds)=>{commit("set-motion",()=>{S.motion=ds.v;});segSelect(el);applyMotion();},
   "set-period":(el,ds)=>{commit("set-period",()=>{S.preferredStudy=ds.v;});segSelect(el);},
   "toggle-role":(el,ds)=>{const r=ds.v;commit("toggle-role",()=>{const i=S.roles.indexOf(r);i>=0?S.roles.splice(i,1):S.roles.push(r);});const on=S.roles.includes(r);el.classList.toggle("sel",on);el.setAttribute("aria-pressed",String(on));},

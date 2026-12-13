@@ -62,12 +62,12 @@ function navGroupFor(rid){
 function renderNav(){
   const cur=route+(routeParam?"/"+routeParam:"");
   $("#nav").innerHTML=NAV.map(g=>{
-    const open=!!S.navOpen[g.group];
+    const open=S.theme.nav==="icons"||!!S.navOpen[g.group];
     const items=open?g.children.map(c=>{
       const isActive=c.id===cur;
-      return `<button class="nav-btn nav-sub ${isActive?"active":""}" data-route="${c.id}"${isActive?' aria-current="page"':""}><span class="ico" aria-hidden="true">${c.icon}</span><span class="txt">${c.label}</span></button>`;
+      return `<button class="nav-btn nav-sub ${isActive?"active":""}" data-route="${c.id}" title="${c.label}"${isActive?' aria-current="page"':""}><span class="ico" aria-hidden="true">${c.icon}</span><span class="txt">${c.label}</span></button>`;
     }).join(""):"";
-    return `<div class="nav-group"><button class="nav-group-head ${open?"open":""}" data-action="nav-group" data-g="${g.group}" aria-expanded="${open}"><span class="txt">${g.group}</span><span class="chev" aria-hidden="true">▾</span></button><div class="nav-group-items">${items}</div></div>`;
+    return `<div class="nav-group"><button class="nav-group-head ${open?"open":""}" data-action="nav-group" data-g="${g.group}" aria-expanded="${open}"><span class="txt">${g.group}</span><span class="chev" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5.5 9.5 6.5 6.5 6.5-6.5"/></svg></span></button><div class="nav-group-items">${items}</div></div>`;
   }).join("");
 }
 const viewHead=(title,sub,actions)=>`<div class="view-head"><div><h1 class="font-display">${title}</h1><p>${sub}</p></div>${actions?`<div class="head-actions">${actions}</div>`:""}</div>`;

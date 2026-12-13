@@ -81,9 +81,25 @@ body[data-bgfx="dots"] .grid-overlay{display:none}
 .score-mini{display:flex;align-items:center;gap:.7rem;padding:.7rem .8rem;border-radius:var(--radius);background:var(--surface);border:1px solid var(--border)}
 .score-mini b{font-size:1.35rem}
 .score-mini small{color:var(--muted);font-size:.75rem;line-height:1.3}
+.nav-group-head{display:flex;align-items:center;justify-content:space-between;width:100%;
+  padding:.85rem .75rem .3rem;border:none;background:transparent;cursor:pointer;font:inherit;
+  font-size:.66rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--faint);
+  transition:color .25s}
+.nav-group-head:hover{color:var(--muted)}
+.nav-group-head .chev{display:grid;place-items:center;transition:transform .3s cubic-bezier(.2,.8,.25,1)}
+.nav-group-head:not(.open) .chev{transform:rotate(-90deg)}
 body.nav-icons{--sidebar-w:76px}
-body.nav-icons .brand-name,body.nav-icons .brand-sub,body.nav-icons .nav-label,body.nav-icons .nav-btn .txt,body.nav-icons .side-foot .identity-card,body.nav-icons .side-foot .score-mini{display:none}
-body.nav-icons .nav-btn{justify-content:center}
+body.nav-icons .sidebar{padding:1.25rem .65rem;align-items:stretch}
+body.nav-icons .brand{justify-content:center;padding:.2rem 0}
+body.nav-icons .brand-name,body.nav-icons .brand-sub,body.nav-icons .nav-label,
+body.nav-icons .nav-btn .txt,body.nav-icons .nav-group-head,
+body.nav-icons .side-foot .identity-card,body.nav-icons .side-foot .score-mini{display:none}
+body.nav-icons .nav-group+.nav-group{border-top:1px solid var(--border);margin-top:.55rem;padding-top:.55rem}
+body.nav-icons .nav-btn{justify-content:center;padding:.62rem 0;gap:0}
+body.nav-icons .nav-btn .ico{width:auto}
+body.nav-icons .nav-btn .ico svg{width:20px;height:20px;min-width:20px}
+body.nav-icons .side-foot{align-items:center}
+#navCollapseIco{display:grid;place-items:center;transition:transform .3s cubic-bezier(.2,.8,.25,1)}
 .main{flex:1;min-width:0;display:flex;flex-direction:column}
 .topbar{display:flex;align-items:center;gap:1rem;padding:1rem 1.7rem;position:sticky;top:0;z-index:30;background:color-mix(in srgb,var(--bg0) 74%,transparent);backdrop-filter:blur(16px);border-bottom:1px solid var(--border)}
 .topbar .clock{font-weight:600;font-size:1.02rem;font-variant-numeric:tabular-nums}
