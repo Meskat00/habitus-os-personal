@@ -38,11 +38,13 @@ const appShell = () => document.getElementById("appShell");
 const authShell = () => document.getElementById("authShell");
 
 function started(){ window.__habitusStarted = true; }
-function showApp(){ const a=authShell(), s=appShell(); if(a)a.hidden=true; if(s)s.hidden=false; }
+function skipTarget(href, text){ const l=document.querySelector(".skip-link"); if(l){ l.setAttribute("href", href); l.textContent=text; } }
+function showApp(){ const a=authShell(), s=appShell(); if(a)a.hidden=true; if(s)s.hidden=false; skipTarget("#view", "Skip to content"); }
 function showAuth(forms){
   const a=authShell(), s=appShell(); if(s)s.hidden=true; if(a)a.hidden=false;
   const l=document.getElementById("authLoading"), f=document.getElementById("authForms");
   if(l)l.hidden=!!forms; if(f)f.hidden=!forms;
+  skipTarget("#authCard", "Skip to sign in");
 }
 function authError(msg, allowLocal){
   showAuth(true);

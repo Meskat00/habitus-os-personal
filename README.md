@@ -7,12 +7,15 @@ A personal physics, research and quantum-computing workspace: tasks, habits,
 a day planner, focus timer, journal, reviews, research and learning tools in
 one installable web app. It is built for one owner and syncs through Firebase.
 
-**Live app:** https://meskat00.github.io/habitus-os-personal/ (sign-in required)
+**Live app:** https://meskat00.github.io/habitus-os-personal/ (public preview;
+sign-in required for the workspace)
 
 ![Today view](docs/screenshots/today.png)
 
 ## Features
 
+- **Public preview:** the signed-out page explains the workspace with an interface
+  preview (sample data) and privacy links — no personal data is ever shown.
 - **Today:** must-win task, plan vs actual, capacity, daily alignment score and habits at a glance.
 - **Smart quick add:** type `Call lab tomorrow !high` or `Read paper fri` and the date and priority are filled in for you, with a live preview.
   Understands `today`, `tomorrow`, weekday names, `next week`, `in 3 days`, `2026-04-01`, `someday`, `!high` / `!low` and `*` for a top task.

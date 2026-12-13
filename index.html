@@ -1,6 +1,6 @@
 <!doctype html>
 <!-- ============================================================
-     HABITUS OS PRO 5.2.4 — Research Command Center
+     HABITUS OS PRO 5.3.0 — Research Command Center
      This file holds the page markup only. Styles live in css/,
      code in js/ (loaded in order below; each file is one or more
      LAYERs), and the Firebase SDK is self-hosted in vendor/.
@@ -24,7 +24,14 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
 <meta name="referrer" content="no-referrer"/>
 <meta name="robots" content="noindex, nofollow, noarchive"/>
-<meta name="description" content="Habitus OS — personal physics, research and quantum computing workspace"/>
+<meta name="description" content="Habitus OS — personal physics, research and quantum computing workspace: plan the day, track habits, focus deeply, and keep research moving. Private single-owner workspace."/>
+<link rel="canonical" href="https://meskat00.github.io/habitus-os-personal/"/>
+<meta property="og:type" content="website"/>
+<meta property="og:title" content="Habitus OS — Research Command Center"/>
+<meta property="og:description" content="Plan the day, track habits, focus deeply, and keep physics research and quantum computing moving — one private command center."/>
+<meta property="og:url" content="https://meskat00.github.io/habitus-os-personal/"/>
+<meta property="og:image" content="https://meskat00.github.io/habitus-os-personal/icons/icon-512.png"/>
+<meta name="twitter:card" content="summary"/>
 <script src="./js/config.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
@@ -34,14 +41,43 @@
 <body data-bgfx="aurora">
 <div id="authShell" hidden>
   <div class="auth-wrap">
-    <div class="auth-card" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+    <section class="auth-show" aria-label="About Habitus OS">
+      <p class="show-eyebrow">Built for one researcher</p>
+      <h2 class="show-title font-display">Research, habits and focus — <span class="grad">one command center.</span></h2>
+      <p class="show-copy">Habitus OS plans the day, builds the habits, protects deep-work time, and keeps physics research and quantum-computing learning moving — in one private, installable workspace that syncs only to its owner&rsquo;s devices.</p>
+      <div class="show-mock" aria-hidden="true">
+        <div class="mock-bar"><span class="mock-dot"></span><span class="mock-dot"></span><span class="mock-dot"></span><span class="mock-tab">Today</span></div>
+        <div class="mock-body">
+          <div class="mock-main">
+            <div class="mock-must"><small>Must-win today</small><strong>Finish the paper draft</strong></div>
+            <div class="mock-row"><span>Habits</span><span class="mock-dots"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></span></div>
+            <div class="mock-row"><span>Deep work</span><span class="mock-track"><i style="width:72%"></i></span></div>
+            <div class="mock-row"><span>Plan vs actual</span><span class="mock-track alt"><i style="width:54%"></i></span></div>
+          </div>
+          <div class="mock-ring"><span>82</span><small>alignment</small></div>
+        </div>
+      </div>
+      <p class="show-caption">Interface preview · sample data — the real workspace stays private.</p>
+      <ul class="show-feats">
+        <li><strong>Plan vs actual</strong><span>Drag-and-drop day timeline with reminders and a daily alignment score.</span></li>
+        <li><strong>Year in habits</strong><span>Daily check-ins, streaks, best streak and perfect days at a glance.</span></li>
+        <li><strong>Focus that travels</strong><span>Countdown, stopwatch and a full-screen flip clock that hands over between devices.</span></li>
+        <li><strong>Research workspace</strong><span>Papers, manuscripts, calculation runs, spaced review and quantum computing.</span></li>
+      </ul>
+      <div class="show-links">
+        <a href="https://github.com/Meskat00/habitus-os-personal" target="_blank" rel="noopener">View source on GitHub</a>
+        <a href="https://github.com/Meskat00/habitus-os-personal/blob/main/PRIVACY.md" target="_blank" rel="noopener">Privacy</a>
+        <span>Offline PWA · Encrypted backups · Owner-only sync</span>
+      </div>
+    </section>
+    <div class="auth-card" id="authCard" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="authTitle">
       <div class="auth-brand">
         <div class="brand-mark brand-mark-lg font-display" aria-hidden="true">H</div>
         <div class="auth-eyebrow">Personal research OS</div>
         <h1 id="authTitle" class="font-display">Habitus OS</h1>
         <p class="auth-tag">Physics · Research · Quantum Computing</p>
       </div>
-      <div id="authLoading"><p class="sub" style="margin:1.2rem 0">Starting…</p></div>
+      <div id="authLoading"><p class="sub auth-starting" role="status"><span class="spinner" aria-hidden="true"></span>Starting…</p></div>
       <div id="authForms" hidden>
         <button class="btn btn-primary auth-btn auth-google" id="googleSignIn" type="button"><span class="g-glyph" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47a5.52 5.52 0 0 1-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09A11.99 11.99 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.27 14.29A7.2 7.2 0 0 1 4.89 12c0-.8.14-1.57.38-2.29V6.62H1.29a12 12 0 0 0 0 10.76l3.98-3.09z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42A11.98 11.98 0 0 0 12 0 11.99 11.99 0 0 0 1.29 6.62l3.98 3.09C6.22 6.86 8.87 4.75 12 4.75z"/></svg></span>Continue with Google</button>
         <div class="auth-div" aria-hidden="true"><span>or</span></div>
