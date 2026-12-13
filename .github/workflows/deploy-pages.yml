@@ -1,5 +1,8 @@
 name: Deploy Habitus OS
 
+# Publishes only the app files (see tools/site-files.mjs) to GitHub Pages,
+# after the same checks as CI pass. Needs Settings → Pages → Source set to
+# "GitHub Actions".
 on:
   push:
     branches:
@@ -22,34 +25,42 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Verify required files
-        run: |
-          test -f index.html
-          test -f manifest.webmanifest
-          test -f sw.js
-          test -f offline.html
-          test -f .nojekyll
-          test -f robots.txt
-
       - name: Scan for forbidden private files
         run: |
-          if find . -type f \( \
+          if find . -path ./node_modules -prune -o -type f \( \
             -name "*.backup.json" -o \
             -name "*.private.json" -o \
             -name "*.export.json" -o \
             -name ".env" -o \
             -name "serviceAccount*.json" \
-          \) | grep -q .; then
+          \) -print | grep -q .; then
             echo "Forbidden private file detected."
             exit 1
           fi
 
       - name: Verify no Firebase Admin credentials
         run: |
-          if grep -rIl "private_key" --include="*.html" --include="*.js" --include="*.json" . | grep -v node_modules | grep -q .; then
+          if grep -rIl --exclude-dir=node_modules --exclude-dir=vendor "private_key" \
+            --include="*.html" --include="*.js" --include="*.mjs" --include="*.json" . | grep -q .; then
             echo "Possible private key material detected."
             exit 1
           fi
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+
+      - name: Build the site folder
+        run: npm run build
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
 
   deploy:
     needs: validate
@@ -58,16 +69,8 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
       - name: Configure Pages
         uses: actions/configure-pages@v5
-
-      - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: .
 
       - name: Deploy to GitHub Pages
         id: deployment

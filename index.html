@@ -10,6 +10,9 @@
 <html lang="en" data-theme="cockpit">
 <head>
 <meta charset="utf-8"/>
+<!-- Content security policy: only this site's own scripts run. Google sign-in needs
+     apis.google.com and the Firebase auth domain; data goes to *.googleapis.com. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleusercontent.com; connect-src 'self' https://*.googleapis.com https://apis.google.com; frame-src https://habitus-os-personal.firebaseapp.com https://accounts.google.com https://apis.google.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
 <title>Habitus OS — Research Command Center</title>
 <link rel="manifest" href="./manifest.webmanifest"/>
@@ -102,10 +105,12 @@
 <script src="./js/learn.js"></script>
 <script src="./js/lab.js"></script>
 <link rel="stylesheet" href="./css/flipclock.css"/>
+<link rel="stylesheet" href="./css/premium.css"/>
 <script src="./js/flipclock.js"></script>
 <script src="./js/quantum.js"></script>
 
 <script src="./js/sync.js"></script>
+<script src="./js/premium.js"></script>
 
 <script type="module" src="./js/cloud-boot.mjs"></script>
 

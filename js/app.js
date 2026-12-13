@@ -428,10 +428,14 @@ document.addEventListener("click",e=>{
 document.addEventListener("submit",e=>{
   if(e.target.id==="mForm"){e.preventDefault();Modal.submit();return;}
   if(e.target.id==="quickAdd"){e.preventDefault();
-    const title=String(new FormData(e.target).get("title")||"").trim();
-    if(!title)return;
-    commit("quick-add",()=>{S.tasks.unshift({id:uid(),title,priority:"med",due:dayKey(),done:false,doneDate:"",createdAt:dayKey()});});
-    e.target.reset();Regions.tasks();Regions.dashStats();Regions.dashScore();updateMiniScore();toast("Task added");
+    const raw=String(new FormData(e.target).get("title")||"").trim();
+    if(!raw)return;
+    /* Smart quick add (js/premium.js): dates and !priority in plain words. */
+    const q=parseQuickAdd(raw);const title=q.title||raw;
+    commit("quick-add",()=>{S.tasks.unshift({id:uid(),title,priority:q.priority,due:q.due,top:q.top,done:false,doneDate:"",createdAt:dayKey()});});
+    e.target.reset();const hint=$("#quickAddHint");if(hint)hint.textContent="";
+    Regions.tasks();Regions.dashStats();Regions.dashScore();updateMiniScore();
+    toast(q.parsed?"Task added · "+quickAddSummary(q):"Task added");
   }
 });
 document.addEventListener("change",e=>{

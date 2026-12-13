@@ -26,6 +26,8 @@ export function loadApp({ skip = ["js/boot.js", "js/pwa.js"], now } = {}) {
   win.IDBKeyRange = IDBKeyRange;
   win.matchMedia = win.matchMedia || (() => ({ matches: false, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {} }));
   win.scrollTo = () => {};
+  win.TextEncoder = win.TextEncoder || TextEncoder;
+  win.TextDecoder = win.TextDecoder || TextDecoder;
   win.HTMLCanvasElement.prototype.getContext = () => null;
   if (now) {
     const RealDate = win.Date;

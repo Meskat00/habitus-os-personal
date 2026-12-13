@@ -101,7 +101,7 @@ function dashTodayHTML(){
     <div class="card"><h3>Due today</h3><div class="sub" style="margin-bottom:.6rem">${todays.length?todays.length+" task(s) scheduled":"Nothing scheduled — enjoy the deep work."}</div>
       ${(()=>{const dq=dueReviewCount();return dq?`<button class="btn btn-ghost btn-sm" data-action="goto" data-v="learn" style="margin-bottom:.7rem">🎓 ${dq} review${dq>1?"s":""} due — start →</button>`:"";})()}
       <div id="dashTodayTasks">${todays.map(taskRow).join("")||emptyHTML("☕","No tasks due today.")}</div>
-      <form id="quickAdd"><div style="display:flex;gap:.6rem;margin-top:1rem"><input class="input" name="title" placeholder="Quick add a task…" autocomplete="off" aria-label="Quick add a task"/><button class="btn btn-primary" type="submit">Add</button></div></form></div>
+      <form id="quickAdd"><div style="display:flex;gap:.6rem;margin-top:1rem"><input class="input" name="title" placeholder="Quick add a task…" autocomplete="off" aria-label="Quick add a task" aria-describedby="quickAddHint"/><button class="btn btn-primary" type="submit">Add</button></div><div class="qa-hint sub" id="quickAddHint" aria-live="polite">Try: “Call lab tomorrow !high” or “Read paper fri”</div></form></div>
     <div class="card"><h3>Habits today</h3><div class="sub" style="margin-bottom:.8rem">Tap to check in</div>
       <div id="dashHabits">${S.habits.map(habitRowMini).join("")||emptyHTML("◎","No habits yet.")}</div>
       <button class="btn btn-ghost btn-sm" data-action="goto" data-v="habits" style="margin-top:.8rem">Manage habits →</button></div>
@@ -585,6 +585,7 @@ function viewHabits(){
   setHTML("#view",`
   ${viewHead(`Habit <span class="grad">Tracker</span>`,`${doneToday}/${S.habits.length} done today · targets: deep work ${S.deepWorkTarget} min/day · study ${S.studyTarget} min/day`,
     `<button class="btn btn-primary" data-action="add-habit">＋ New habit</button>`)}
+  ${habitYearHTML()}
   <div class="grid g2" id="habitGrid">${S.habits.map(habitCardHTML).join("")||`<div class="card">${emptyHTML("◎","No habits yet.")}</div>`}</div>`);
 }
 const RES_TABS=[["projects","Projects"],["calculations","Calculations"],["manuscripts","Manuscripts"]];
@@ -811,6 +812,7 @@ function viewSettings(){
   <div class="card q-card" id="setAnchor-quantum" style="margin-top:1rem"><div class="plan-col-head"><h3>Ψ Quantum Computing</h3><button class="btn btn-ghost btn-xs" data-route="learn/quantum">Workspace →</button></div>
     ${qSettingsHTML()}
   </div>
+  ${premiumSettingsHTML()}
   <div class="card" id="setAnchor-diag" style="margin-top:1rem"><div class="plan-col-head"><h3>🔍 Diagnostics</h3>
     <div style="display:flex;gap:.4rem;flex-wrap:wrap">
       <button class="btn btn-sm" data-action="diag-scan">Run integrity scan</button>
