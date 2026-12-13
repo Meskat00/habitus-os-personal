@@ -790,9 +790,12 @@ function trashListHTML(){
     <button class="icon-btn" data-action="trash-purge" data-tid="${t.tid}" aria-label="Delete forever">✕</button></div>`).join("");
 }
 /* ---------- focus persistence + recovery ---------- */
-const persistFocusSoon=debounce(()=>{
+/* Saves at most once a second. Not a debounce: tickFocus calls this every 500 ms
+   while a session runs, and a debounce would keep postponing the save forever. */
+const persistFocusSoon=(()=>{let t=null;return()=>{if(t)return;t=setTimeout(()=>{t=null;persistFocusNow();},1000);};})();
+function persistFocusNow(){
   if(!DB.available)return;
-  if(!FOCUS){DB.putMeta("focus",null).catch(e=>hwarn("durability.trashListHTML",e));return;}
+  if(!FOCUS){DB.putMeta("focus",null).catch(e=>hwarn("durability.persistFocus",e));return;}
   const f=FOCUS,lk=f.link||{};
   DB.putMeta("focus",{
     id:f.id,type:f.type,subject:f.subject,
@@ -808,12 +811,34 @@ const persistFocusSoon=debounce(()=>{
     linkedTaskId:lk.taskId||null,linkedProjectId:lk.projectId||null,
     linkedPlannerBlockId:lk.blockId||null,linkedLearningTopicId:lk.topicId||null,
     linkedQuantumTopicId:lk.quantumTopicId||null,linkedQuantumProjectId:lk.quantumProjectId||null,
-    link:f.link||null,plannedMin:f.plannedMin,savedAt:Date.now()}).catch(e=>hwarn("durability.trashListHTML",e));
-},1000);
+    link:f.link||null,plannedMin:f.plannedMin,savedAt:Date.now()}).catch(e=>hwarn("durability.persistFocus",e));
+}
 /* ---------- unified timer recovery: focus, stopwatch, break, presentation, immersive ---------- */
 /* (old interval-based focusTickFn removed — TE.checkFocus is the single completion path) */
 let TR_RECOVERY=[];
 const trTime=t=>{try{return new Date(t).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"});}catch(e){return "";}};
+/* The saved focus record uses adjustedTotalSeconds/remainingSeconds (see persistFocusSoon);
+   older saves used total/left. Returns the record with time left as of now, or null. */
+function trFocusRecord(foc,now){
+  if(!foc)return null;
+  const total=foc.adjustedTotalSeconds??foc.total;
+  const saved=foc.remainingSeconds??foc.left;
+  if(!total||saved==null)return null;
+  const left=foc.paused?saved:Math.max(0,saved-(now-(foc.savedAt||now))/1000);
+  if(left<30)return null;
+  return{...foc,total,left,remainingSeconds:left};
+}
+/* Words for the recovery box, built from what it actually offers. */
+function trIntro(items){
+  const timers=items.filter(it=>it.kind!=="fs");
+  if(!timers.length)return{title:"Clock panel was open",
+    sub:"The page reloaded while the clock panel was open.",
+    text:"Reopen the clock panel where you left it, or dismiss this."};
+  const n=timers.length;
+  return{title:"Unfinished timers",sub:"Interrupted by reload. Pick up where you left off.",
+    text:n===1?"One timer was still running when the page reloaded. Choose what to do with it."
+      :`${n} timers were still running when the page reloaded. Choose what to do with each one.`};
+}
 async function recoverTimers(){
   if(!DB.available)return;
   const now=Date.now();
@@ -825,12 +850,9 @@ async function recoverTimers(){
       DB.getMeta("timer.fs").catch(()=>null)]);
   }catch(e){return;}
   TR_RECOVERY=[];
-  if(foc&&foc.total){
-    let left=foc.left;
-    if(!foc.paused)left=Math.max(0,foc.left-(now-foc.savedAt)/1000);
-    if(left>=30)TR_RECOVERY.push({kind:"focus",rec:{...foc,left}});
-    else DB.putMeta("focus",null).catch(e=>hwarn("durability.recoverTimers",e));
-  }
+  const focRec=trFocusRecord(foc,now);
+  if(focRec)TR_RECOVERY.push({kind:"focus",rec:focRec});
+  else if(foc)DB.putMeta("focus",null).catch(e=>hwarn("durability.recoverTimers",e));
   if(sw&&(sw.running||(sw.elapsed||0)>5000))TR_RECOVERY.push({kind:"sw",rec:sw});
   if(brk&&brk.endsAt>now-30*60000)TR_RECOVERY.push({kind:"brk",rec:brk});
   if(pres&&(pres.running||(pres.elapsed||0)>5000)&&!pres.finished)TR_RECOVERY.push({kind:"pres",rec:pres});
@@ -843,8 +865,8 @@ function trItemHTML(it,i){
     <div class="t" style="flex:1"><b>${icon} ${esc(title)}</b><small>${sub}</small></div>
     <div style="display:flex;gap:.35rem;flex-wrap:wrap;justify-content:flex-end">${btns}</div></div>`;
   const B=(act,label,primary)=>`<button class="btn ${primary?"btn-primary":"btn-ghost"} btn-xs" data-action="${act}" data-i="${i}">${label}</button>`;
-  if(it.kind==="focus")return row("◉","Focus session",`${esc(r.subject||"Session")} · ${Math.ceil(r.left/60)} min left · started ${when}`,
-    B("tr-focus-resume","Resume",1)+B("tr-focus-discard","Discard"));
+  if(it.kind==="focus")return row("◉","Focus session",`${esc(r.subject||"Session")} · ${Math.ceil(r.left/60)} min left · started ${trTime(r.startedAt||r.savedAt)}`,
+    B("tr-focus-resume","Resume",1)+B("tr-focus-interrupt","Save as interrupted")+B("tr-focus-discard","Discard"));
   if(it.kind==="sw")return row("⏱","Stopwatch",`${a11yDur((r.elapsed||0)/1000)} elapsed · ${(r.laps||[]).length} laps · started ${when}`,
     B("tr-sw-resume","Resume",1)+B("tr-sw-interrupt","Save as interrupted")+B("tr-sw-discard","Discard"));
   if(it.kind==="brk"){const left=Math.max(0,Math.round((r.endsAt-Date.now())/1000));
@@ -857,14 +879,37 @@ function trItemHTML(it,i){
 }
 function trRender(){
   if(!TR_RECOVERY.length){Modal.close();return;}
-  openModal("Unfinished timers","Interrupted by reload — pick up where you left off.",
-    `<p class="ob-sub2">An unfinished timer was found. <b>Resume</b> it, <b>save as interrupted</b>, or <b>discard</b> it.</p>
+  const t=trIntro(TR_RECOVERY);
+  openModal(t.title,t.sub,
+    `<p class="ob-sub2">${esc(t.text)}</p>
      <div style="display:flex;flex-direction:column;gap:.5rem;margin-top:.6rem">
      ${TR_RECOVERY.map((it,i)=>trItemHTML(it,i)).join("")}</div>`,
-    null,"","");
+    null,"","","Decide later");
+}
+/* A recovered focus session saved as interrupted: counts only the time focused before the reload. */
+function trInterruptedFocus(r){
+  const end=r.savedAt||Date.now(),total=r.total||0;
+  const done=Math.max(0,Math.round(total-(r.remainingSeconds??r.left??total)));
+  const start=r.startedAt||end-done*1000;
+  return{id:r.id||uid(),date:dayKey(new Date(start)),type:r.type||"Focus",subject:r.subject||"Session",
+    originalPlannedSeconds:r.originalPlannedSeconds||Math.round(total),adjustedTotalSeconds:Math.round(total),
+    actualWallSeconds:Math.max(0,Math.round((end-start)/1000)),actualFocusedSeconds:done,
+    pausedSeconds:Math.round((r.accumulatedPausedMs||0)/1000),overtimeSeconds:0,
+    minutes:Math.max(1,Math.round(done/60)),distractions:r.distractions||0,quality:3,
+    taskId:r.linkedTaskId||null,projectId:r.linkedProjectId||null,blockId:r.linkedPlannerBlockId||null,
+    linkedQuantumTopicId:r.linkedQuantumTopicId||null,linkedQuantumProjectId:r.linkedQuantumProjectId||null,
+    outcome:"",difficulty:3,energy:3,note:"Recovered after reload — saved as interrupted",
+    startedAt:start,endedAt:end,status:"interrupted",
+    plannedStart:start,plannedEnd:start+Math.round(total)*1000,plannedDuration:r.originalPlannedSeconds||Math.round(total),
+    actualStart:start,actualEnd:end,actualFocusedDuration:done,adjustedDuration:Math.round(total),
+    pauseDuration:Math.round((r.accumulatedPausedMs||0)/1000),overtimeDuration:0,
+    adjustments:(r.adjustments||[]).slice(),completed:false,
+    plannedMin:Math.round((r.originalPlannedSeconds||total)/60),overtimeMin:0,
+    pausedMin:Math.round((r.accumulatedPausedMs||0)/60000)};
 }
 function trNext(){TR_RECOVERY.shift();trRender();}
-function trClear(kind){try{DB.putMeta(kind==="focus"?"focus":"timer."+kind,null).catch(e=>hwarn("durability.trClear",e));}catch(e){hwarn("durability.trClear",e);}}
+const TR_KEYS={focus:"focus",sw:"timer.sw",brk:"timer.break",pres:"timer.pres",fs:"timer.fs"};
+function trClear(kind){try{DB.putMeta(TR_KEYS[kind]||"timer."+kind,null).catch(e=>hwarn("durability.trClear",e));}catch(e){hwarn("durability.trClear",e);}}
 const TR_ACTIONS={
   "tr-focus-resume":(el,ds)=>{const r=TR_RECOVERY[+ds.i].rec;
     /* same session ID, original start, previous pauses/adjustments/overtime — no duplicate session */
@@ -879,6 +924,9 @@ const TR_ACTIONS={
       plannedMin:Math.round((r.originalPlannedSeconds||total*60)/60)||Math.max(1,Math.round(total/60)),
       adjustments:r.adjustments||[]};
     trClear("focus");TE.kick();trNext();go("focus");toast("Session resumed ◉ — same session, history kept");},
+  "tr-focus-interrupt":(el,ds)=>{const r=TR_RECOVERY[+ds.i].rec;
+    commit("tr-focus",()=>{S.focusSessions.push(trInterruptedFocus(r));});
+    Regions.sessions();trClear("focus");trNext();toast("Saved as interrupted ✓");},
   "tr-focus-discard":()=>{trClear("focus");trNext();},
   "tr-sw-resume":(el,ds)=>{const r=TR_RECOVERY[+ds.i].rec;
     const awayMs=Math.max(0,Date.now()-(r.savedAt||Date.now()));

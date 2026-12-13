@@ -1,5 +1,5 @@
 "use strict";
-const BUILD="5.2.0"; /* bump every release; shown in Settings + DB dialog */
+const BUILD="5.2.1"; /* bump every release; shown in Settings + DB dialog */
 /* ---------- application namespace (single public surface) ---------- */
 window.Habitus=window.Habitus||{};
 /* Recoverable diagnostics log: noncritical failures land here, never thrown to the user.
@@ -246,7 +246,7 @@ const Toast={
 const toast=(m,ms)=>Toast.show(m,ms);
 const Modal={
   onSubmit:null,opener:null,
-  open({icon,title,sub,body,onSubmit,submitLabel}){
+  open({icon,title,sub,body,onSubmit,submitLabel,closeLabel}){
     this.opener=document.activeElement;this.onSubmit=onSubmit;
     const root=$("#modalRoot");
     root.innerHTML=
@@ -255,9 +255,11 @@ const Modal={
         <div><h2 class="font-display">${esc(title)}</h2>${sub?`<div class="m-sub">${esc(sub)}</div>`:""}</div>
         <button type="button" class="icon-btn" data-action="m-close" title="Close (Esc)" aria-label="Close dialog">✕</button></div>
       <form id="mForm"><div class="modal-body">${body}</div>
-        <div class="modal-foot">
-          <button type="button" class="btn btn-ghost" data-action="m-close">Cancel</button>
-          <button type="submit" class="btn btn-primary">${esc(submitLabel||"Save")} →</button>
+        <div class="modal-foot">${onSubmit
+          ?`<button type="button" class="btn btn-ghost" data-action="m-close">Cancel</button>
+          <button type="submit" class="btn btn-primary">${esc(submitLabel||"Save")} →</button>`
+          /* no submit handler: the choices live in the body, so offer only a way out */
+          :`<button type="button" class="btn btn-ghost" data-action="m-close">${esc(closeLabel||"Close")}</button>`}
         </div>
       </form></div></div>`;
     const back=$(".modal-back",root);
@@ -288,8 +290,8 @@ const Modal={
     const fn=this.onSubmit;this.close();if(fn)fn(v);
   }
 };
-function openModal(title,sub,bodyHTML,onSubmit,submitLabel,icon){
-  Modal.open({icon,title,sub,body:bodyHTML,onSubmit,submitLabel});
+function openModal(title,sub,bodyHTML,onSubmit,submitLabel,icon,closeLabel){
+  Modal.open({icon,title,sub,body:bodyHTML,onSubmit,submitLabel,closeLabel});
 }
 const field=(label,name,val,ph,type)=>`<label class="f">${esc(label)}<input class="input" style="margin-top:.32rem" name="${esc(name)}" type="${type||"text"}" value="${esc(val??"")}" placeholder="${esc(ph||"")}"/></label>`;
 

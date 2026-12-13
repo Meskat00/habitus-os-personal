@@ -107,3 +107,67 @@ test("pages fit the screen without sideways scrolling", async ({ page }) => {
     expect(scrollW, `${r}: page scrolls sideways`).toBeLessThanOrEqual(layout + 1);
   }
 });
+
+// Open the immersive clock in a mode, optionally during a focus session, then reload.
+async function reloadWithImmersive(page, mode, withFocus) {
+  await startLocal(page);
+  await page.evaluate(
+    ([mode, withFocus]) => {
+      /* global S, startFocusSession, fcFullOpen */
+      S.clock.keepImmersive = true; // headless Chrome leaves native fullscreen at once
+      if (withFocus) startFocusSession("Focus", "Thesis chapter", 25, {});
+      fcFullOpen(mode);
+    },
+    [mode, withFocus],
+  );
+  await expect(page.locator("#fcFull")).toBeVisible();
+  await page.waitForTimeout(1500); // timers are saved shortly after a change
+  await page.reload();
+  const box = page.locator("#modalRoot .modal");
+  await expect(box).toBeVisible();
+  return box;
+}
+
+test("reload with only the clock open: the box offers just reopen or dismiss", async ({ page }) => {
+  const errors = watchErrors(page);
+  const box = await reloadWithImmersive(page, "clock", false);
+  await expect(box.locator("h2")).toHaveText("Clock panel was open");
+  await expect(box).not.toContainText(/save as interrupted/i);
+  await expect(box.locator('button[type="submit"]')).toHaveCount(0);
+  await expect(box.locator(".modal-foot button")).toHaveText(["Decide later"]);
+  await box.getByRole("button", { name: "Dismiss" }).click();
+  await expect(page.locator("#modalRoot .modal")).toHaveCount(0);
+  await page.reload();
+  await page.waitForTimeout(1200);
+  await expect(page.locator("#modalRoot .modal")).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test("reload during a focus countdown: the session can be resumed, saved or discarded", async ({ page }) => {
+  const errors = watchErrors(page);
+  const box = await reloadWithImmersive(page, "countdown", true);
+  await expect(box.locator("h2")).toHaveText("Unfinished timers");
+  await expect(box).toContainText("Thesis chapter");
+  for (const name of ["Resume", "Save as interrupted", "Discard", "Reopen panel", "Dismiss"]) {
+    await expect(box.getByRole("button", { name, exact: true })).toBeVisible();
+  }
+  await box.getByRole("button", { name: "Save as interrupted" }).click();
+  await expect(box.locator("h2")).toHaveText("Clock panel was open");
+  await box.getByRole("button", { name: "Dismiss" }).click();
+  await expect(page.locator("#modalRoot .modal")).toHaveCount(0);
+  const saved = await page.evaluate(() => S.focusSessions.filter((x) => x.status === "interrupted").map((x) => x.subject));
+  expect(saved).toEqual(["Thesis chapter"]);
+  expect(errors).toEqual([]);
+});
+
+test("reload during a focus countdown: Resume carries on the same session", async ({ page }) => {
+  const errors = watchErrors(page);
+  const box = await reloadWithImmersive(page, "countdown", true);
+  const id = await page.evaluate(() => DB.getMeta("focus").then((f) => f.id)); /* global DB */
+  await box.getByRole("button", { name: "Resume", exact: true }).click();
+  const f = await page.evaluate(() => ({ id: FOCUS && FOCUS.id, subject: FOCUS && FOCUS.subject, left: FOCUS && FOCUS.left })); /* global FOCUS */
+  expect(f.id).toBe(id);
+  expect(f.subject).toBe("Thesis chapter");
+  expect(f.left).toBeGreaterThan(24 * 60);
+  expect(errors).toEqual([]);
+});
