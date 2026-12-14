@@ -421,11 +421,12 @@ function fcModeSeg(cur){
 /* ---------- Meskat's clock, embedded + linked to activity tracking ---------- */
 const FC_MODE_MAP={clock:"clock",countdown:"focus",focus:"focus",timer:"timer",stopwatch:"stopwatch",presentation:"timer"};
 let fcTrack={subject:"",type:"Deep Work",distractions:0,bookId:null};
-function fcClockFrame(){return document.querySelector(".fc-clock-frame");}
+/* the clock window (if open) wins over a clock embedded in the page */
+function fcClockFrame(){return document.getElementById("fcMyClock")||document.querySelector(".fc-clock-frame");}
 let fcPendingCmds=[];
 function fcClockCmdSoon(cmd,data){fcPendingCmds.push([cmd,data]);}
-function fcClockCmd(cmd,data){
-  const f=fcClockFrame();
+function fcClockCmd(cmd,data,frame){
+  const f=frame||fcClockFrame();
   if(f&&f.contentWindow)f.contentWindow.postMessage(Object.assign({type:"habitus-clock-cmd",cmd},data||{}),location.origin==="null"?"*":location.origin);
 }
 function fcLogClockSession({type,subject,minutes,note}){
@@ -443,18 +444,19 @@ function fcLogClockSession({type,subject,minutes,note}){
   return sess;
 }
 window.addEventListener("message",e=>{
-  const fr=fcClockFrame();
-  if(!fr||e.source!==fr.contentWindow||(location.origin!=="null"&&e.origin!==location.origin))return;
+  const fr=[...document.querySelectorAll(".fc-clock-frame")].find(f=>f.contentWindow===e.source);
+  if(!fr||(location.origin!=="null"&&e.origin!==location.origin))return;
   const d=e.data||{};if(d.type!=="habitus-clock")return;
   if(d.event==="ready"){
-    if(FOCUS&&!FOCUS.paused)fcClockCmd("start-focus",{minutes:Math.max(1,Math.round(FOCUS.left/60))});
-    const q=fcPendingCmds;fcPendingCmds=[];q.forEach(([c,data])=>fcClockCmd(c,data));
+    if(FOCUS&&!FOCUS.paused)fcClockCmd("start-focus",{minutes:Math.max(1,Math.round(FOCUS.left/60))},fr);
+    const q=fcPendingCmds;fcPendingCmds=[];q.forEach(([c,data])=>fcClockCmd(c,data,fr));
     rdSendClock(fcTrack.bookId||undefined);
   }
   else if(d.event==="pick-title"){fcTrack.bookId=d.bookId?String(d.bookId):null;}
   else if(d.event==="add-title"){rdClockAddTitle(d.title);}
   else if(d.event==="session-pages"){rdClockPages(d.clockId,d.pages);}
   else if(d.event==="open-insights"){closeClock();go("reading");}
+  else if(d.event==="close"){closeClock();}
   else if(d.event==="focus-stopped"){if(!FOCUS)rdLogClockSession(d);}
   else if(d.event==="focus-paused"){
     if(FOCUS&&!FOCUS.paused&&d.phase==="focus"){FOCUS.paused=true;FOCUS.pauseStart=Date.now();FOCUS.status="paused";a11yAnnounce("Session paused.");}
@@ -472,7 +474,8 @@ window.addEventListener("message",e=>{
     else fcLogClockSession({minutes:(d.durationMs||25*60000)/60000,note:"Focus session from My Clock"});
   }
   else if(d.event==="timer-complete"){
-    fcLogClockSession({minutes:(d.durationMs||0)/60000,note:"Timer session from My Clock"});
+    if(d.startedAt)rdLogClockSession(d); /* exact start, end and time; Done counts the time so far */
+    else fcLogClockSession({minutes:(d.durationMs||0)/60000,note:"Timer session from My Clock"});
   }
   else if(d.event==="stopwatch-finished"){
     const laps=(d.laps||[]).length;
@@ -496,8 +499,8 @@ function openClock(mode){
       <span><a class="fc-btn" href="./clock.html" target="_blank" rel="noopener" title="Open clock full page">${FC_I.maximize} Full page</a>
       <button class="fc-btn fc-close" data-action="fc-close" title="Close (Esc)" aria-label="Close clock">${FC_I.x}</button></span>
     </div>
-    <iframe id="fcMyClock" class="fc-clock-frame fc-tool-frame" title="My flip clock timer" src="./clock.html?embed=1&mode=${m}"></iframe>
-    <div class="fc-sub" style="margin-top:.7rem">Linked to Habitus tracking — finished Focus and Timer sessions, and stopwatch runs over 30s, are logged automatically. Pick the book you are reading in the clock’s Focus mode and its time and pages go to Reading &amp; Focus.</div>
+    <iframe id="fcMyClock" class="fc-clock-frame fc-tool-frame" title="My flip clock timer" src="./clock.html?embed=1&overlay=1&mode=${m}"></iframe>
+    <div class="fc-sub" style="margin-top:.7rem">Linked to Habitus tracking — finished Focus and Timer sessions, and stopwatch runs over 30s, are logged automatically. Press <b>Done</b> to stop early and keep the time so far. Pick the book you are reading in the clock’s Focus mode and its time and pages go to Reading &amp; Focus.</div>
   </div>`;
   root.addEventListener("click",e=>{if(e.target===root)closeClock();});
   document.body.appendChild(root);
