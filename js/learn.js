@@ -98,7 +98,7 @@ function topicRowHTML(t,depth){
 }
 function topicMapHTML(){
   const roots=S.topics.filter(t=>!t.parentId||!byId(S.topics,t.parentId));
-  if(!roots.length)return `<div class="card">${emptyHTML(UI_I.grad,"No topics yet. Add the subjects you're learning, then their subtopics.")}</div>`;
+  if(!roots.length)return `<div class="card">${emptyHTML(UI_I.grad,"No topics yet. Add the subjects you're learning, then their subtopics.",`<button class="btn btn-primary btn-sm" data-action="add-topic">${UI_I.plus} New topic</button>`)}</div>`;
   const all=id=>{const k=S.topics.filter(x=>x.parentId===id);return k.concat(...k.map(x=>all(x.id)));};
   return roots.map(r=>{
     const sub=all(r.id),m=+r.mastery||0,due=[r,...sub].filter(x=>(x.nextReview||"")<=dayKey()).length;
@@ -181,9 +181,9 @@ function learnTabsHTML(){
   return `<div class="seg lx-tabs" role="tablist" aria-label="Learn">${LEARN_TABS.map(([id,label])=>`<button role="tab" aria-selected="${learnTab===id}" class="${learnTab===id?"sel":""}" data-action="learn-tab" data-v="${id}">${label}${n[id]?`<span class="lx-count">${n[id]}</span>`:""}</button>`).join("")}</div>`;
 }
 const LEARN_HEAD={
-  topics:[`Topic <span class="grad">Map</span>`,"What you’re learning, how well you know it, and what needs work."],
-  review:[`Spaced <span class="grad">Review</span>`,"Each topic and problem comes back just before you would forget it."],
-  problems:[`Problem <span class="grad">Log</span>`,"Every mistake, why it happened, and the lesson you took from it."]};
+  topics:[`Topics`,"What you’re learning, how well you know it, and what needs work."],
+  review:[`Spaced review`,"Each topic and problem comes back just before you would forget it."],
+  problems:[`Problems`,"Every mistake, why it happened, and the lesson you took from it."]};
 function viewLearn(){
   if(learnTab==="quantum"){QuantumWorkspace.render();return;}
   const q=reviewQueue(),[title,sub]=LEARN_HEAD[learnTab]||LEARN_HEAD.topics;
@@ -194,7 +194,7 @@ function viewLearn(){
     <div class="card"><div class="plan-col-head"><h3>Needs attention</h3><span class="sub">Low mastery or accuracy</span></div><div id="weakTopics">${weakTopicsHTML()}</div></div>`;
   let body="";
   if(learnTab==="topics"){
-    body=`<div class="lx-layout"><div class="lx-main" id="topicMap">${topicMapHTML()}</div><aside class="lx-side">${side}</aside></div>`;
+    body=`<div class="lx-layout"><div class="lx-main" id="topicMap">${topicMapHTML()}</div><aside class="lx-side"><div class="card"><div class="plan-col-head"><h3>Needs attention</h3><span class="sub">Low mastery or accuracy</span></div><div id="weakTopics">${weakTopicsHTML()}</div></div></aside></div>`;
   }else if(learnTab==="review"){
     body=`<div class="lx-layout"><div class="lx-main">${reviewHeroHTML()}
       <div class="card"><div class="plan-col-head"><h3>Queue</h3><span class="sub">Oldest first</span></div><div id="learnQueue">${learnQueueHTML()}</div></div></div>
@@ -208,7 +208,7 @@ function viewLearn(){
         <div class="card"><div class="plan-col-head"><h3>Needs attention</h3><span class="sub">Low mastery or accuracy</span></div><div id="weakTopics">${weakTopicsHTML()}</div></div></aside></div>`;
   }
   /* The sidebar lists each Learn section, so the page has no second tab strip. */
-  setHTML("#view",`${viewHead(title,sub,acts)}${learnStatsHTML()}${body}`);
+  setHTML("#view",`${viewHead(title,sub,acts)}${learnTab==="review"?learnStatsHTML():""}${body}`);
 }
 /* ---------- topic modal ---------- */
 const TOPIC_STAGES=["learning","practicing","review","mastered"];

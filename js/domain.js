@@ -70,6 +70,13 @@ function toggleHabit(id){
   const h=byId(S.habits,id);if(!h)return;
   commit("toggle-habit",()=>{h.history=h.history||{};const k=dayKey();if(h.history[k])delete h.history[k];else h.history[k]=true;});
   Regions.habits();Regions.dashScore();Regions.dashStats();Regions.dashToday();updateMiniScore();
+  if(h.history[dayKey()])popCheck(id);
+}
+/* checking something off answers with a small pop and a drawn tick (only the box you pressed) */
+function popCheck(id){
+  if(document.documentElement.dataset.motionEffective==="reduced")return;
+  const sel=`.check.on[data-id="${String(id).replace(/["\\]/g,"")}"]`;
+  document.querySelectorAll(sel).forEach(el=>{el.classList.remove("just");void el.offsetWidth;el.classList.add("just");});
 }
 function countUp(el,target,dec){
   dec=dec||0;
@@ -91,7 +98,7 @@ function fuzzy(hay,needle){
    LAYER 6 — Templates + surgical region patchers
 ================================================================ */
 function setHTML(sel,html){const el=$(sel);if(el)el.innerHTML=html;}
-function emptyHTML(big,msg){return `<div class="empty"><div class="big">${big}</div>${esc(msg)}</div>`;}
+function emptyHTML(big,msg,act){return `<div class="empty"><div class="big">${big}</div>${esc(msg)}${act?`<div class="empty-act">${act}</div>`:""}</div>`;}
 function segSelect(el){
   const group=el.closest(".seg");if(!group)return;
   $$("button",group).forEach(b=>{b.classList.remove("sel");b.setAttribute("aria-pressed","false");});
@@ -107,7 +114,15 @@ function taskRow(x){
 }
 function tasksListHTML(){
   const list=S.tasks.filter(x=>taskFilter==="all"?true:taskFilter==="done"?x.done:!x.done);
-  return list.map(taskRow).join("")||`<div class="card">${emptyHTML(UI_I.check,"Nothing here. Clear skies.")}</div>`;
+  if(!list.length)return `<div class="card">${emptyHTML(UI_I.check,taskFilter==="done"?"Nothing finished yet.":"No open tasks. Add the next thing you need to do.",taskFilter==="done"?"":`<button class="btn btn-primary btn-sm" data-action="add-task">${UI_I.plus} New task</button>`)}</div>`;
+  if(taskFilter==="done")return list.map(taskRow).join("");
+  const t=dayKey(),wk=dayKey(addDays(new Date(),7));
+  const shown=list.filter(x=>x.done||!(x.top&&taskFilter==="open")); /* top priority already sits above */
+  const groups=[["Overdue",x=>!x.done&&x.due&&x.due<t],["Today",x=>!x.done&&x.due===t],["Next 7 days",x=>!x.done&&x.due>t&&x.due<=wk],
+    ["Later",x=>!x.done&&x.due>wk],["No date",x=>!x.done&&!x.due],["Done",x=>x.done]];
+  const out=groups.map(([label,fn])=>{const g=shown.filter(fn).sort((a,b)=>(a.due||"9").localeCompare(b.due||"9"));
+    return g.length?`<section class="task-sec${label==="Overdue"?" late":""}"><h4 class="sec-h">${label} <span class="lx-count">${g.length}</span></h4>${g.map(taskRow).join("")}</section>`:"";}).join("");
+  return out||`<p class="sub">Your top-priority task is above.</p>`;
 }
 function topTasksHTML(){
   const top=S.tasks.filter(x=>x.top&&!x.done);
@@ -258,7 +273,12 @@ const Regions={
   dashScore(){setHTML("#dashScore",dashScoreHTML());},
   dashStats(){setHTML("#dashStats",dashStatsHTML());},
   dashWater(){setHTML("#dashWater",dashWaterHTML());},
-  dashToday(){setHTML("#dashToday",dashTodayHTML());setHTML("#todaySess",todaySessHTML());},
+  dashToday(){
+    /* keep what you were typing in quick add */
+    const qa=document.querySelector("#quickAdd input"),typed=qa?qa.value:"",had=qa&&document.activeElement===qa;
+    setHTML("#dashToday",dashTodayHTML());setHTML("#todayHabits",habitsTodayHTML());setHTML("#todaySess",todaySessHTML());
+    const qb=document.querySelector("#quickAdd input");if(qb){qb.value=typed;if(had)qb.focus();}
+  },
   journalPast(){setHTML("#journalPast",journalPastHTML());},
   reviewPast(){setHTML("#reviewPast",reviewPastHTML());},
   learnQueue(){if(route==="learn"){viewLearn();return;}setHTML("#learnQueue",learnQueueHTML());},

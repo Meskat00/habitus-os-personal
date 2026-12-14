@@ -83,6 +83,22 @@ function renderNav(){
   }).join("");
   const sb=document.getElementById("navSettings");
   if(sb){const on=route==="settings";sb.classList.toggle("active",on);if(on)sb.setAttribute("aria-current","page");else sb.removeAttribute("aria-current");}
+  navIndPlace();
+}
+let NAV_IND=null; /* last place of the highlight, so the next one starts there and glides */
+function navIndPlace(){
+  const nav=document.getElementById("nav");if(!nav)return;
+  const act=nav.querySelector(".nav-btn.active");
+  if(!act||!act.offsetHeight){NAV_IND=null;nav.classList.remove("has-ind");return;} /* hidden drawer: the button keeps its own highlight */
+  const ind=document.createElement("span");ind.className="nav-ind";ind.setAttribute("aria-hidden","true");
+  const to={y:act.offsetTop,h:act.offsetHeight};
+  const glide=NAV_IND&&document.documentElement.dataset.motionEffective!=="reduced";
+  const from=glide?NAV_IND:to;
+  ind.style.transform=`translateY(${from.y}px)`;ind.style.height=from.h+"px";
+  nav.prepend(ind);
+  if(glide&&(from.y!==to.y||from.h!==to.h)){void ind.offsetWidth;ind.classList.add("move");ind.style.transform=`translateY(${to.y}px)`;ind.style.height=to.h+"px";}
+  nav.classList.add("has-ind");
+  NAV_IND=to;
 }
 /* Insights: one page, four tabs. Each tab keeps its own route so links and shortcuts still work. */
 const INS_TABS=[["insights","Patterns"],["connections","Connections"],["analytics","Overview"],["analytics/planning","Planning"],["reading","Reading & Focus"]];
@@ -141,14 +157,18 @@ function dashHeatHTML(){
 function dashTodayHTML(){
   const t=dayKey();
   const todays=S.tasks.filter(x=>x.due===t);
-  return `<div class="grid g2">
-    <div class="card"><h3>Due today</h3><div class="sub" style="margin-bottom:.6rem">${todays.length?todays.length+" task(s) scheduled":"Nothing scheduled — enjoy the deep work."}</div>
-      ${(()=>{const dq=dueReviewCount();return dq?`<button class="btn btn-ghost btn-sm" data-route="learn/review" style="margin-bottom:.7rem">${UI_I.grad} ${dq} review${dq>1?"s":""} due — start →</button>`:"";})()}
-      <div id="dashTodayTasks">${todays.map(taskRow).join("")||emptyHTML(UI_I.coffee,"No tasks due today.")}</div></div>
-    <div class="card"><h3>Habits today</h3><div class="sub" style="margin-bottom:.8rem">Tap to check in</div>
-      <div id="dashHabits">${S.habits.map(habitRowMini).join("")||emptyHTML(UI_I.focus,"No habits yet.")}</div>
-      <button class="btn btn-ghost btn-sm" data-route="habits" style="margin-top:.8rem">Manage habits →</button></div>
-  </div>`;
+  const dq=dueReviewCount();
+  return `<div class="card"><div class="plan-col-head"><h3>Due today</h3><span class="sub">${todays.length?todays.length+(todays.length===1?" task":" tasks"):"nothing due"}</span></div>
+      <form id="quickAdd" class="today-add"><input class="input" name="title" placeholder="Add a task…" autocomplete="off" aria-label="Quick add a task" aria-describedby="quickAddHint"/><button class="btn" type="submit">Add</button></form>
+      <div class="qa-hint sub" id="quickAddHint" aria-live="polite">Try: “Call lab tomorrow !high” or “Read paper fri”</div>
+      ${dq?`<button class="btn btn-ghost btn-sm" data-route="learn/review" style="margin-bottom:.7rem">${UI_I.grad} ${dq} review${dq>1?"s":""} due</button>`:""}
+      <div id="dashTodayTasks">${todays.map(taskRow).join("")||emptyHTML(UI_I.coffee,"No tasks due today.")}</div></div>`;
+}
+function habitsTodayHTML(){
+  const done=S.habits.filter(h=>h.history&&h.history[dayKey()]).length;
+  return `<div class="card"><div class="plan-col-head"><h3>Habits</h3><span class="sub">${S.habits.length?done+" of "+S.habits.length+" today":""}</span></div>
+      <div id="dashHabits">${S.habits.map(habitRowMini).join("")||emptyHTML(UI_I.focus,"No habits yet.",`<button class="btn btn-sm" data-action="add-habit">${UI_I.plus} New habit</button>`)}</div>
+      ${S.habits.length?`<button class="btn btn-ghost btn-sm" data-route="habits" style="margin-top:.6rem">Manage habits</button>`:""}</div>`;
 }
 function todaySessHTML(){
   const todaySess=S.focusSessions.filter(s=>s.date===dayKey());
@@ -332,33 +352,35 @@ function tickPhysQuote(){
 }
 function viewToday(){
   const t=dayKey(),i=physQuoteIdx(),Q=PHYS_QUOTES[i];
+  /* reading order: what to do now, then the day's plan and tasks, then the quieter details */
   setHTML("#view",`<div class="stack today">
   <div class="today-head">
-  ${viewHead(`${greeting()} <span class="grad">· Today</span>`,
+  ${viewHead(esc(greeting()),
     `${fmtDT(t)}${S.identity?` · ${esc(S.identity)}`:""}<br><span class="today-quote" id="physQuote" data-qidx="${i}"><span class="pq-text">${esc(Q[0])}</span> <span class="pq-by">&mdash; ${esc(Q[1])}</span></span>`,
     `<button class="btn" data-action="add-task">${UI_I.plus} New task</button>`)}
-  <form id="quickAdd" class="today-add"><input class="input" name="title" placeholder="Quick add a task…" autocomplete="off" aria-label="Quick add a task" aria-describedby="quickAddHint"/><button class="btn" type="submit">Add</button></form>
-  <div class="qa-hint sub" id="quickAddHint" aria-live="polite">Try: “Call lab tomorrow !high” or “Read paper fri”</div>
   </div>
   ${oneThingHTML()}
   ${pdTodayCardHTML()}
   ${fqTodayNotesHTML()}
-  <div class="grid g3">
-    <div class="card" style="grid-column:span 2"><div class="plan-col-head"><h3>Plan vs Actual · today</h3><button class="btn btn-ghost btn-xs" data-route="planner">Full planner →</button></div>
-      <div id="todayPA">${todayPlanActualHTML()}</div></div>
-    <div class="today-side"><div class="card"><div class="plan-col-head"><h3>Capacity</h3><span class="sub">working hours</span></div><div id="todayCap">${capacityHTML()}</div></div>
-      ${fqTodayHTML()}</div>
+  <div class="today-grid">
+    <div class="today-main">
+      <div class="card"><div class="plan-col-head"><h3>Today's plan</h3><button class="btn btn-ghost btn-xs" data-route="planner">Open planner</button></div>
+        <div id="todayPA">${todayPlanActualHTML()}</div></div>
+      <div id="dashToday">${dashTodayHTML()}</div>
+      ${shutdownHTML()}
+      <div class="card" id="todaySess">${todaySessHTML()}</div>
+      ${quantumTodayHTML()}
+      ${countdownsTodayHTML()}
+    </div>
+    <aside class="today-rail" aria-label="Day details">
+      <div id="todayHabits">${habitsTodayHTML()}</div>
+      ${fqTodayHTML()}
+      <div class="card quiet"><div class="plan-col-head"><h3>Capacity</h3><span class="sub">working hours</span></div><div id="todayCap">${capacityHTML()}</div></div>
+      <div class="card quiet"><div class="plan-col-head"><h3>At risk</h3></div><div id="todayRisk">${atRiskHTML()}</div></div>
+      <div class="card quiet"><div class="plan-col-head"><h3>Tomorrow</h3><button class="btn btn-ghost btn-xs" data-route="planner">Plan</button></div><div id="tmPrev">${tomorrowPreviewHTML()}</div></div>
+      <div class="card quiet">${alignMiniHTML()}</div>
+    </aside>
   </div>
-  <div id="dashToday">${dashTodayHTML()}</div>
-  <div class="grid g2">
-    <div class="card"><div class="plan-col-head"><h3>At risk</h3></div><div id="todayRisk">${atRiskHTML()}</div></div>
-    <div class="card"><div class="plan-col-head"><h3>Tomorrow</h3><button class="btn btn-ghost btn-xs" data-route="planner">Plan →</button></div><div id="tmPrev">${tomorrowPreviewHTML()}</div></div>
-  </div>
-  ${quantumTodayHTML()}
-  ${countdownsTodayHTML()}
-  ${shutdownHTML()}
-  <div class="card" id="todaySess">${todaySessHTML()}</div>
-  <div class="card">${alignMiniHTML()}</div>
   </div>`);
 }
 
@@ -374,7 +396,7 @@ function viewFocus(){
   const avgQ=wk.length?wk.reduce((a,s)=>a+(+s.quality||0),0)/wk.length:0;
   const avgD=wk.length?wk.reduce((a,s)=>a+(+s.distractions||0),0)/wk.length:0;
   setHTML("#view",`
-  ${viewHead(`Focus <span class="grad">Mode</span>`,`One thing at a time, done deeply. ${today.reduce((a,s)=>a+(+s.minutes||0),0)} min banked today.`)}
+  ${viewHead(`Focus`,`One thing at a time, done deeply. ${today.reduce((a,s)=>a+(+s.minutes||0),0)} min banked today.`)}
   <div class="focus-col stack">
   <div class="card focus-hero">
     <div class="eyebrow">New session</div>
@@ -402,14 +424,14 @@ function viewFocus(){
     <div class="card stat"><span class="k">Average quality</span><span class="v mono"><span data-count="${avgQ.toFixed(1)}" data-dec="1">0</span><span class="unit">/5</span></span><span class="delta">session quality rating</span></div>
     <div class="card stat"><span class="k">Avg distractions</span><span class="v mono"><span data-count="${avgD.toFixed(1)}" data-dec="1">0</span></span><span class="delta">per session</span></div>
   </div>
-  <div class="card"><div class="plan-col-head"><h3 class="font-display">Timer analytics</h3><span class="sub">last 30 days · from flip clock & focus sessions</span></div>${fcAnalyticsHTML()}</div>
+  <details class="card fold"><summary><span><b>Timer statistics</b><span class="sub">Last 30 days, from the clock and your focus sessions</span></span></summary>${fcAnalyticsHTML()}</details>
   </div>`);}
 let fcFocusInst=null;
 function focusActiveHTML(){
   const f=FOCUS;
   const lk=f.link||{},task=lk.taskId?byId(S.tasks,lk.taskId):null;
   setHTML("#view",`
-  ${viewHead(`In <span class="grad">Session</span>`,`${esc(f.type)} · ${esc(f.subject)} — distractions are just data.`,
+  ${viewHead(`In session`,`${esc(f.type)} · ${esc(f.subject)} — distractions are just data.`,
     `<button class="btn btn-sm" data-action="fc-open" data-v="countdown" title="Open my clock">${UI_I.clock} My Clock</button>
      <a class="btn btn-sm" href="./clock.html" target="_blank" rel="noopener" title="Open clock full page">${UI_I.maximize}</a>`)}
   <div class="focus-col">
@@ -635,7 +657,7 @@ function viewPlanner(){
     <div class="card" style="margin-top:1rem"><div class="plan-col-head"><h3 class="font-display">Variance review</h3><span class="sub">Block by block</span></div><div id="pvaReview">${pvaReviewHTML(blocks)}</div></div>`;
   }
   setHTML("#view",`
-  ${viewHead(`Day <span class="grad">Planner</span>`,`Plan with intent · execute with focus.`)}
+  ${viewHead(`Planner`,`Plan with intent · execute with focus.`)}
   <div class="pl-toolbar" role="toolbar" aria-label="Planner">
     <div class="pl-zone pl-zone-date">
       <button class="btn btn-sm" data-action="tl-prev" aria-label="Previous day">←</button>
@@ -672,7 +694,7 @@ let taskFilter="open";
 function viewTasks(){
   const open=S.tasks.filter(x=>!x.done).length;
   setHTML("#view",`
-  ${viewHead(`Task <span class="grad">Manager</span>`,`${open} open · ${S.tasks.length-open} completed`,
+  ${viewHead(`Tasks`,`${open} open · ${S.tasks.length-open} completed`,
     `<button class="btn btn-primary" data-action="add-task">${UI_I.plus} New task</button>`)}
   <div id="taskTop">${topTasksHTML()}</div>
   <div class="search-row"><div class="seg" role="group" aria-label="Task filter">${["open","all","done"].map(f=>`<button data-action="task-filter" data-v="${f}" class="${taskFilter===f?"sel":""}" aria-pressed="${taskFilter===f}">${f[0].toUpperCase()+f.slice(1)}</button>`).join("")}</div></div>
@@ -681,7 +703,7 @@ function viewTasks(){
 function viewHabits(){
   const doneToday=S.habits.filter(h=>h.history&&h.history[dayKey()]).length;
   setHTML("#view",`
-  ${viewHead(`Habit <span class="grad">Tracker</span>`,`${doneToday}/${S.habits.length} done today · targets: deep work ${S.deepWorkTarget} min/day · study ${S.studyTarget} min/day`,
+  ${viewHead(`Habits`,`${doneToday}/${S.habits.length} done today · targets: deep work ${S.deepWorkTarget} min/day · study ${S.studyTarget} min/day`,
     `<button class="btn" data-action="rest-today" aria-pressed="${isRestDay(dayKey())}" title="A rest day never breaks a streak">${isRestDay(dayKey())?"Rest day today ✓":"Take today as a rest day"}</button><button class="btn btn-primary" data-action="add-habit">${UI_I.plus} New habit</button>`)}
   <div class="grid g2" id="habitGrid">${S.habits.map(habitCardHTML).join("")||`<div class="card">${emptyHTML(UI_I.focus,"No habits yet.")}</div>`}</div>
   <div style="margin-top:1rem">${habitYearHTML()}</div>`);
@@ -702,7 +724,7 @@ function viewResearch(){
     :`<button class="btn btn-primary btn-sm" data-action="add-manuscript">${UI_I.plus} Manuscript</button>`;
   let body="";
   if(researchTab==="projects"){
-    body=`<div class="grid g3" id="projGrid">${S.projects.map(projectCardHTML).join("")||`<div class="card">${emptyHTML(UI_I.atom,"No projects yet.")}</div>`}</div>`;
+    body=`<div class="grid g3" id="projGrid">${S.projects.map(projectCardHTML).join("")||`<div class="card">${emptyHTML(UI_I.atom,"No research projects yet. Add one to link its runs, papers and manuscripts.",`<button class="btn btn-primary btn-sm" data-action="add-project">${UI_I.plus} New project</button>`)}</div>`}</div>`;
   }else if(researchTab==="calculations"){
     body=`<div class="card"><div class="plan-col-head"><h3>Convergence matrix</h3>
       <label class="sub" for="convProj">Project <select class="input" id="convProj" data-set="convProject" style="width:auto;display:inline-block;padding:.3rem .6rem">${S.projects.map(p=>`<option value="${p.id}"${(convProject||(S.projects[0]||{}).id)===p.id?" selected":""}>${esc(p.title)}</option>`).join("")}</select></label></div>
@@ -716,13 +738,13 @@ function viewResearch(){
       <p class="hint" style="margin-top:.6rem">Papers you read live in the <a href="#" data-route="resources/papers" style="color:var(--accent)">Resource Hub</a>.</p></div>`;
   }
   setHTML("#view",`
-  ${viewHead(researchTab==="calculations"?`Calcu<span class="grad">lations</span>`:researchTab==="manuscripts"?`Manu<span class="grad">scripts</span>`:`Research <span class="grad">Projects</span>`,`${S.projects.length} projects · ${S.calcRuns.length} runs · ${S.manuscripts.length} manuscripts`,acts)}
+  ${viewHead(researchTab==="calculations"?`Calculations`:researchTab==="manuscripts"?`Manuscripts`:`Projects`,`${S.projects.length} projects · ${S.calcRuns.length} runs · ${S.manuscripts.length} manuscripts`,acts)}
   ${body}`);
 }
 function viewLab(){researchTab="calculations";viewResearch();}
 function viewNotes(){
   setHTML("#view",`
-  ${viewHead(`Concept <span class="grad">Notes</span>`,`${S.notes.length} note${S.notes.length===1?"":"s"}. Write each idea until it’s obvious.`,
+  ${viewHead(`Concept Notes`,`${S.notes.length} note${S.notes.length===1?"":"s"}. Write each idea until it’s obvious.`,
     `<button class="btn btn-primary" data-action="add-note">${UI_I.plus} New note</button>`)}
   <div class="search-row lx-search"><input class="input" id="noteSearch" type="search" placeholder="Search titles, text and tags" value="${esc(noteQuery)}" aria-label="Search notes"/>
   <div class="seg" role="group" aria-label="Note type">${["all",...NOTE_TYPES].filter(f=>f==="all"||S.notes.some(n=>(n.type||"concept")===f)||noteTypeFilter===f).map(f=>{const c=f==="all"?S.notes.length:S.notes.filter(n=>(n.type||"concept")===f).length;return `<button data-action="note-type" data-v="${f}" class="${noteTypeFilter===f?"sel":""}" aria-pressed="${noteTypeFilter===f}">${f[0].toUpperCase()+f.slice(1)}<span class="lx-count">${c}</span></button>`;}).join("")}</div></div>
@@ -742,7 +764,7 @@ function viewJournal(){
   const t=dayKey();
   const e=S.journalEntries.find(j=>j.date===t)||{mood:4,accomplished:"",well:"",lessons:""};
   setHTML("#view",`
-  ${viewHead(`Daily <span class="grad">Journal</span>`,`${fmtDT(t)} · honest beats impressive.`)}
+  ${viewHead(`Journal`,`${fmtDT(t)} · honest beats impressive.`)}
   <div class="grid g2">
     <div class="card"><h3>Today's entry</h3>
       <label class="f" id="jMoodLabel">Mood (1–5)</label><div class="mood-row" id="jMood" role="group" aria-labelledby="jMoodLabel">${[1,2,3,4,5].map(i=>`<button type="button" class="mood-btn ${e.mood===i?"sel":""}" data-action="journal-mood" data-v="${i}" aria-pressed="${e.mood===i}" aria-label="Mood ${i} of 5">${FACES[i-1]}</button>`).join("")}</div>
@@ -764,9 +786,7 @@ function viewReview(){
   const ws=mondayOf();
   const r=S.weeklyReviews.find(x=>x.weekStart===ws)||{wentWell:"",improve:"",nextWeek:""};
   setHTML("#view",`
-  ${viewHead(`Weekly <span class="grad">Review</span>`,`Week starting (Monday) · ${fmtD(ws)}`)}
-  ${reviewPeriodsHTML()}
-  <div style="margin-bottom:1rem">${psychTipHTML()}</div>
+  ${viewHead(`Weekly Review`,`Week starting (Monday) · ${fmtD(ws)}`)}
   <div class="grid g2">
     <div class="card"><h3>This week's review</h3>
       <label class="f" for="rWell">What went well?</label><textarea class="input" id="rWell" rows="3">${esc(r.wentWell)}</textarea>
@@ -779,21 +799,28 @@ function viewReview(){
       ${Q_WEEKLY_PROMPTS.map(p=>`<li>${esc(p)}</li>`).join("")}</ol>
       <label class="f" for="rQuantum">Quantum week</label><textarea class="input" id="rQuantum" rows="4" placeholder="Answer the prompts above…">${esc(r.quantum||"")}</textarea>
     </div>
+  </div>
+  <h3 class="sec-h">How the weeks went</h3>
+  ${reviewPeriodsHTML()}
+  <div class="grid g2" style="margin-top:1rem">
     <div class="card"><h3>Past reviews</h3><div id="reviewPast" style="margin-top:.7rem;max-height:520px;overflow:auto">${reviewPastHTML()}</div></div>
+    <div>${psychTipHTML()}</div>
   </div>`);
 }
 /* ---------- goals / library ---------- */
 function viewGoals(){
   setHTML("#view",`
-  ${viewHead(`Goal <span class="grad">Tracker</span>`,`${S.goals.filter(g=>!g.done).length} active goals · name the next action.`,
+  ${viewHead(`Goals`,`${S.goals.filter(g=>!g.done).length} active goals · name the next action.`,
     `<button class="btn btn-primary" data-action="add-goal">${UI_I.plus} New goal</button>`)}
-  <div class="grid g2" id="goalGrid">${S.goals.map(goalCardHTML).join("")||`<div class="card">${emptyHTML(UI_I.target,"No goals yet.")}</div>`}</div>`);
+  <div class="grid g2" id="goalGrid">${S.goals.map(goalCardHTML).join("")||`<div class="card">${emptyHTML(UI_I.target,"No goals yet. A goal with a next action turns into progress.",`<button class="btn btn-primary btn-sm" data-action="add-goal">${UI_I.plus} New goal</button>`)}</div>`}</div>`);
 }
 let bookFilter="all";
 const RES_HUB_TABS=[["books","Books"],["papers","Papers"],["reading","Reading"],["watching","Watching"]];
+let resTabPicked=false;
 function viewResources(){
   const counts={books:S.books.length,papers:S.papers.length,
     reading:S.resources.filter(r=>r.kind==="reading").length,watching:S.resources.filter(r=>r.kind==="watching").length};
+  if(!resTabPicked&&!counts[resTab]){const f=RES_HUB_TABS.find(([id])=>counts[id]);if(f)resTab=f[0];}
   let body="",acts="";
   if(resTab==="books"){
     acts=`<button class="btn btn-primary" data-action="add-book">${UI_I.plus} Add book</button>`;
@@ -810,11 +837,11 @@ function viewResources(){
     body=`<div class="card"><div class="plan-col-head"><h3>${resTab==="watching"?"To watch":"To read"}</h3><span class="sub">${resTab==="watching"?"Lectures, talks and videos":"Articles, chapters and lecture notes"}</span></div><div id="resList">${resListHTML()}</div></div>`;
   }
   setHTML("#view",`
-  ${viewHead(`Resource <span class="grad">Hub</span>`,`Books, papers, articles and videos on one shelf.`,acts)}
+  ${viewHead(`Resource Hub`,`Books, papers, articles and videos on one shelf.`,acts)}
   <div class="seg" role="tablist" aria-label="Resource hub" style="margin-bottom:1rem">${RES_HUB_TABS.map(([id,label])=>`<button role="tab" aria-selected="${resTab===id}" class="${resTab===id?"sel":""}" data-action="res-hub-tab" data-v="${id}">${label}<span class="lx-count">${counts[id]}</span></button>`).join("")}</div>
   ${body}`);
 }
-function viewLibrary(){resTab="books";viewResources();}
+function viewLibrary(){resTab="books";resTabPicked=true;viewResources();}
 /* ---------- analytics ---------- */
 let analyticsRange=30;
 function analyticsCSV(){
@@ -870,21 +897,24 @@ const PRESETS=[
 const OB_ROLES=["Physics researcher","Quantum Computing Learner","Content Creator"];
 const OB_AREAS=["DFT / CASTEP","Quantum Computing","GRE Physics","Content Production"];
 const OB_PERIODS=["Morning","Afternoon","Evening","Late Night"];
+/* Settings is long: a row of jump links keeps every section one tap away */
+const SET_SECTIONS=[["look","Appearance"],["profile","Profile and targets"],["planner","Planner"],["clock","Clock"],["quantum","Quantum"],["reminders","Reminders"],["diag","Diagnostics"],["sync","Account and sync"],["data","Your data"],["trash","Trash"],["danger","Danger zone"]];
 function viewSettings(){
   const t=S.theme,w=S.scoreWeights;
   const allRoles=[...new Set([...OB_ROLES,...S.roles])],allAreas=[...new Set([...OB_AREAS,...S.focusAreas])];
   const seg=(name,opts,cur)=>`<div class="seg" role="group" aria-label="${name}">${opts.map(([v,l])=>`<button data-action="${name}" data-v="${v}" class="${cur===v?"sel":""}" aria-pressed="${cur===v}">${l}</button>`).join("")}</div>`;
   setHTML("#view",`
-  ${viewHead(`Custom <span class="grad">Studio</span>`,`Professional polish, your way. Everything saves instantly on this device.`,
+  ${viewHead(`Settings`,`Appearance, targets, reminders and your data. Changes save on this device as you make them.`,
     `<button class="btn btn-ghost btn-sm" data-action="re-onboard">⟳ Re-run "Judge Me" setup</button><button class="btn btn-ghost btn-sm" data-action="theme-reset">${UI_I.history} Reset theme</button>`)}
-  <div class="grid g2">
+  <nav class="set-index" aria-label="Settings sections">${SET_SECTIONS.map(([id,l])=>`<button type="button" class="chip" data-action="set-jump" data-v="${id}">${l}</button>`).join("")}</nav>
+  <div class="grid g2" id="setAnchor-look">
     <div class="card"><h3>Theme preset</h3><div class="grid g3" style="margin-top:.7rem" role="group" aria-label="Theme preset">
       ${PRESETS.map(p=>`<button class="theme-opt ${t.preset===p.id?"sel":""}" data-action="set-preset" data-v="${p.id}" aria-pressed="${t.preset===p.id}"><div class="theme-prev" style="background:${p.css}"></div><div class="nm font-display">${p.name}</div><div class="ds">${p.desc}</div></button>`).join("")}
     </div>
-      <h3 style="font-size:.78rem;letter-spacing:.12em;text-transform:uppercase;color:var(--faint);margin:1rem 0 .6rem">Accent color</h3>
+      <h3 class="set-sub">Accent color</h3>
       <div class="swatches" role="group" aria-label="Accent color">${ACCENTS.map(a=>`<button class="swatch ${t.accent.toLowerCase()===a?"sel":""}" style="background:${a}" data-action="set-accent" data-v="${a}" aria-pressed="${t.accent.toLowerCase()===a}" aria-label="Accent ${a}"></button>`).join("")}
       <div class="swatch" style="background:conic-gradient(#f55,#ff5,#5f5,#5ff,#55f,#f5f,#f55)" title="Custom color"><input type="color" data-set="accentCustom" value="${esc(t.accent)}" aria-label="Custom accent color"/></div></div>
-      <h3 style="font-size:.78rem;letter-spacing:.12em;text-transform:uppercase;color:var(--faint);margin:1rem 0 .6rem">Background</h3>
+      <h3 class="set-sub">Background</h3>
       ${seg("set-bgfx",[["aurora","Aurora"],["dots","Dots"],["grid","Grid"],["none","Minimal"]],t.bgfx)}
     </div>
     <div class="card"><h3>Typography & layout</h3>
@@ -897,7 +927,7 @@ function viewSettings(){
       <p class="hint" style="margin-top:.35rem">Reduced respects your system's reduced-motion preference too.</p></div>
     </div>
   </div>
-  <div class="grid g2" style="margin-top:1rem">
+  <div class="grid g2" id="setAnchor-profile" style="margin-top:1rem">
     <div class="card"><h3>Identity</h3>
       <label class="f" for="setIdentity">I am…</label><input class="input" id="setIdentity" data-set="identity" value="${esc(S.identity)}" placeholder="e.g. I am a disciplined researcher"/>
       <label class="f">Roles</label><div class="chips" role="group" aria-label="Roles">${allRoles.map(r=>`<button class="chip ${S.roles.includes(r)?"sel":""}" data-action="toggle-role" data-v="${esc(r)}" aria-pressed="${S.roles.includes(r)}">${esc(r)}</button>`).join("")}</div>
@@ -917,7 +947,7 @@ function viewSettings(){
       </div>
     </div>
   </div>
-  ${pdSettingsHTML()}
+  <div id="setAnchor-planner">${pdSettingsHTML()}</div>
   <div class="card" id="setAnchor-clock" style="margin-top:1rem"><h3>${UI_I.clock} My Clock</h3>
     <div class="sub" style="margin-bottom:.6rem">Appearance, sound, format and animation. <button class="btn btn-ghost btn-xs" data-action="fc-open" data-v="clock">Open clock →</button></div>
     <div id="clockSettings">${fcSettingsHTML()}</div>
@@ -925,7 +955,7 @@ function viewSettings(){
   <div class="card q-card" id="setAnchor-quantum" style="margin-top:1rem"><div class="plan-col-head"><h3>${UI_I.atom} Quantum Computing</h3><button class="btn btn-ghost btn-xs" data-route="learn/quantum">Workspace →</button></div>
     ${qSettingsHTML()}
   </div>
-  ${premiumSettingsHTML()}
+  <div id="setAnchor-reminders">${premiumSettingsHTML()}</div>
   <div class="card" id="setAnchor-diag" style="margin-top:1rem"><div class="plan-col-head"><h3>${UI_I.search} Diagnostics</h3>
     <div style="display:flex;gap:.4rem;flex-wrap:wrap">
       <button class="btn btn-sm" data-action="diag-scan">Run integrity scan</button>
@@ -934,7 +964,7 @@ function viewSettings(){
     </div></div>
     <div id="diagBody">${diagHTML()}</div>
   </div>
-  ${cloudAccountHTML()}${cloudSyncHTML()}${cloudDeviceHTML()}${cloudInstallHTML()}
+  <div id="setAnchor-sync">${cloudAccountHTML()}${cloudSyncHTML()}${cloudDeviceHTML()}${cloudInstallHTML()}</div>
   <div class="card" id="setAnchor-data" style="margin-top:1rem"><h3>Storage health</h3>
     <div class="kv"><span class="k">App build</span><span class="mono">${BUILD}</span></div>
     <div class="kv"><span class="k">Database</span><span class="mono" id="dbStatus">…</span></div>
