@@ -61,8 +61,43 @@ describe("weekly summary", () => {
       S.highlights[mon]={title:"H",done:true};
       return wkSummary(mon);})()`);
     expect(out.focusMin).toBe(120);
-    expect(out.mits).toBe(1);
+    expect(out.mustWins).toBe(1);
+    expect(out.mitsSet).toBe(0);
     expect(out.highlights).toBe(1);
     expect(out.domains[0][0]).toBe("Physics");
+  });
+});
+
+describe("v5.8.1 fixes", () => {
+  it("compares a week in progress with the same days of last week", () => {
+    /* D is a Wednesday: 3 days elapsed */
+    const out = ev(`(()=>{const mon=wkMonday("${D}");
+      const prevMon=dayKey(addDays(parseD(mon),-7));
+      S.focusSessions.push({id:"a",date:mon,type:"focus",subject:"X",minutes:120,distractions:0});
+      S.focusSessions.push({id:"b",date:prevMon,type:"focus",subject:"X",minutes:100,distractions:0});
+      S.focusSessions.push({id:"c",date:dayKey(addDays(parseD(prevMon),5)),type:"focus",subject:"X",minutes:600,distractions:0});
+      return wkSummary(mon);})()`);
+    expect(out.elapsed).toBe(3);
+    expect(out.partial).toBe(true);
+    expect(out.prevMin).toBe(100);
+    expect(out.changePct).toBe(20);
+  });
+  it("starts the insight series at the first tracked day", () => {
+    ev(`S.focusSessions.push({id:"f1",date:dayKey(addDays(parseD("${D}"),-9)),type:"focus",subject:"X",minutes:40,distractions:0});`);
+    const rows = ev(`insSeries(90)`);
+    expect(rows.length).toBe(10);
+    expect(ev(`insSeries(30,true).length`)).toBe(30);
+    ev(`S.focusSessions.length=0;`);
+    expect(ev(`insSeries(90).length`)).toBe(0);
+  });
+  it("keeps time logged as done out of Today's plan list", () => {
+    ev(`S.timelineBlocks.push({id:"l1",date:dayKey(),title:"Slept",start:0,dur:300,logged:true,done:true},
+      {id:"p1",date:dayKey(),title:"Study",start:600,dur:60});`);
+    const ids = ev(`todayBlocksSorted().map(b=>b.id)`);
+    expect(ids).toEqual(["p1"]);
+  });
+  it("pluralizes the weekly text", () => {
+    expect(ev(`wkPlural(1,"planned block")`)).toBe("1 planned block");
+    expect(ev(`wkPlural(3,"day")`)).toBe("3 days");
   });
 });

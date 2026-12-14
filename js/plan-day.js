@@ -278,9 +278,9 @@ function pdStepHTML(){
     <label class="f" style="margin-top:.8rem">Or type your own<input class="input" id="pdHlTitle" value="${esc(st.highlightTitle)}" placeholder="e.g. Finish the WKB problem set" style="margin-top:.32rem"></label>`;
   }
   const placed=st.placed||[],unfit=st.unfit||[];
-  return `<div class="pd-list">${placed.map((x,i)=>`<div class="pd-row">
-      <span class="mono">${pvaRange(x.start,x.end)}</span><span class="pd-row-t">${esc(x.title)}${x.highlight?' <span class="pva-chip accent">highlight</span>':""}</span>
-      <span><button class="btn btn-ghost btn-xs" data-action="pd-nudge" data-i="${i}" data-v="-15" aria-label="Move ${esc(x.title)} 15 minutes earlier">−15</button>
+  return `<div class="pd-list">${placed.map((x,i)=>`<div class="pd-row pd-slot">
+      <span class="pd-slot-main"><span class="mono pd-slot-time">${pvaRange(x.start,x.end)}</span><span class="pd-row-t">${esc(x.title)}${x.highlight?' <span class="pva-chip accent">highlight</span>':""}</span></span>
+      <span class="pd-slot-act"><button class="btn btn-ghost btn-xs" data-action="pd-nudge" data-i="${i}" data-v="-15" aria-label="Move ${esc(x.title)} 15 minutes earlier">−15</button>
       <button class="btn btn-ghost btn-xs" data-action="pd-nudge" data-i="${i}" data-v="15" aria-label="Move ${esc(x.title)} 15 minutes later">+15</button>
       <button class="icon-btn" data-action="pd-remove" data-i="${i}" aria-label="Remove ${esc(x.title)}">${UI_I.x}</button></span></div>`).join("")
       ||`<p class="sub">Nothing placed yet.</p>`}</div>

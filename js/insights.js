@@ -1,6 +1,6 @@
 /* ================================================================
    Insights — patterns in your focus, focus quality, weekly summary
-   (v5.8.0, Features 4-5). Plain-language patterns, never causes.
+   (v5.8.0, Features 4-5; v5.8.1 fixes). Plain-language patterns, never causes.
    Focus quality formula (0-100, only when >=30 focus minutes):
      deep share 40  (minutes in sessions >=50 min / total)
      distractions 25 (fewer per focus hour is better; 0/hr=full, 4+/hr=0)
@@ -21,10 +21,25 @@ function insSleepMin(blocks){
   }
   return out;
 }
-function insSeries(days){
+function insFirstDay(){
+  /* the first day with anything tracked; days before it are not "zero" days */
+  let first=null;
+  const see=k=>{if(typeof k==="string"&&k&&(!first||k<first))first=k;};
+  for(const s of S.focusSessions)see(s.date);
+  for(const b of S.timelineBlocks)see(b.date);
+  for(const j of S.journalEntries)see(j.date);
+  for(const t of S.tasks)if(t.done)see(t.doneDate);
+  for(const h of S.habits)for(const k in (h.history||{}))if(h.history[k])see(k);
+  return first;
+}
+function insSeries(days,keepEmpty){
+  /* one row per day, oldest first; unless keepEmpty, it starts at the
+     first tracked day so untracked days don't count as zero-focus days */
   const n=days||90,today=dayKey(),sleep=insSleepMin(S.timelineBlocks),rows=[];
+  const from=keepEmpty?null:insFirstDay();
+  if(!keepEmpty&&!from)return rows;
   for(let i=n-1;i>=0;i--){
-    const k=dayKey(addDays(new Date(),-i));if(k>today)continue;
+    const k=dayKey(addDays(new Date(),-i));if(k>today||(from&&k<from))continue;
     const sess=S.focusSessions.filter(s=>s.date===k&&isFocusSession(s));
     const focusMin=sess.reduce((a,s)=>a+(+s.minutes||0),0);
     const first=sess.filter(s=>+s.startedAt>0).sort((a,b)=>a.startedAt-b.startedAt)[0];
@@ -111,7 +126,10 @@ function wkSummary(weekStart){
   const prev=Array.from({length:7},(_,i)=>dayKey(addDays(parseD(weekStart),i-7)));
   const mins=ds=>S.focusSessions.filter(s=>ds.includes(s.date)&&isFocusSession(s))
     .reduce((a,s)=>a+(+s.minutes||0),0);
-  const cur=mins(days),before=mins(prev);
+  const today=dayKey();
+  const elapsed=Math.max(1,days.filter(k=>k<=today).length),partial=elapsed<7;
+  /* a week in progress is compared with the same days of last week */
+  const cur=mins(days),before=mins(prev.slice(0,elapsed));
   const byDom={};
   for(const s of S.focusSessions){
     if(!days.includes(s.date)||!isFocusSession(s))continue;
@@ -127,26 +145,33 @@ function wkSummary(weekStart){
   const slipped={};
   for(const b of S.timelineBlocks){
     if(!days.includes(b.date)||b.logged||b.buffer||b.done)continue;
+    if(b.date>today||(b.date===today&&(+b.start||0)+(+b.dur||0)>nowMinutes()))continue; /* not over yet */
     const key=b.domain||"General";slipped[key]=(slipped[key]||0)+1;
   }
   const slipTop=Object.entries(slipped).sort((a,b)=>b[1]-a[1])[0]||null;
-  return {weekStart,days,focusMin:cur,prevMin:before,
+  const wp=S.weeklyPlan||{};
+  const mitList=wp.weekKey===weekStart?(wp.mits||[]).filter(m=>m&&m.text):[];
+  return {weekStart,days,elapsed,partial,focusMin:cur,prevMin:before,
     changePct:before?Math.round((cur-before)/before*100):null,
     domains:top,
-    mits:S.tasks.filter(t=>t.mustWin&&t.done&&days.includes(t.doneDate)).length,
+    mits:mitList.filter(m=>m.done).length,mitsSet:mitList.length,
+    mustWins:S.tasks.filter(t=>t.mustWin&&t.done&&days.includes(t.doneDate)).length,
     highlights:days.filter(k=>S.highlights&&S.highlights[k]&&S.highlights[k].done).length,
     avgQuality:qs.length?Math.round(insAvg(qs)):null,
     bestDay:perDay.sort((a,b)=>b.min-a.min)[0],
     slipped:slipTop?{domain:slipTop[0],count:slipTop[1]}:null};
 }
+function wkVs(w){return w.partial?"the same point last week":"last week";}
+function wkPlural(n,word){return `${n} ${word}${n===1?"":"s"}`;}
 function wkText(w){
-  const lines=[`My week in review (${fmtD(w.days[0])} – ${fmtD(w.days[6])})`,
-    `Focus: ${(w.focusMin/60).toFixed(1)} hours`+(w.changePct==null?"":` (${w.changePct>=0?"+":""}${w.changePct}% vs last week)`)];
+  const lines=[`My week in review (${fmtD(w.days[0])} – ${fmtD(w.days[6])}${w.partial?", so far":""})`,
+    `Focus: ${(w.focusMin/60).toFixed(1)} hours`+(w.changePct==null?"":` (${w.changePct>=0?"+":""}${w.changePct}% vs ${wkVs(w)})`)];
   if(w.domains.length)lines.push("By area: "+w.domains.map(d=>`${d[0]} ${(d[1]/60).toFixed(1)}h`).join(", "));
-  lines.push(`Must-win tasks done: ${w.mits}/3 · Highlights done: ${w.highlights}/7`);
+  lines.push((w.mitsSet?`Weekly MITs done: ${w.mits} of ${w.mitsSet}`:`Must-win tasks done: ${w.mustWins}`)+
+    ` · Highlights done: ${w.highlights} of ${wkPlural(w.elapsed,"day")}`);
   if(w.avgQuality!=null)lines.push(`Average focus quality: ${w.avgQuality} (${fqLabel(w.avgQuality)})`);
   if(w.bestDay&&w.bestDay.min)lines.push(`Best day: ${fmtD(w.bestDay.date)} (${(w.bestDay.min/60).toFixed(1)}h)`);
-  if(w.slipped)lines.push(`Most slipped: ${w.slipped.domain} (${w.slipped.count} blocks)`);
+  if(w.slipped)lines.push(`Most slipped: ${w.slipped.domain} (${wkPlural(w.slipped.count,"planned block")} not done)`);
   return lines.join("\n");
 }
 let insShowTable=false;
@@ -156,44 +181,66 @@ function insBars(p){
   return bar(p.a,"with")+bar(p.b,"without");
 }
 function insQualityChart(){
-  const rows=insSeries(30),pts=rows.map((r,i)=>({i,q:r.quality,date:r.date}));
-  const W=640,H=180,pad=28;
-  const x=i=>pad+i*(W-2*pad)/29,y=q=>H-pad-(q/100)*(H-2*pad);
-  const line=pts.filter(p=>p.q!=null).map(p=>`${x(p.i).toFixed(1)},${y(p.q).toFixed(1)}`).join(" ");
-  const avg=pts.map((p,i)=>{const w=pts.slice(Math.max(0,i-6),i+1).filter(z=>z.q!=null);
-    return w.length?{i,q:insAvg(w.map(z=>z.q))}:null;}).filter(Boolean)
-    .map(p=>`${x(p.i).toFixed(1)},${y(p.q).toFixed(1)}`).join(" ");
-  const dots=pts.filter(p=>p.q!=null).map(p=>
-    `<circle cx="${x(p.i)}" cy="${y(p.q)}" r="3"><title>${fmtD(p.date)}: ${p.q} (${fqLabel(p.q)})</title></circle>`).join("");
-  return `<svg class="ins-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Focus quality, last 30 days">
-    <line x1="${pad}" y1="${y(70)}" x2="${W-pad}" y2="${y(70)}" class="ins-ref"/>
-    <text x="${W-pad}" y="${y(70)-4}" text-anchor="end" class="ins-ref-t">70 · Good</text>
-    ${avg?`<polyline points="${avg}" class="ins-avg"/>`:""}
-    ${line?`<polyline points="${line}" class="ins-line"/>`:""}${dots}</svg>
-    <div class="sub">Daily quality (thin) and 7-day average (thick). Hover a dot for the day.</div>`;
+  const rows=insSeries(30,true),n=rows.length;
+  const qs=rows.map(r=>r.quality).filter(q=>q!=null);
+  if(!qs.length)return `<p class="sub">No day in the last 30 had 30+ focus minutes yet, so there is nothing to chart.</p>`;
+  /* draw at the card's real width so labels stay readable on a phone */
+  const vw=(document.querySelector("#view")||{}).clientWidth||700;
+  const W=Math.round(Math.min(900,Math.max(300,vw-64))),H=W<480?200:230,L=34,R=W<480?42:52,T=12,B=30;
+  /* quality is a 0-100 score; the axis starts a little under the lowest day so the line uses the space */
+  const lo=Math.max(0,Math.min(40,Math.floor((Math.min(...qs)-10)/10)*10)),hi=100;
+  const x=i=>L+(n<2?0:i*(W-L-R)/(n-1)),y=q=>T+(hi-q)/(hi-lo)*(H-T-B);
+  const segs=[];let cur=[];
+  rows.forEach((r,i)=>{if(r.quality==null){if(cur.length)segs.push(cur);cur=[];}else cur.push([x(i),y(r.quality)]);});
+  if(cur.length)segs.push(cur);
+  const pl=(pts,cls)=>pts.length>1?`<polyline points="${pts.map(p=>p[0].toFixed(1)+","+p[1].toFixed(1)).join(" ")}" class="${cls}"/>`:"";
+  const avgPts=rows.map((r,i)=>{const w=rows.slice(Math.max(0,i-6),i+1).map(z=>z.quality).filter(q=>q!=null);
+    return w.length&&r.quality!=null?[x(i),y(insAvg(w))]:null;});
+  const avgSegs=[];let a=[];
+  avgPts.forEach(p=>{if(!p){if(a.length)avgSegs.push(a);a=[];}else a.push(p);});
+  if(a.length)avgSegs.push(a);
+  const bands=[[40,"Fair"],[70,"Good"],[85,"Deep"]].filter(b=>b[0]>lo);
+  const ticks=[lo,...bands.map(b=>b[0]),hi];
+  const grid=ticks.map(t=>`<line x1="${L}" y1="${y(t).toFixed(1)}" x2="${W-R}" y2="${y(t).toFixed(1)}" class="${t===lo?"ins-axis":"ins-grid"}"/>
+    <text x="${L-6}" y="${(y(t)+4).toFixed(1)}" text-anchor="end" class="ins-tick">${t}</text>`).join("");
+  const bandLabels=bands.map(b=>`<text x="${W-R+6}" y="${(y(b[0])+4).toFixed(1)}" class="ins-band">${b[1]}</text>`).join("");
+  const xl=[];for(let i=n-1;i>=0;i-=W<480?14:7)xl.unshift(i);
+  const dates=xl.map(i=>`<text x="${x(i).toFixed(1)}" y="${H-8}" text-anchor="${i===n-1?"end":i===xl[0]&&x(i)-L<24?"start":"middle"}" class="ins-tick">${i===n-1?"Today":fmtD(rows[i].date)}</text>`).join("");
+  const dots=rows.map((r,i)=>r.quality==null?"":`<g class="ins-dot"><circle cx="${x(i).toFixed(1)}" cy="${y(r.quality).toFixed(1)}" r="9" class="ins-hit"/>
+    <circle cx="${x(i).toFixed(1)}" cy="${y(r.quality).toFixed(1)}" r="4"/><title>${fmtD(r.date)}: ${r.quality} · ${fqLabel(r.quality)} (${r.focusMin} min focus)</title></g>`).join("");
+  return `<svg class="ins-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Focus quality for the last 30 days, between ${Math.min(...qs)} and ${Math.max(...qs)}">
+    ${grid}${bandLabels}${dates}
+    ${segs.map(sg=>pl(sg,"ins-line")).join("")}${avgSegs.map(sg=>pl(sg,"ins-avg")).join("")}${dots}</svg>
+    <div class="ins-legend"><span><i class="ins-k-line"></i>Daily score</span><span><i class="ins-k-avg"></i>7-day average</span><span class="sub">Gaps are days under 30 focus minutes. Hover a dot for the day.</span></div>`;
 }
-function wkCardHTML(compact){
-  const w=wkSummary(wkMonday(dayKey()));
-  const pat=insPatterns(insSeries(90))[0];
+function wkCardHTML(compact,weekStart){
+  const w=wkSummary(weekStart||wkMonday(dayKey()));
+  const pat=compact?null:insPatterns(insSeries(90))[0];
+  const tile=(k,v,sub,c)=>`<div class="pva-stat${c?" "+c:""}"><span class="k">${k}</span><b class="mono">${v}</b><span class="s">${sub}</span></div>`;
+  const ch=w.changePct;
+  const focusSub=ch==null?(w.partial?"Nothing logged by now last week":"Nothing logged last week")
+    :`${ch>=0?"↑":"↓"} ${Math.abs(ch)}% vs ${w.partial?"same point last week":"last week"}`;
+  const best=w.bestDay&&w.bestDay.min?w.bestDay:null;
   return `<div class="card ins-week"><div class="plan-col-head"><h3>Your week in review</h3>
-    <span class="sub">${fmtD(w.days[0])} – ${fmtD(w.days[6])}</span></div>
-    <div class="pva-stats">
-      <span class="pva-chip"><b>${(w.focusMin/60).toFixed(1)}h</b> focus${w.changePct==null?"":` (${w.changePct>=0?"+":""}${w.changePct}% vs last week)`}</span>
-      <span class="pva-chip">Must-wins <b>${w.mits}/3</b></span>
-      <span class="pva-chip">Highlights <b>${w.highlights}/7</b></span>
-      ${w.avgQuality!=null?`<span class="pva-chip">Quality <b>${w.avgQuality} · ${fqLabel(w.avgQuality)}</b></span>`:""}
-      ${w.bestDay&&w.bestDay.min?`<span class="pva-chip">Best day <b>${fmtD(w.bestDay.date)}</b></span>`:""}
+    <span class="sub">${fmtD(w.days[0])} – ${fmtD(w.days[6])}${w.partial?` · ${wkPlural(w.elapsed,"day")} so far`:""}</span></div>
+    <div class="pva-stats ins-stats">
+      ${tile("Focus",`${(w.focusMin/60).toFixed(1)}h`,focusSub)}
+      ${w.mitsSet?tile("Weekly MITs",`${w.mits} of ${w.mitsSet}`,"most important things")
+        :tile("Must-wins done",String(w.mustWins),w.partial?"this week so far":"this week")}
+      ${tile("Highlights",`${w.highlights} of ${w.elapsed}`,w.partial?"days so far":"days")}
+      ${tile("Focus quality",w.avgQuality==null?"—":String(w.avgQuality),w.avgQuality==null?"needs a 30+ min day":fqLabel(w.avgQuality)+" on average")}
+      ${tile("Best day",best?fmtD(best.date):"—",best?`${(best.min/60).toFixed(1)}h focus`:"no focus yet")}
     </div>
-    ${w.domains.length?`<div class="ins-doms">${w.domains.map(d=>`<div class="ins-bar-row"><span>${esc(d[0])}</span><span class="ins-bar"><i style="width:${Math.round(d[1]/Math.max(1,w.domains[0][1])*100)}%"></i></span><b>${(d[1]/60).toFixed(1)}h</b></div>`).join("")}</div>`:""}
-    ${w.slipped?`<p class="sub">Most slipped: ${esc(w.slipped.domain)} (${w.slipped.count} planned blocks not done).</p>`:""}
-    ${pat&&!compact?`<p class="sub">Pattern to notice: you focus about ${Math.abs(Math.round(pat.rel*100))}% ${pat.rel>0?"more":"less"} ${esc(pat.label)}.</p>`:""}
-    <div style="margin-top:.6rem"><button class="btn btn-ghost btn-sm" data-action="wk-copy">Copy as text</button></div></div>`;
+    ${w.domains.length?`<div class="ins-doms">${w.domains.map(d=>`<div class="ins-bar-row"><span>${esc(d[0])}</span><span class="ins-bar"><i style="width:${Math.round(d[1]/Math.max(1,w.domains[0][1])*100)}%;background:${d[0]==="Other"?"var(--faint)":dColor(d[0])[1]}"></i></span><b>${(d[1]/60).toFixed(1)}h</b></div>`).join("")}</div>`:""}
+    ${w.slipped?`<p class="sub">Most slipped: ${esc(w.slipped.domain)} (${wkPlural(w.slipped.count,"planned block")} not done).</p>`:""}
+    ${pat?`<p class="sub">Pattern to notice: you focus about ${Math.abs(Math.round(pat.rel*100))}% ${pat.rel>0?"more":"less"} ${esc(pat.label)}.</p>`:""}
+    <div style="margin-top:.6rem"><button class="btn btn-ghost btn-sm" data-action="wk-copy" data-week="${w.weekStart}">Copy as text</button></div></div>`;
 }
 function insOverworkHTML(){
   const until=S.insDismiss&&S.insDismiss.overwork;
   if(until&&until>=dayKey())return "";
   const rows=insSeries(7),last6=rows.slice(0,6);
-  const noRest=last6.every(r=>!r.restDay);
+  const noRest=last6.length===6&&last6.every(r=>!r.restDay);
   const qs=rows.map(r=>r.quality).filter(q=>q!=null);
   const falling=qs.length>=3&&qs[qs.length-1]<qs[qs.length-2]&&qs[qs.length-2]<qs[qs.length-3];
   const huge=rows.some(r=>r.focusMin>=600);
@@ -206,17 +253,24 @@ function insOverworkHTML(){
       <button class="btn btn-ghost btn-sm" data-action="ins-dismiss">Not now</button></div></div>`;
 }
 function fqTodayHTML(){
+  /* small tile for the Today side column */
   const q=fqScore(dayKey());
-  const now=new Date(),showWeek=(now.getDay()===0&&now.getHours()>=17)||(now.getDay()===1&&now.getHours()<12);
   return `<div class="card ins-today"><div class="plan-col-head"><h3>Focus quality</h3>
-    <span class="sub">${q==null?"needs 30+ focus minutes":q+" · "+fqLabel(q)}</span></div>
-    ${q==null?`<p class="sub">Log a focus session of 30 minutes or more and today's quality appears here.</p>`
-      :`<div class="ins-meter" role="img" aria-label="Focus quality ${q} of 100, ${fqLabel(q)}"><i style="width:${q}%"></i></div>`}
-    <button class="btn btn-ghost btn-sm" data-action="ins-go" data-route="insights" style="margin-top:.5rem">See patterns</button></div>`
-    +insOverworkHTML()+(showWeek?wkCardHTML(true):"");
+    <button class="btn btn-ghost btn-xs" data-action="ins-go" data-route="insights">Patterns →</button></div>
+    ${q==null?`<p class="sub">Appears after 30+ focus minutes today.</p>`
+      :`<div class="ins-today-v"><b class="mono">${q}</b><span>${fqLabel(q)}</span></div>
+      <div class="ins-meter" role="img" aria-label="Focus quality ${q} of 100, ${fqLabel(q)}"><i style="width:${q}%"></i></div>`}</div>`;
+}
+function fqTodayNotesHTML(){
+  /* full-width notes above the Today grid: overwork, and the week just ending or ended */
+  const now=new Date(),dow=now.getDay(),h=now.getHours();
+  const showWeek=(dow===0&&h>=17)||(dow===1&&h<12);
+  const lastWeek=dow===1?dayKey(addDays(parseD(wkMonday(dayKey())),-7)):wkMonday(dayKey());
+  return insOverworkHTML()+(showWeek?wkCardHTML(true,lastWeek):"");
 }
 function viewInsights(){
   const rows=insSeries(90);
+  const span=rows.length<90?`since you started tracking (${rows.length} days)`:"last 90 days";
   const withFocus=rows.filter(r=>r.focusMin>0).length;
   const pats=withFocus>=21?insPatterns(rows):[];
   const missing=[];
@@ -226,7 +280,7 @@ function viewInsights(){
   if(withFocus<21)body=`<div class="card"><p>Patterns need a little more history — ${withFocus} of 21 days with focus logged so far. Keep going; this page fills in on its own.</p></div>`;
   else if(!pats.length)body=`<div class="card"><p>Nothing stands out yet. That's normal — steady days look like this. Patterns appear here when one kind of day clearly beats another.</p></div>`;
   else body=pats.map(p=>`<div class="card ins-pat"><p><b>You focus about ${Math.abs(Math.round(p.rel*100))}% ${p.rel>0?"more":"less"} ${esc(p.label)}</b> than ${esc(p.other)}.</p>
-    ${insBars(p)}<p class="sub">${p.na} days vs ${p.nb} days, last 90 days. A pattern, not a cause.</p></div>`).join("");
+    ${insBars(p)}<p class="sub">${p.na} days vs ${p.nb} days, ${span}. A pattern, not a cause.</p></div>`).join("");
   setHTML("#view",`${viewHead("Insights","What seems to help your focus — patterns from your own days.")}
     ${wkCardHTML(false)}
     <h3 class="ins-h">What affects your focus</h3>${body}
@@ -248,8 +302,8 @@ const INS_ACTIONS={
     overwork:dayKey(addDays(new Date(),7))};});render();},
   "ins-rest":(el,ds)=>{toggleRestDay(ds.v);render();},
   "ins-go":(el,ds)=>go(ds.route),
-  "wk-copy":async()=>{
-    const text=wkText(wkSummary(wkMonday(dayKey())));
+  "wk-copy":async(el,ds)=>{
+    const text=wkText(wkSummary(ds&&ds.week||wkMonday(dayKey())));
     try{await navigator.clipboard.writeText(text);toast("Weekly summary copied");}
     catch(e){void e;toast("Copy didn't work here — your browser blocked it.");}
   }
