@@ -1,0 +1,74 @@
+/* ================================================================
+   v5.15 Foundations and motion. Loaded last.
+   Motion tokens from the spec; every rule here switches off with
+   reduced motion. Colours come from the theme, so Appearance settings
+   (presets, accents, backgrounds, glow, roundness) stay in charge.
+================================================================ */
+:root{
+  --dur-instant:80ms;--dur-fast:140ms;--dur-normal:220ms;--dur-slow:320ms;
+  --ease-standard:cubic-bezier(.2,0,0,1);--ease-enter:cubic-bezier(.16,1,.3,1);
+  --ease-exit:cubic-bezier(.4,0,1,1);--ease-spring:cubic-bezier(.2,.9,.25,1.15);
+}
+
+/* every press answers within 50 ms */
+.btn,.chip,.seg button,.icon-btn,.tab,.pb-chip,.more-item,.gre-choice,.gre-mode{transition-duration:var(--dur-instant)}
+
+/* segmented control: the pill glides under the new choice */
+.seg{position:relative}
+.seg>button{position:relative;z-index:1}
+.seg-ind{position:absolute;z-index:0;border-radius:99px;pointer-events:none;transform-origin:left center;
+  background:linear-gradient(135deg,var(--btn-from),var(--btn-to));box-shadow:var(--glow)}
+.seg.seg-anim>button.sel{background:transparent;box-shadow:none}
+
+/* a new row grows in; a deleted row collapses */
+.row-item.row-in{animation:rowIn var(--dur-normal) var(--ease-enter);transform-origin:top center}
+@keyframes rowIn{from{opacity:0;transform:translateY(-4px) scaleY(.85)}to{opacity:1;transform:none}}
+.row-item.row-out{animation:rowOut 180ms var(--ease-exit) forwards;transform-origin:top center;pointer-events:none}
+@keyframes rowOut{to{opacity:0;transform:scaleY(.6) translateY(-4px)}}
+
+/* dragging a planner block lifts it */
+.tl-block.lifting{box-shadow:0 14px 28px -10px rgba(0,0,0,.65);z-index:9;cursor:grabbing}
+
+/* chart lines draw left to right, once */
+.line-draw{stroke-dasharray:1;stroke-dashoffset:1;animation:lineDraw 400ms var(--ease-enter) forwards}
+@keyframes lineDraw{to{stroke-dashoffset:0}}
+
+/* today's one thing done: one soft ring of light, once a day */
+.one-thing{position:relative}
+.one-thing.ring::after{content:"";position:absolute;inset:-3px;border-radius:inherit;pointer-events:none;
+  box-shadow:0 0 0 2px var(--good),0 0 28px 2px color-mix(in srgb,var(--good) 55%,transparent);
+  animation:ringOnce 600ms var(--ease-enter) forwards}
+@keyframes ringOnce{0%{opacity:0;transform:scale(.985)}35%{opacity:1}100%{opacity:0;transform:scale(1.015)}}
+
+/* live things breathe once every 2 s: the running timer and the now line */
+.tb-focus.running svg,.tab-focus.running .tab-ico svg,.tl-now::before{animation:livePulse 2s ease-in-out infinite}
+@keyframes livePulse{0%,100%{opacity:1}50%{opacity:.55}}
+
+/* phones: dialogs become sheets that rise from the bottom */
+@media(max-width:760px){
+  .modal-back{place-items:end center;padding:0;align-items:end}
+  .modal{max-width:none;width:100%;margin:0;border-radius:22px 22px 0 0;max-height:92vh;
+    padding-bottom:env(safe-area-inset-bottom);animation:sheetUp var(--dur-slow) var(--ease-enter)}
+  .modal.closing{animation:sheetDown 200ms var(--ease-exit) forwards}
+  .modal-head{position:relative;padding-top:1.6rem;touch-action:none}
+  .modal-head::before{content:"";position:absolute;left:50%;top:.55rem;width:42px;height:5px;margin-left:-21px;border-radius:5px;
+    background:color-mix(in srgb,var(--text) 22%,transparent)}
+  .modal-foot{position:sticky;bottom:0;background:var(--bg1)}
+}
+@keyframes sheetUp{from{transform:translateY(100%)}to{transform:none}}
+@keyframes sheetDown{to{transform:translateY(100%)}}
+
+/* reduced motion: change instantly, with at most a short fade */
+html[data-motion-effective="reduced"] .seg-ind,
+html[data-motion-effective="reduced"] .row-item.row-in,
+html[data-motion-effective="reduced"] .line-draw,
+html[data-motion-effective="reduced"] .one-thing.ring::after,
+html[data-motion-effective="reduced"] .tb-focus.running svg,
+html[data-motion-effective="reduced"] .tab-focus.running .tab-ico svg,
+html[data-motion-effective="reduced"] .tl-now::before{animation:none;transition:none}
+html[data-motion-effective="reduced"] .line-draw{stroke-dashoffset:0}
+@media(prefers-reduced-motion:reduce){
+  .seg-ind,.row-item.row-in,.line-draw,.one-thing.ring::after,.tb-focus.running svg,.tab-focus.running .tab-ico svg,.tl-now::before,.modal,.modal.closing{animation:none;transition:none}
+  .line-draw{stroke-dashoffset:0}
+}
+html[data-motion-effective="reduced"] .modal,html[data-motion-effective="reduced"] .modal.closing{animation:fadeIn 120ms}

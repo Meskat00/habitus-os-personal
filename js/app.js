@@ -512,12 +512,14 @@ document.addEventListener("pointerdown",e=>{
   const maxTop=Math.max(0,(24*60-b.dur)/60*HOUR_H);
   blk.style.transition="none";blk.style.zIndex="9";
   let curTop=origTop;
-  const move=ev=>{curTop=clamp(0,maxTop,origTop+(ev.clientY-startY));blk.style.transform=`translateY(${curTop-origTop}px)`;};
+  blk.classList.add("lifting");
+  const move=ev=>{curTop=clamp(0,maxTop,origTop+(ev.clientY-startY));blk.style.transform=`translateY(${curTop-origTop}px) scale(1.02)`;};
   const up=()=>{
     blk.removeEventListener("pointermove",move);
     blk.removeEventListener("pointerup",up);
     blk.removeEventListener("pointercancel",up);
-    blk.style.transition="";blk.style.zIndex="";blk.style.transform="";
+    blk.style.transition="";blk.style.zIndex="";blk.style.transform="";blk.classList.remove("lifting");
+    window.__tlDrop=Date.now(); /* the block is already where you dropped it: no slide (js/motion.js) */
     const snapped=clamp(0,24*60-b.dur,Math.round((curTop/(HOUR_H/60))/15)*15);
     if(snapped!==b.start){commit("block-move",()=>{b.start=snapped;});Regions.plannerBlocks();Regions.exec();toast(`Moved to ${minFmt(snapped)}`);}
   };

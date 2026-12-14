@@ -507,7 +507,7 @@ function greScoresHTML() {
   const y = (p) => T + (1 - p / 100) * (H - T - B);
   const pts = ms.map((m, i) => [x(i), y(m.pct)]);
   const grid = [0, 25, 50, 75, 100].map((v) => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" class="gre-grid"/><text x="${L - 6}" y="${y(v) + 4}" class="gre-axis" text-anchor="end">${v}</text>`).join("");
-  const line = pts.length > 1 ? `<polyline points="${pts.map((p) => p.map((v) => v.toFixed(1)).join(",")).join(" ")}" class="gre-line"/>` : "";
+  const line = pts.length > 1 ? `<polyline points="${pts.map((p) => p.map((v) => v.toFixed(1)).join(",")).join(" ")}" class="gre-line" pathLength="1" data-draw="gre-scores"/>` : "";
   const dots = ms
     .map((m, i) => `<circle cx="${pts[i][0].toFixed(1)}" cy="${pts[i][1].toFixed(1)}" r="5" class="gre-dot${m.source === "official" ? " is-official" : ""}"><title>${esc(fmtD(m.date))}: ${m.pct}% (${m.correct} of ${m.total})${m.name ? " · " + esc(m.name) : ""}</title></circle>`)
     .join("");
