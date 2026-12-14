@@ -6,7 +6,7 @@
 ================================================================ */
 function pdPrefs(){
   const wh=S.workHours&&typeof S.workHours==="object"?S.workHours:{};
-  const br=S.breaks&&typeof S.breaks==="object"?S.breaks:{};
+  const br=S.breakPrefs&&typeof S.breakPrefs==="object"?S.breakPrefs:{};
   return{
     workStart:clamp(0,1439,Math.round(+wh.start)||540),
     workEnd:clamp(1,1440,Math.round(+wh.end)||1020),
@@ -425,7 +425,7 @@ const PD_ACTIONS={
     if(seg)$$("button",seg).forEach(b=>{const on=b===el;b.classList.toggle("sel",on);b.setAttribute("aria-pressed",String(on));});
   },
   "pd-break":(el,ds)=>{
-    commit("planner-prefs",()=>{if(!S.breaks)S.breaks={between:10,long:15,longAfter:90};S.breaks[ds.k]=+ds.v;});
+    commit("planner-prefs",()=>{if(!S.breakPrefs)S.breakPrefs={between:10,long:15,longAfter:90};S.breakPrefs[ds.k]=+ds.v;});
     render();
   }
 };

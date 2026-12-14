@@ -10,7 +10,7 @@ beforeAll(() => {
 });
 beforeEach(() => {
   ev(`S.timelineBlocks.length=0;S.focusSessions.length=0;S.tasks.length=0;S.highlights={};
-      S.workHours={start:540,end:1020};S.dayEnd=1320;S.breaks={between:10,long:15,longAfter:90};`);
+      S.workHours={start:540,end:1020};S.dayEnd=1320;S.breakPrefs={between:10,long:15,longAfter:90};`);
 });
 
 describe("smart replan", () => {
@@ -55,7 +55,7 @@ describe("estimate calibration", () => {
   it("uses the median, needs 3 samples, and prefers title over domain", () => {
     seedCal();
     const byTitle = ev(
-      `calFor({title:"Writing paper notes",domain:"General"})`,
+      `calFor({title:"Writing paper draft 2",domain:"General"})`,
     );
     expect(byTitle.basis).toBe("title");
     expect(byTitle.ratio).toBeCloseTo(1.25);
@@ -94,7 +94,7 @@ describe("new preferences", () => {
   it("normalizeState fills defaults, clamps and caps highlights", () => {
     const out =
       ev(`(()=>{const st=normalizeState({workHours:{start:-5,end:9999},dayEnd:99999,
-      breaks:{between:999,long:-1,longAfter:1},
+      breakPrefs:{between:999,long:-1,longAfter:1},
       highlights:Object.fromEntries(Array.from({length:200},(_,i)=>["2025-01-"+String(i%28+1).padStart(2,"0")+"-"+i,{title:"x"}]))});
       return [st.workHours,st.dayEnd,st.breaks,Object.keys(st.highlights).length];})()`);
     expect(out[0]).toEqual({ start: 0, end: 1440 });

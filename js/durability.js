@@ -8,7 +8,7 @@ const ENTITY_KINDS=["habits","tasks","projects","notes","focusSessions","timelin
   "breaks","presentations","quantumPaths","quantumTopics","quantumSkills","quantumExercises","quantumProjects","quantumExperiments","quantumReviews","trash"];
 function idbReq(rq){return new Promise((res,rej)=>{rq.onsuccess=()=>res(rq.result);rq.onerror=()=>rej(rq.error||new Error("indexeddb"));});}
 const DB_KINDS=ENTITY_KINDS.filter(k=>k!=="trash");
-const PREF_KEYS=["theme","scoreWeights","identity","roles","focusAreas","preferredStudy","deepWorkTarget","studyTarget","waterTarget","showScore","onboarded","water","blocksDate","trash","retention","lastExternalBackup","lastVerified","motion","navOpen","clock","quantum","schemaVersion","weeklyPlan","monthlyPlan","reading","restDays","countdowns","workHours","dayEnd","breaks","highlights"];
+const PREF_KEYS=["theme","scoreWeights","identity","roles","focusAreas","preferredStudy","deepWorkTarget","studyTarget","waterTarget","showScore","onboarded","water","blocksDate","trash","retention","lastExternalBackup","lastVerified","motion","navOpen","clock","quantum","schemaVersion","weeklyPlan","monthlyPlan","reading","restDays","countdowns","workHours","dayEnd","breakPrefs","highlights"];
 const DB={
   db:null,available:false,NAME:"habitus-os",VER:3, /* v3: quantum + breaks + presentations stores */
   kstore:k=>"k_"+k,
@@ -233,8 +233,8 @@ function normalizeState(st){
    st.workHours={start:clamp(0,1439,Math.round(+wh.start)||540),end:clamp(1,1440,Math.round(+wh.end)||1020)};
    if(st.workHours.end<=st.workHours.start)st.workHours={start:540,end:1020};
    st.dayEnd=clamp(60,1440,Math.round(+st.dayEnd)||1320);
-   const br=st.breaks&&typeof st.breaks==="object"?st.breaks:{};
-   st.breaks={between:clamp(0,60,Math.round(br.between==null?10:+br.between)),long:clamp(0,90,Math.round(br.long==null?15:+br.long)),
+   const br=st.breakPrefs&&typeof st.breakPrefs==="object"?st.breakPrefs:{};
+   st.breakPrefs={between:clamp(0,60,Math.round(br.between==null?10:+br.between)),long:clamp(0,90,Math.round(br.long==null?15:+br.long)),
      longAfter:clamp(30,480,Math.round(+br.longAfter)||90)};
    const hl=st.highlights&&typeof st.highlights==="object"?st.highlights:{};
    st.highlights={};

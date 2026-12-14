@@ -131,7 +131,7 @@ function seedState(){
     calcRuns:[], papers:[], manuscripts:[], resources:[], studioItems:[],
         water:{}, blocksDate:null, trash:[], showScore:true,
     reading:{goal:60,streakMin:15,filter:"reading",range:30},restDays:[],countdowns:[],
-    workHours:{start:540,end:1020},dayEnd:1320,breaks:{between:10,long:15,longAfter:90},highlights:{},
+    workHours:{start:540,end:1020},dayEnd:1320,breakPrefs:{between:10,long:15,longAfter:90},highlights:{},
     weeklyPlan:{weekKey:"",mits:[{text:"",done:false},{text:"",done:false},{text:"",done:false}],intention:"",ifThens:[]},
     monthlyPlan:{monthKey:"",theme:"",goals:[{text:"",done:false},{text:"",done:false},{text:"",done:false}]}
   };
