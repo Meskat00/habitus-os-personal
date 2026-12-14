@@ -158,7 +158,7 @@ function manuscriptModal(m){
     isNew?"Add manuscript":"Save",UI_I.notebook);
 }
 /* ---------- Content Studio (P4) ---------- */
-const ST_KINDS=[["video","Video",UI_I.film],["short","Short",UI_I.camera],["post","Post",UI_I.file],["thread","Thread",UI_I.quote],["talk","Talk",UI_I.mic],["other","Other",UI_I.sparkle]];
+const ST_KINDS=[["video","Video",UI_I.film],["short","Short",UI_I.camera],["post","Post",UI_I.file],["thread","Thread",UI_I.quote],["talk","Talk",UI_I.mic],["figure","Figure",UI_I.camera],["other","Other",UI_I.sparkle]];
 const ST_RENDER=["not started","rendering","done","failed"];
 const stKind=k=>ST_KINDS.find(x=>x[0]===k)||ST_KINDS[ST_KINDS.length-1];
 const stCap=s=>{s=String(s||"");return s?s[0].toUpperCase()+s.slice(1):"";};
@@ -186,32 +186,42 @@ function studioCardHTML(m){
   const [k,kl,ki]=stKind(m.kind),g=m.goalId?byId(S.goals,m.goalId):null,i=ST_STAGES.indexOf(m.stage);
   const rs=String(m.renderStatus||"").toLowerCase(),rsC={done:"good",rendering:"accent",failed:"bad"}[rs]||"muted";
   const late=m.publishDate&&m.publishDate<dayKey()&&!["published","retrospective"].includes(m.stage);
-  return `<article class="st-card k-${esc(k)}">
+  const th=typeof stThumb==="function"?stThumb(m):"",par=m.parentId?byId(S.studioItems,m.parentId):null;
+  const kids=S.studioItems.filter(x=>x.parentId===m.id).length,nx=typeof stNextStep==="function"?stNextStep(m):"";
+  return `<article class="st-card k-${esc(k)}" data-id="${m.id}">
+    ${th?`<img class="st-thumb" src="${th}" alt="">`:""}
     <div class="st-top"><span class="st-kind">${ki}${kl}</span>
       <span class="lx-acts">${`<button type="button" class="icon-btn danger" data-action="del-studio" data-id="${m.id}" title="Delete" aria-label="Delete ${esc(m.title)}">${UI_I.trash}</button>`}</span></div>
-    <button type="button" class="st-title" data-action="edit-studio" data-id="${m.id}">${esc(m.title)}</button>
-    ${m.hook||m.notes?`<p class="st-note">${esc(m.hook||m.notes)}</p>`:""}
-    ${m.renderStatus||m.publishDate||g?`<div class="st-meta">${m.renderStatus?`<span class="pva-chip ${rsC} lx-badge">${UI_I.film} ${esc(stCap(m.renderStatus))}</span>`:""}${m.publishDate?`<span class="pva-chip ${late?"bad":"muted"} lx-badge">${UI_I.calendar} ${esc(stWhen(m.publishDate))}</span>`:""}${g?`<span class="pva-chip muted lx-badge">${UI_I.target} ${esc(g.title)}</span>`:""}</div>`:""}
+    <button type="button" class="st-title" data-route="studio/${m.id}">${esc(m.title)}</button>
+    ${par?`<span class="st-from">from ${esc(par.title)}</span>`:""}
+    ${nx?`<p class="st-next">${esc(nx)}</p>`:m.hook||m.notes?`<p class="st-note">${esc(m.hook||m.notes)}</p>`:""}
+    ${m.renderStatus||m.publishDate||g||kids?`<div class="st-meta">${m.renderStatus?`<span class="pva-chip ${rsC} lx-badge">${UI_I.film} ${esc(stCap(m.renderStatus))}</span>`:""}${m.publishDate?`<span class="pva-chip ${late?"bad":"muted"} lx-badge">${UI_I.calendar} ${esc(stWhen(m.publishDate))}</span>`:""}${g?`<span class="pva-chip muted lx-badge">${UI_I.target} ${esc(g.title)}</span>`:""}${kids?`<span class="pva-chip muted lx-badge">${UI_I.swap} ${kids}</span>`:""}</div>`:""}
     <div class="st-nav">${i>0?`<button type="button" class="st-move" data-action="st-move" data-id="${m.id}" data-d="-1" aria-label="Move back to ${esc(stCap(ST_STAGES[i-1]))}">← ${esc(stCap(ST_STAGES[i-1]))}</button>`:"<span></span>"}
       ${i<ST_STAGES.length-1?`<button type="button" class="st-move fwd" data-action="st-move" data-id="${m.id}" data-d="1" aria-label="Move on to ${esc(stCap(ST_STAGES[i+1]))}">${esc(stCap(ST_STAGES[i+1]))} →</button>`:""}</div>
   </article>`;
 }
 function studioPipeHTML(){
   if(!S.studioItems.length)return `<div class="card">${emptyHTML(UI_I.clapper,"No pieces yet. Start with an idea; it moves across as you make it.")}</div>`;
+  /* a stage with nothing in it collapses to a thin column with an Add button */
   return `<div class="st-board">${ST_GROUPS.map(gr=>{
     const n=S.studioItems.filter(m=>gr.stages.includes(m.stage)).length;
+    const cols=gr.stages.map(st=>S.studioItems.some(m=>m.stage===st)?"minmax(var(--colw),360px)":"var(--thin)").join(" ");
     return `<section class="st-group" aria-label="${esc(gr.name)}"><header class="st-group-head"><h3>${esc(gr.name)}</h3><span class="lx-count">${n}</span></header>
-    <div class="st-cols" style="--n:${gr.stages.length}">${gr.stages.map(st=>{const list=S.studioItems.filter(m=>m.stage===st);
-      return `<div class="st-col"><div class="st-col-head"><span>${esc(stCap(st))}</span>${list.length?`<span class="lx-count">${list.length}</span>`:""}
+    <div class="st-cols" style="--n:${gr.stages.length};--cols:${cols}">${gr.stages.map(st=>{const list=S.studioItems.filter(m=>m.stage===st);
+      if(!list.length)return `<div class="st-col is-empty"><button type="button" class="st-thin" data-action="st-add" data-stage="${st}" aria-label="Add a piece to ${esc(stCap(st))}" title="Add to ${esc(stCap(st))}">${UI_I.plus}<span>${esc(stCap(st))}</span></button></div>`;
+      return `<div class="st-col"><div class="st-col-head"><span>${esc(stCap(st))}</span><span class="lx-count">${list.length}</span>
         <button type="button" class="icon-btn st-col-add" data-action="st-add" data-stage="${st}" title="Add to ${esc(stCap(st))}" aria-label="Add a piece to ${esc(stCap(st))}">${UI_I.plus}</button></div>
-        <div class="st-cards">${list.map(studioCardHTML).join("")||`<button type="button" class="st-empty" data-action="st-add" data-stage="${st}">${UI_I.plus} Add</button>`}</div></div>`;}).join("")}</div></section>`;}).join("")}</div>`;
+        <div class="st-cards">${list.map(studioCardHTML).join("")}</div></div>`;}).join("")}</div></section>`;}).join("")}</div>`;
 }
 function viewStudio(){
+  if(routeParam&&typeof viewStudioPiece==="function"){viewStudioPiece(routeParam);return;}
+  const v=typeof stView==="string"?stView:"pipeline";
   setHTML("#view",`
   ${viewHead(`Content <span class="grad">Studio</span>`,`Every piece from idea to published, one stage at a time.`,
-    `<button class="btn btn-primary" data-action="add-studio">${UI_I.plus} New piece</button>`)}
+    `<button class="btn btn-sm" data-action="st-outreach" title="Copy your published pieces as a CV list">${UI_I.mic} Outreach list</button><button class="btn btn-primary" data-action="add-studio">${UI_I.plus} New piece</button>`)}
   ${studioStatsHTML()}
-  <div id="studioPipe">${studioPipeHTML()}</div>`);
+  ${typeof studioViewsHTML==="function"?studioViewsHTML():""}
+  <div id="studioPipe">${v==="scenes"?stScenesHTML():v==="insights"?stInsightsHTML():studioPipeHTML()}</div>`);
 }
 function studioModal(s,stage){
   const isNew=!s;s=s||{title:"",kind:"video",stage:stage&&ST_STAGES.includes(stage)?stage:"idea",goalId:"",audience:"",objective:"",hook:"",manimClass:"",renderStatus:"",publishDate:"",notes:"",lessons:""};
@@ -237,7 +247,7 @@ function studioModal(s,stage){
       manimClass:String(v.manimClass||"").trim(),renderStatus:String(v.renderStatus||"").trim(),publishDate:v.publishDate||"",
       notes:String(v.notes||"").trim(),lessons:String(v.lessons||"").trim(),updated:dayKey()};
       commit(isNew?"add-studio":"edit-studio",()=>{
-        if(isNew)S.studioItems.push(Object.assign({id:uid()},obj));else Object.assign(s,obj);});
+        if(isNew)S.studioItems.push(normStudioPiece(Object.assign({id:uid()},obj)));else Object.assign(s,obj);});
       Regions.studio();toast(isNew?"Piece added":"Piece updated");},
     isNew?"Add piece":"Save",UI_I.clapper);
 }

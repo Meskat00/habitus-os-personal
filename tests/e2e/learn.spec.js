@@ -92,14 +92,15 @@ test("Learn and Content Studio: overview, rows, filters and the pipeline", async
   expect(await fits(page)).toBe(true);
 
   await page.evaluate(() => Habitus.router.go("studio"));
+  // an empty stage is a thin column with an Add button
   await expect(
-    page.locator(".st-col-head", { hasText: "Research" }),
-  ).not.toContainText("0");
+    page.locator('.st-col.is-empty .st-thin[data-stage="research"]'),
+  ).toBeVisible();
   await page.locator('[data-action="st-move"][data-d="1"]').click();
   await expect(
     page.locator(".st-col", { hasText: "Research" }).locator(".st-card"),
   ).toContainText("WKB in 60 seconds");
-  await page.locator('.st-empty[data-stage="script"]').click();
+  await page.locator('.st-thin[data-stage="script"]').click();
   await expect(page.locator('#modalRoot select[name="stage"]')).toHaveValue(
     "script",
   );

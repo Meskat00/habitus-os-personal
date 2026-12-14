@@ -73,7 +73,8 @@ const greArea = (id) => GRE_AREAS.find((a) => a.id === id) || { id, name: id, w:
 /* ---------- the bank ---------- */
 let GRE_BANK = null,
   greLoading = null;
-function greParse(src) {
+function greParse(src, areas) {
+  const ok = areas || GRE_AREA_IDS;
   const out = [];
   for (const block of String(src || "").split(/\n## /)) {
     const lines = block.replace(/^## /, "").trim().split("\n");
@@ -90,7 +91,7 @@ function greParse(src) {
       else if (l.startsWith("? ")) why.push(l.slice(2));
       else if (!choices.length && l.trim()) stem.push(l);
     }
-    if (choices.length === 5 && answer >= 0 && GRE_AREA_IDS.includes(area))
+    if (choices.length === 5 && answer >= 0 && ok.includes(area))
       out.push({ id, area, stem: stem.join(" "), choices, answer, explain: why.join(" "), bank: true });
   }
   return out;
