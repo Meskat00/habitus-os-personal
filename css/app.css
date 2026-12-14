@@ -722,3 +722,24 @@ button.tl-actual{font:inherit;color:inherit;text-align:left;cursor:pointer}
 .pva-t tr.is-logged td:first-child{border-left:3px solid var(--good)}
 @media(max-width:560px){.bf-time{grid-template-columns:1fr 1fr}.bf-time .bf-day{grid-column:1/-1}.bf-dur{grid-column:1/-1;padding-bottom:0}}
 @media(max-width:640px){.pva-t tr.is-logged td:first-child{border-left:0}}
+
+/* Plan my day / replan / calibration (v5.7) */
+.pd-card{max-width:640px;width:100%}
+.pd-body{margin-top:.8rem;max-height:62vh;overflow-y:auto}
+.pd-list{display:flex;flex-direction:column;gap:.45rem;margin-top:.6rem}
+.pd-row{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;min-width:0}
+.pd-row-t{flex:1;min-width:0;overflow-wrap:anywhere}
+.pd-mins{width:74px;padding:.35rem .5rem}
+.pd-time{width:auto;padding:.35rem .5rem}
+.pd-cap{border:1px solid var(--border);border-radius:12px;padding:.7rem .85rem;margin-bottom:.8rem}
+.pd-cap.warn{border-color:var(--warn)}
+.pd-cap.bad{border-color:var(--bad)}
+.pd-radio{text-align:left;border:1px solid var(--border);background:var(--surface2);color:var(--text);border-radius:12px;padding:.75rem .9rem;cursor:pointer;font:inherit}
+.pd-radio.sel{border-color:var(--accent);outline:2px solid color-mix(in srgb,var(--accent) 45%,transparent)}
+.pd-radio:focus-visible,.pd-row button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.pd-table{width:100%;border-collapse:collapse;font-size:.88rem}
+.pd-table th,.pd-table td{text-align:left;padding:.45rem .6rem;border-bottom:1px solid var(--border);white-space:nowrap}
+.pd-table td:first-child{white-space:normal}
+.bf-cal{margin-top:.45rem;font-size:.85rem;color:var(--muted)}
+@media (max-width:560px){.pd-body{max-height:70vh}.pd-row .seg{flex-wrap:wrap}}
+@media (prefers-reduced-motion:reduce){.pd-radio{transition:none}}
