@@ -1,5 +1,5 @@
 "use strict";
-const BUILD="5.6.2"; /* bump every release; shown in Settings + DB dialog */
+const BUILD="5.6.3"; /* bump every release; shown in Settings + DB dialog */
 const uiIco=(paths,size)=>`<svg class="ui-ico" width="${size||16}" height="${size||16}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
 const iconLabel=(s)=>{s=String(s||"");const i=s.indexOf("</svg>");return s.startsWith("<svg")&&i>=0?s.slice(0,i+6)+esc(s.slice(i+6)):esc(s);};
 const UI_I={
@@ -426,7 +426,7 @@ Charts.register("domains",cv=>{const m=domainMinutes(+(cv.dataset.n||7));paintHb
 Charts.register("momentum",cv=>{const subs=[...new Set(S.focusSessions.map(s=>s.subject||"General"))].slice(0,4);
   paintHbars(cv,subs.map(s=>{const vals=[];for(let i=6;i>=0;i--)vals.push(focusMinOn(dayKey(addDays(new Date(),-i)),s));const avg=vals.reduce((a,b)=>a+b,0)/7;return{k:s,v:Math.round(avg),d:Math.round(avg)+"m/d"};}));});
 Charts.register("eff",cv=>{const vals=[],labels=[];for(let i=13;i>=0;i--){const dk=dayKey(addDays(new Date(),-i));const done=S.tasks.filter(x=>x.done&&x.doneDate===dk).length;const made=S.tasks.filter(x=>x.createdAt===dk).length;vals.push(made?Math.min(1.5,done/Math.max(1,made)):0);labels.push(i%3?"":String(addDays(new Date(),-i).getDate()));}paintBars(cv,vals,labels);});
-Charts.register("adherence",cv=>{const vals=[],labels=[];for(let i=13;i>=0;i--){const dk=dayKey(addDays(new Date(),-i));const bl=S.timelineBlocks.filter(b=>b.date===dk);vals.push(bl.length?bl.filter(b=>b.done).length/bl.length:0);labels.push(i%3?"":String(addDays(new Date(),-i).getDate()));}paintBars(cv,vals,labels);});
+Charts.register("adherence",cv=>{const vals=[],labels=[];for(let i=13;i>=0;i--){const dk=dayKey(addDays(new Date(),-i));const bl=S.timelineBlocks.filter(b=>b.date===dk&&!b.logged);vals.push(bl.length?bl.filter(b=>b.done).length/bl.length:0);labels.push(i%3?"":String(addDays(new Date(),-i).getDate()));}paintBars(cv,vals,labels);});
 Charts.register("balance",cv=>{const m=subjectMinutes(7);paintHbars(cv,Object.entries(m).sort((a,b)=>b[1]-a[1]).map(([k,v])=>({k,v,d:(Math.round(v/60*10)/10)+"h"})));});
 /* Derived datasets for charts */
 function scoreTrend(n){

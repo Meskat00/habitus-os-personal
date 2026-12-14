@@ -143,7 +143,7 @@ function nextActionInfo(){
   const t=dayKey(),nowMin=new Date().getHours()*60+new Date().getMinutes();
   const mw=mustWinTask();
   if(mw)return{label:mw.title,detail:"Must-win task"+(mw.due?` · due ${fmtD(mw.due)}`:""),taskId:mw.id};
-  const upcoming=S.timelineBlocks.filter(b=>b.date===t&&!b.done&&b.start+b.dur>nowMin).sort((a,b)=>a.start-b.start)[0];
+  const upcoming=S.timelineBlocks.filter(b=>b.date===t&&!b.done&&!b.logged&&b.start+b.dur>nowMin).sort((a,b)=>a.start-b.start)[0];
   if(upcoming)return{label:upcoming.title,detail:`Scheduled ${minFmt(upcoming.start)} · ${upcoming.dur} min`,blockId:upcoming.id};
   const top=S.tasks.filter(x=>!x.done).sort((a,b)=>({high:0,med:1,low:2}[a.priority]-{high:0,med:1,low:2}[b.priority]))[0];
   if(top)return{label:top.title,detail:"Top open task",taskId:top.id};
@@ -184,7 +184,7 @@ function atRiskHTML(){
   const overdue=S.tasks.filter(x=>!x.done&&x.due&&x.due<t);
   const dueToday=S.tasks.filter(x=>!x.done&&x.due===t).length;
   const revDue=dueReviewCount();
-  const slipped=S.timelineBlocks.filter(b=>b.date===t&&b.actualStart!=null&&b.actualEnd!=null&&(b.actualStart-b.start>20)).length;
+  const slipped=S.timelineBlocks.filter(b=>b.date===t&&!b.logged&&b.actualStart!=null&&b.actualEnd!=null&&(b.actualStart-b.start>20)).length;
   const rows=[];
   if(overdue.length)rows.push(`<div class="kv"><span class="k" style="color:var(--bad)">${overdue.length} overdue task${overdue.length>1?"s":""}</span><button class="btn btn-ghost btn-xs" data-route="tasks">Triage →</button></div>`);
   if(revDue)rows.push(`<div class="kv"><span class="k">${revDue} review${revDue>1?"s":""} due</span><button class="btn btn-ghost btn-xs" data-route="learn/review">Review →</button></div>`);
@@ -1000,27 +1000,4 @@ function bookModal(b){
       rdSendClock();
       Regions.books();toast(isNew?"Book added":"Book updated");},
     isNew?"Add book":"Save changes",UI_I.book);
-}
-function blockModal(b){
-  const isNew=!b;const date=planDate();
-  b=b||{title:"",start:9*60,dur:60,domain:"General"};
-  const locked=!isNew&&b.actualStart!=null;
-  openModal(isNew?"Add block":"Edit block","Schedule it like an experiment.",
-    field("Title","title",b.title,"e.g. 90-min morning deep work")+
-    (locked?`<p class="hint" style="border:1px solid var(--border);border-radius:8px;padding:.5rem .7rem">${UI_I.lock} Planned time is locked — actuals exist. Edit actuals via the Execution panel; the original plan is never rewritten.</p>`
-      :`<div class="field-row"><div>${field("Start time","start",minHM(b.start),"","time")}</div><div>${field("Duration (min)","dur",b.dur,"60","number")}</div></div>`)+
-    `<label class="f" for="mDom">Domain</label><input class="input" id="mDom" style="margin-top:.32rem" name="domain" list="domList" value="${esc(b.domain||"")}" placeholder="e.g. DFT / CASTEP"/><datalist id="domList">${[...new Set([...S.focusAreas,...S.timelineBlocks.map(x=>x.domain)])].filter(Boolean).map(d=>`<option value="${esc(d)}">`).join("")}</datalist>`+
-    `<div class="field-row"><div><label class="f" for="mBTask">Linked task</label><select class="input" id="mBTask" name="taskId" style="margin-top:.32rem"><option value="">—</option>${S.tasks.filter(t=>!t.done).map(t=>`<option value="${t.id}"${b.taskId===t.id?" selected":""}>${esc(t.title)}</option>`).join("")}</select></div>
-    <div><label class="f" for="mBProj">Linked project</label><select class="input" id="mBProj" name="projectId" style="margin-top:.32rem"><option value="">—</option>${S.projects.map(pr=>`<option value="${pr.id}"${b.projectId===pr.id?" selected":""}>${esc(pr.title)}</option>`).join("")}</select></div></div>`+
-    field("Intention","intention",b.intention||"","Why does this block exist?")+
-    `<label class="checkline"><input type="checkbox" name="buffer" ${b.buffer?"checked":""}/> Buffer / break block</label>`,
-    v=>{const parts=String(v.start||"9:00").split(":");const st=(+parts[0]||0)*60+(+parts[1]||0);
-      const obj={title:String(v.title||"").trim()||"Untitled block",domain:v.domain||"General",
-        taskId:v.taskId||null,projectId:v.projectId||null,intention:String(v.intention||"").trim(),buffer:!!v.buffer};
-      if(!locked){obj.start=clamp(0,24*60-15,st);obj.dur=clamp(15,24*60,Math.max(15,+v.dur||60));}
-      commit(isNew?"add-block":"edit-block",()=>{
-        if(isNew)S.timelineBlocks.push(Object.assign({id:uid(),date,done:false,status:"planned",actualStart:null,actualEnd:null,varianceReason:"",outcome:"",sessionIds:[],execState:null},obj));
-        else Object.assign(b,obj);});
-      Regions.plannerBlocks();Regions.exec();toast(isNew?"Block added":"Block updated");},
-    isNew?"Add block":"Save",UI_I.calendar);
 }

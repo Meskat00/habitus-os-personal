@@ -206,9 +206,12 @@ function setPlanDate(d){planViewDate=!d||d===dayKey()?null:d;}
 function planOnNewDay(){if(planViewDate&&planViewDate<dayKey())planViewDate=null;}
 let HOUR_H=ZOOMS[plannerZoom];
 const DOMAIN_COLORS={"DFT / CASTEP":["rgba(139,92,246,.28)","#a78bfa"],"GRE Physics":["rgba(34,211,238,.22)","#67e8f9"],"Reading":["rgba(52,211,153,.22)","#6ee7b7"],"Content":["rgba(244,114,182,.22)","#f9a8d4"],"General":["rgba(148,163,184,.18)","#94a3b8"]};
-const dColor=dom=>DOMAIN_COLORS[dom]||DOMAIN_COLORS.General;
+/* any other domain gets its own steady colour from its name */
+const DOMAIN_PALETTE=[["rgba(251,146,60,.22)","#fdba74"],["rgba(96,165,250,.22)","#93c5fd"],["rgba(250,204,21,.2)","#fde047"],["rgba(45,212,191,.22)","#5eead4"],["rgba(232,121,249,.22)","#f0abfc"],["rgba(163,230,53,.2)","#bef264"],["rgba(248,113,113,.22)","#fca5a5"],["rgba(129,140,248,.24)","#a5b4fc"]];
+const dColor=dom=>{if(!dom||DOMAIN_COLORS[dom])return DOMAIN_COLORS[dom]||DOMAIN_COLORS.General;let h=0;for(const ch of String(dom))h=(h*31+ch.charCodeAt(0))>>>0;return DOMAIN_PALETTE[h%DOMAIN_PALETTE.length];};
+/* the plan for a day; time logged as already done is actual, not plan (loggedBlocks) */
 function plannerBlocks(date){
-  return S.timelineBlocks.filter(b=>b.date===date).sort((a,b)=>a.start-b.start);
+  return S.timelineBlocks.filter(b=>b.date===date&&!b.logged).sort((a,b)=>a.start-b.start);
 }
 /* Narrow screens keep both tracks, with more room for the plan. */
 const isMobileTl=()=>{try{return window.matchMedia&&matchMedia("(max-width:640px)").matches;}catch(e){return false;}};
@@ -220,13 +223,13 @@ function blockHTML(b,i,date,acts){
   const vt=w?pvaStartText(w.start-b.start):"",h=Math.max(34,b.dur/60*HOUR_H-6),compact=h<50;
   const chip=`<span class="pva-chip ${stC}">${stL}${vt&&st!=="now"?" · "+vt:""}</span>`;
   return `<div class="tl-block st-${st} ${b.done?"done":""}" data-bl="${b.id}" role="listitem" style="left:${mob?"48px":"64px"};right:${mob?"36%":"44%"};top:${b.start/60*HOUR_H}px;height:${h}px;background:${bg};border-color:${bd}66;border-left:3px solid ${bd};--d:${(i||0)*70}ms" aria-label="${esc(b.title)}, planned ${minFmt(b.start)} for ${b.dur} minutes, ${stL}${w?`, ran ${minFmt(w.start)} to ${minFmt(w.end)}`:""}">
-    <div style="display:flex;justify-content:space-between;gap:.4rem;align-items:center"><span class="tt">${esc(b.title)}</span>${compact?chip:""}
+    <div style="display:flex;justify-content:space-between;gap:.4rem;align-items:center"><button type="button" class="tt bl-edit" data-action="bl-edit" data-id="${b.id}" title="Edit block">${esc(b.title)}</button>${compact?chip:""}
     <span style="flex-shrink:0"><button class="icon-btn good" data-action="bl-done" data-id="${b.id}" title="${b.done?"Reopen block":"Close block and record what happened"}" style="font-size:.75rem" aria-label="${b.done?"Reopen block":"Close block"}">${b.done?UI_I.check:"○"}</button><button class="icon-btn" data-action="bl-del" data-id="${b.id}" title="Delete" style="font-size:.75rem" aria-label="Delete block">${UI_I.x}</button></span></div>
     ${compact?"":`<div class="tm mono">${pvaRange(b.start,b.start+b.dur)} · ${b.dur}m${chip}</div>`}</div>`;
 }
 function tlConnectorsHTML(blocks,acts){
   const mob=isMobileTl(),x1=mob?64:56,x2=mob?66:58;
-  const paths=(acts||[]).filter(x=>x.b).map(x=>{
+  const paths=(acts||[]).filter(x=>x.b&&!x.b.logged).map(x=>{
     const y1=x.b.start+x.b.dur/2,y2=(x.start+x.end)/2;
     return `<path d="M${x1} ${y1} C${x1+1.5} ${y1} ${x2-1.5} ${y2} ${x2} ${y2}" vector-effect="non-scaling-stroke"/>`;
   }).join("");
