@@ -77,7 +77,7 @@ const VIEWS={
   research:()=>viewResearch(),lab:()=>{researchTab="calculations";viewResearch();},
   learn:()=>viewLearn(),
   notes:viewNotes,journal:viewJournal,review:viewReview,goals:viewGoals,
-  library:()=>{resTab="books";viewResources();},resources:()=>viewResources(),
+  library:()=>{resTab="books";resTabPicked=true;viewResources();},resources:()=>viewResources(),
   studio:()=>viewStudio(),analytics:viewAnalytics,insights:()=>viewInsights(),reading:()=>viewReading(),settings:()=>viewSettings()
 };
 let route="today",routeParam=null,lastRoute=null,lastRouteParam=null;
@@ -88,7 +88,7 @@ function go(r){
   if(route==="learn")learnTab=routeParam;
   if(route==="research")researchTab=routeParam;
   if(route==="settings"&&routeParam)settingsAnchor=routeParam;
-  if(route==="resources"&&routeParam)resTab=routeParam;
+  if(route==="resources"&&routeParam){resTab=routeParam;resTabPicked=true;}
   const g=navGroupFor(r);
   if(g){for(const k of Object.keys(S.navOpen))S.navOpen[k]=false;S.navOpen[g.group]=true;Persist.soon();}
   document.body.classList.remove("menu-open");render();
@@ -151,7 +151,16 @@ const Actions={
     commit("del-task",()=>{trashPut("tasks",ds.id);});
     Undo.push("delete task",()=>{const t=S.trash.find(t=>t.kind==="tasks"&&t.item.id===ds.id);if(t)trashRestore(t.tid);});
     Regions.tasks();Regions.dashStats();Regions.dashScore();updateMiniScore();toastUndo("Task moved to Trash");},
-  "toggle-task":(el,ds)=>{const x=byId(S.tasks,ds.id);if(!x)return;commit("toggle-task",()=>{x.done=!x.done;x.doneDate=x.done?dayKey():"";});Regions.tasks();Regions.dashStats();Regions.dashScore();updateMiniScore();toast(x.done?"Task completed":"Task reopened");},
+  "toggle-task":(el,ds)=>{const x=byId(S.tasks,ds.id);if(!x)return;commit("toggle-task",()=>{x.done=!x.done;x.doneDate=x.done?dayKey():"";});
+    const refresh=pop=>{Regions.tasks();Regions.dashStats();Regions.dashScore();updateMiniScore();if(pop)popCheck(x.id);};
+    /* finishing a task shows the tick first; then the list updates (an open list lets it go) */
+    const row=el&&el.classList&&el.classList.contains("check")?el.closest(".row-item"):null;
+    if(x.done&&row&&document.documentElement.dataset.motionEffective!=="reduced"){
+      el.classList.add("on","just");el.setAttribute("aria-checked","true");el.innerHTML=UI_I.check;row.classList.add("done","leaving");
+      setTimeout(()=>refresh(false),380);
+    }else refresh(x.done);
+    toast(x.done?"Task completed":"Task reopened");},
+  "set-jump":(el,ds)=>{const t=document.getElementById("setAnchor-"+ds.v);if(t)t.scrollIntoView({behavior:document.documentElement.dataset.motionEffective==="reduced"?"auto":"smooth",block:"start"});},
   "task-filter":(el,ds)=>{taskFilter=ds.v;segSelect(el);Regions.tasks();},
   /* weekly / monthly intention planning */
   "mit-toggle":(el,ds)=>{const i=+ds.v;commit("wp-mit-toggle",()=>{S.weeklyPlan.mits[i].done=!S.weeklyPlan.mits[i].done;});render();},
@@ -214,7 +223,7 @@ const Actions={
     Undo.push("delete book",()=>{const t=S.trash.find(t=>t.kind==="books"&&t.item.id===ds.id);if(t)trashRestore(t.tid);});
     Regions.books();toastUndo("Book moved to Trash");},
   "book-filter":(el,ds)=>{bookFilter=ds.v;segSelect(el);Regions.books();},
-  "res-hub-tab":(el,ds)=>{resTab=ds.v;viewResources();},
+  "res-hub-tab":(el,ds)=>{resTab=ds.v;resTabPicked=true;viewResources();},
   "learn-tab":(el,ds)=>{go("learn/"+ds.v);},
   "note-type":(el,ds)=>{noteTypeFilter=ds.v;segSelect(el);filterNotes();},
   /* journal */

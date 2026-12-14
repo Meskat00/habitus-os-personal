@@ -1,0 +1,138 @@
+/* ================================================================
+   Design system v4 (5.11.0). Loaded last, so these rules win.
+   - page titles are plain and named like the sidebar
+   - labels in sentence case instead of tracked capitals
+   - three surfaces: the hero, cards, and quiet sections
+   - motion answers what you do: the page arrives as one piece,
+     the sidebar highlight glides, a check pops and draws its tick,
+     menus and folds open from where you pressed; nothing loops
+   - Today: one main column and a quiet rail
+================================================================ */
+
+/* ---------- titles ---------- */
+.view-head h1 .grad{background:none;-webkit-text-fill-color:currentColor;color:inherit}
+.view-head h1{letter-spacing:-.025em}
+
+/* ---------- labels ---------- */
+.nav-group-head,.stat .k,.pill,label.f,.eyebrow,.ifthen-if,.ifthen-then,.cmdk-item small,.tbl th,.pva-stat .k,.tl-heads,.bf-label,
+.hy-stat .sub,.stat-tile .k,.lx-hero .k,.note-type,.st-group-head h3,.st-kind,.st-sec,table.dtable th,.pipe-head,.fc-label,
+.pipe-group-head,.identity-card .q{text-transform:none;letter-spacing:0}
+.stat .k,.pva-stat .k,.stat-tile .k,.hy-stat .sub,.lx-hero .k,.tbl th,table.dtable th,.tl-heads,.pipe-head,.pipe-group-head{
+  font-size:var(--fs-1);font-weight:500;color:var(--muted)}
+label.f,.bf-label{font-size:var(--fs-2);font-weight:600;color:var(--muted)}
+.eyebrow{font-size:var(--fs-2);font-weight:600;color:var(--muted)}
+.nav-group-head{font-size:var(--fs-1);font-weight:600}
+.pill{text-transform:capitalize;font-size:.74rem;font-weight:600}
+/* labels whose words are stored in lower case */
+.pipe-head,.note-type,.fc-label,.tl-heads,.pipe-group-head,.st-kind{text-transform:capitalize}
+.note-type,.st-kind{font-size:var(--fs-1);font-weight:600}
+.st-group-head h3,.st-sec{font-size:var(--fs-2);font-weight:600}
+.sec-h{display:flex;align-items:center;gap:.45rem;font-size:var(--fs-2);font-weight:600;color:var(--muted);margin:var(--space-2) 0}
+
+/* ---------- surfaces: hero > card > quiet ---------- */
+.card.quiet{background:transparent;border-color:transparent;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;padding:var(--space-3) var(--space-1)}
+.card.quiet .plan-col-head{margin-bottom:var(--space-2)}
+.card.quiet h3{font-size:var(--fs-3);color:var(--muted);font-weight:600}
+.card.quiet+.card.quiet{border-top:1px solid var(--border);border-radius:0}
+.card.stat{display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+
+/* ---------- layout safety: nothing pushes the page sideways ---------- */
+.grid>*,.today-grid>*{min-width:0}
+.plan-col-head{flex-wrap:wrap}
+select.input{max-width:100%}
+
+/* ---------- Today ---------- */
+.today-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,340px);gap:var(--space-4);align-items:start}
+.today-main,.today-rail{display:flex;flex-direction:column;gap:var(--space-4);min-width:0}
+.today-rail{gap:var(--space-3)}
+.today-rail>div>.card,.today-main>div>.card{margin:0}
+.card .today-add{margin-top:0;max-width:none}
+.card .qa-hint{margin-bottom:var(--space-2)}
+.today-head .view-head p{line-height:1.55}
+@media(max-width:1020px){.today-grid{grid-template-columns:1fr}}
+.today-rail .row-item{padding:.55rem .65rem;gap:.6rem}
+.today-rail .row-item .t small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.today-rail .habit-dot{width:28px;height:28px;font-size:.9rem}
+.card.quiet .empty{padding:var(--space-2) 0;text-align:left;margin:0;color:var(--muted)}
+.card.quiet .empty .big{display:none}
+.today-main>.card,.today-main>details{margin:0}
+
+/* ---------- Tasks: grouped by when they are due ---------- */
+#taskList{display:flex;flex-direction:column;gap:var(--space-4)}
+.task-sec{display:flex;flex-direction:column;gap:.5rem}
+.task-sec .row-item{margin:0}
+.task-sec.late .sec-h{color:var(--bad)}
+
+/* ---------- empty states invite the next step ---------- */
+.empty{max-width:48ch;margin:0 auto;line-height:1.5}
+.empty-act{margin-top:var(--space-3);display:flex;justify-content:center;gap:var(--space-2);flex-wrap:wrap}
+.grid>.card:only-child:has(.empty){grid-column:1/-1}
+
+/* ---------- folds (secondary detail you open when you want it) ---------- */
+details.fold>summary{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);cursor:pointer;list-style:none;min-height:44px}
+details.fold>summary::-webkit-details-marker{display:none}
+details.fold>summary>span{display:flex;flex-direction:column;gap:2px}
+details.fold>summary::after{content:"";width:9px;height:9px;flex:none;border:solid var(--muted);border-width:0 2px 2px 0;transform:rotate(45deg) translateY(-2px);
+  transition:transform var(--motion-normal) var(--ease-enter)}
+details.fold[open]>summary::after{transform:rotate(-135deg) translateY(-2px)}
+details.fold[open]>summary{margin-bottom:var(--space-3)}
+details.fold[open]>:not(summary){animation:foldIn var(--motion-normal) var(--ease-enter)}
+@keyframes foldIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+
+/* ---------- Weekly Review, Settings, pipelines ---------- */
+h3.sec-h{font-size:var(--fs-3);color:var(--text);margin:var(--space-5) 0 var(--space-3)}
+.set-index{position:sticky;top:calc(70px + env(safe-area-inset-top));z-index:20;display:flex;gap:var(--space-2);overflow-x:auto;
+  padding:var(--space-2) 0;margin:0 0 var(--space-4);background:color-mix(in srgb,var(--bg0) 84%,transparent);
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);scrollbar-width:none}
+.set-index::-webkit-scrollbar{display:none}
+.set-index .chip{white-space:nowrap;flex:none}
+.set-sub{font-size:var(--fs-2);font-weight:600;color:var(--muted);margin:1rem 0 .6rem}
+[id^="setAnchor-"]{scroll-margin-top:140px}
+@media(max-width:640px){.set-index{top:calc(62px + env(safe-area-inset-top))}[id^="setAnchor-"]{scroll-margin-top:124px}}
+.pipe{grid-auto-columns:minmax(150px,1fr)}
+
+/* ================================================================
+   Motion
+================================================================ */
+/* the page arrives as one piece; sections no longer drift in one by one */
+.view.anim>*,.view.anim .row-item{animation:none}
+#view.anim{animation:pageIn var(--motion-normal) var(--ease-enter) both}
+@keyframes pageIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+/* progress you already made fills in once, when the page opens */
+#view.anim .bar>i,#view.anim .ins-meter>i{animation:fillIn var(--motion-slow) var(--ease-enter) both;transform-origin:left center}
+@keyframes fillIn{from{transform:scaleX(0)}}
+
+/* press: a short squeeze; hovering is not an action, so nothing lifts */
+.btn:hover{transform:none}
+.btn:active,.chip:active,.seg button:active,.icon-btn:active,.type-card:active{transform:scale(.97);transition-duration:var(--motion-instant)}
+.nav-btn:hover .ico,.nav-btn.active .ico{transform:none}
+
+/* sidebar: one highlight that glides to the page you open */
+#nav{position:relative}
+#nav .nav-btn,#nav .nav-group-head{position:relative;z-index:1}
+.nav-ind{position:absolute;left:0;right:0;top:0;z-index:0;border-radius:12px;pointer-events:none;
+  background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 24%,transparent),color-mix(in srgb,var(--accent2) 13%,transparent));
+  border:1px solid color-mix(in srgb,var(--accent) 42%,transparent)}
+.nav-ind.move{transition:transform var(--motion-slow) var(--ease-enter),height var(--motion-slow) var(--ease-enter)}
+#nav.has-ind .nav-btn.active{background:transparent;border-color:transparent}
+
+/* checking off: the box pops, the tick draws, the row flashes once */
+.check.just{animation:checkPop var(--motion-normal) var(--ease-spring)}
+@keyframes checkPop{0%{transform:scale(.82)}55%{transform:scale(1.14)}100%{transform:scale(1)}}
+.check.just svg{stroke-dasharray:24;stroke-dashoffset:24;animation:tickDraw var(--motion-normal) 60ms var(--ease-enter) forwards}
+@keyframes tickDraw{to{stroke-dashoffset:0}}
+.row-item:has(.check.just){animation:rowSettle 600ms var(--ease-standard)}
+@keyframes rowSettle{from{background-color:color-mix(in srgb,var(--good) 16%,var(--surface))}}
+
+.row-item.leaving{animation:rowLeave 380ms var(--ease-standard) forwards}
+@keyframes rowLeave{0%,55%{opacity:1;transform:none}100%{opacity:.4;transform:translateX(8px)}}
+
+/* menus open from their button */
+.menu:not([hidden]){animation:menuIn var(--motion-fast) var(--ease-enter);transform-origin:top right}
+@keyframes menuIn{from{opacity:0;transform:translateY(-4px) scale(.97)}to{opacity:1;transform:none}}
+
+@media (prefers-reduced-motion:reduce){
+  #view.anim,#view.anim .bar>i,#view.anim .ins-meter>i,.check.just,.check.just svg,.row-item:has(.check.just),.row-item.leaving,.menu:not([hidden]),details.fold[open]>:not(summary){animation:none}
+  .check.just svg{stroke-dashoffset:0}
+  .nav-ind.move{transition:none}
+}
