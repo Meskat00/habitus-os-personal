@@ -1,0 +1,128 @@
+/* ================================================================
+   Connections tab (5.10.0). Uses the design tokens from app.css and
+   design.css only, so it follows every theme, light and dark.
+   Colour language: amount = accent gradient · together = --accent2 ·
+   apart = --warn · best = --good · target/reference = dashed --text.
+   Motion: transform/opacity only, staggered by --i and --c, played when
+   the page opens (.view.anim). The app's Reduced/None motion setting
+   and the OS setting turn it off (see flipclock.css and the rule below).
+================================================================ */
+.cn-page{display:flex;flex-direction:column;gap:var(--space-4)}
+.cn-page>.card,.cn-grid>.card{margin:0}
+.cn-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-4)}
+@media(max-width:860px){.cn-grid{grid-template-columns:1fr}}
+
+/* ---------- cards ---------- */
+.cn-card{display:flex;flex-direction:column;gap:var(--space-3);min-width:0}
+.cn-card:hover{border-color:color-mix(in srgb,var(--accent) 35%,var(--border))}
+.cn-head{display:flex;align-items:center;gap:var(--space-2);flex-wrap:wrap}
+.cn-head h3{margin:0;font-size:var(--fs-4)}
+.cn-head .sub{margin-left:auto;font-size:var(--fs-1);color:var(--faint)}
+.cn-ico{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;flex-shrink:0;color:var(--accent2);
+  background:color-mix(in srgb,var(--accent2) 14%,transparent);border:1px solid color-mix(in srgb,var(--accent2) 28%,transparent)}
+.cn-note{margin:0;color:var(--muted);font-size:var(--fs-2);line-height:1.55}
+.cn-cap{margin:0;color:var(--faint);font-size:var(--fs-1);letter-spacing:.02em}
+.cn-empty{display:flex;gap:var(--space-2);align-items:flex-start;padding:var(--space-3);border-radius:12px;
+  background:var(--surface2);border:1px dashed var(--border);color:var(--muted)}
+.cn-empty p{margin:0;font-size:var(--fs-2);line-height:1.5}
+.cn-empty .ui-ico{color:var(--faint);margin-top:2px}
+
+/* ---------- hero tiles ---------- */
+.cn-hero{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:720px){.cn-hero{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.cn-tile{position:relative;overflow:hidden;background:linear-gradient(160deg,color-mix(in srgb,var(--accent) 12%,var(--surface2)),var(--surface2) 60%)}
+.cn-tile b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cn-big{display:flex;align-items:baseline;gap:var(--space-3);flex-wrap:wrap}
+.cn-big b{font-size:var(--fs-6);line-height:1;background:linear-gradient(115deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.cn-big span{color:var(--muted);font-size:var(--fs-2);flex:1;min-width:12rem}
+
+/* ---------- bars ---------- */
+.cn-row{display:grid;grid-template-columns:minmax(6.5rem,10rem) 1fr auto;gap:var(--space-3);align-items:center;font-size:var(--fs-2)}
+.cn-lab{display:flex;flex-direction:column;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.cn-lab small,.cn-lab .cn-hint{color:var(--faint);font-size:var(--fs-min)}
+.cn-row>b{min-width:4.2rem;text-align:right;font-size:var(--fs-2)}
+.cn-track{position:relative;display:block;height:.7rem;border-radius:99px;background:var(--surface2);overflow:visible}
+.cn-fill{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--accent2));transform-origin:left center}
+.cn-row.best .cn-fill,.cn-habits li.best .cn-fill{background:linear-gradient(90deg,color-mix(in srgb,var(--good) 70%,var(--accent2)),var(--good))}
+.cn-row.best>b{color:var(--good)}
+.cn-row.warn .cn-fill{background:linear-gradient(90deg,color-mix(in srgb,var(--warn) 65%,var(--accent)),var(--warn))}
+.cn-row.warn>b{color:var(--warn)}
+.cn-row.muted .cn-fill{background:color-mix(in srgb,var(--faint) 55%,transparent)}
+.cn-ref{position:absolute;top:-4px;bottom:-4px;width:0;border-left:2px dashed color-mix(in srgb,var(--text) 45%,transparent);z-index:1}
+@media(max-width:480px){.cn-row{grid-template-columns:minmax(5rem,7rem) 1fr auto;gap:var(--space-2)}.cn-row>b{min-width:3.4rem}}
+
+/* ---------- links ---------- */
+.cn-links{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-2)}
+@media(max-width:860px){.cn-links{grid-template-columns:1fr}}
+.cn-link{display:flex;gap:var(--space-3);align-items:flex-start;padding:var(--space-3);border-radius:12px;background:var(--surface2);
+  border:1px solid var(--border);border-left:3px solid var(--cn-tone);transition:transform var(--motion-fast) var(--ease-standard),border-color var(--motion-fast) var(--ease-standard)}
+.cn-link:hover{transform:translateY(-2px)}
+.cn-link.up{--cn-tone:var(--accent2)}
+.cn-link.down{--cn-tone:var(--warn)}
+.cn-arrow{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;flex-shrink:0;color:var(--cn-tone);
+  background:color-mix(in srgb,var(--cn-tone) 16%,transparent)}
+.cn-link-body{display:flex;flex-direction:column;gap:6px;min-width:0}
+.cn-link-body b{font-weight:600;line-height:1.4}
+.cn-link-meta{display:flex;align-items:center;gap:var(--space-2);color:var(--faint);font-size:var(--fs-1);flex-wrap:wrap}
+.cn-meter{display:inline-block;width:64px;height:6px;border-radius:99px;background:color-mix(in srgb,var(--cn-tone) 16%,transparent);overflow:hidden}
+.cn-meter i{display:block;height:100%;border-radius:99px;background:var(--cn-tone);transform-origin:left center}
+.cn-key{display:flex;flex-wrap:wrap;gap:var(--space-2) var(--space-4);font-size:var(--fs-1);color:var(--muted)}
+.cn-key span{display:inline-flex;align-items:center;gap:6px}
+.cn-key .up{color:var(--accent2)}.cn-key .down{color:var(--warn)}.cn-key .good{color:var(--good)}
+.cn-key .amt::before{content:"";width:16px;height:8px;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--accent2))}
+.cn-key .ref::before{content:"";width:0;height:12px;border-left:2px dashed color-mix(in srgb,var(--text) 45%,transparent)}
+
+/* ---------- column charts ---------- */
+.cn-cols{display:grid;gap:var(--space-2);align-items:end;height:190px;padding-top:var(--space-2)}
+.cn-cols-7{grid-template-columns:repeat(7,minmax(0,1fr))}
+.cn-cols-12{grid-template-columns:repeat(12,minmax(0,1fr));gap:6px}
+.cn-col{display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;min-width:0}
+.cn-col small{font-size:var(--fs-min);color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.cn-colv{font-size:var(--fs-min);color:var(--muted);min-height:1em}
+.cn-colbar{position:relative;flex:1;width:min(100%,34px);border-radius:8px 8px 4px 4px;background:var(--surface2)}
+.cn-colbar i{position:absolute;left:0;right:0;bottom:0;border-radius:8px 8px 4px 4px;background:linear-gradient(0deg,var(--accent),var(--accent2));transform-origin:bottom center}
+.cn-colbar em{position:absolute;left:-3px;right:-3px;height:0;border-top:2px dashed color-mix(in srgb,var(--text) 50%,transparent)}
+.cn-col.best .cn-colbar i{background:linear-gradient(0deg,color-mix(in srgb,var(--good) 65%,var(--accent2)),var(--good))}
+.cn-col.best .cn-colv,.cn-col.best small:first-of-type{color:var(--good);font-weight:600}
+.cn-col.partial .cn-colbar i{opacity:.55;background-image:repeating-linear-gradient(135deg,transparent 0 5px,rgba(255,255,255,.18) 5px 10px),linear-gradient(0deg,var(--accent),var(--accent2))}
+.cn-col.none .cn-colbar{opacity:.5}
+.cn-star{color:var(--muted)}
+@media(max-width:480px){.cn-cols-12 small{font-size:.62rem}.cn-cols-12 .cn-colv{font-size:.62rem}.cn-cols{height:170px}}
+
+/* ---------- weekday heat map ---------- */
+.cn-heat{display:grid;grid-template-columns:3rem repeat(4,minmax(0,1fr));gap:4px}
+.cn-hh{font-size:var(--fs-min);letter-spacing:.08em;text-transform:uppercase;color:var(--faint);text-align:center;padding-bottom:2px}
+.cn-hd{font-size:var(--fs-2);color:var(--muted);display:flex;align-items:center}
+.cn-cell{display:grid;place-items:center;padding:.45rem .2rem;border-radius:8px;font-family:"JetBrains Mono",ui-monospace,monospace;font-size:var(--fs-1);
+  color:var(--text);background:var(--surface2);
+  background:color-mix(in srgb,var(--accent2) calc(var(--v,0) * 46%),var(--surface2));border:1.5px solid transparent}
+.cn-cell.best{border-color:var(--good);font-weight:700}
+.cn-cell.empty{color:var(--faint);background:transparent}
+
+/* ---------- habits ---------- */
+.cn-habits{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--space-2)}
+.cn-habits li{display:grid;grid-template-columns:minmax(6rem,9rem) 1fr 3rem;grid-template-areas:"n t p" "n b b";gap:2px var(--space-3);align-items:center;font-size:var(--fs-2)}
+.cn-hname{grid-area:n;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cn-habits .cn-track{grid-area:t}
+.cn-habits li>b{grid-area:p;text-align:right}
+.cn-habits li.best>b{color:var(--good)}
+.cn-bounce{grid-area:b;font-size:var(--fs-min);color:var(--faint)}
+.cn-bounce b{color:var(--muted)}
+
+/* ---------- entrance motion (only when the page opens) ---------- */
+@keyframes cnRise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes cnGrowX{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes cnGrowY{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+@keyframes cnFade{from{opacity:0}to{opacity:1}}
+.view.anim .cn-page>*,.view.anim .cn-grid>*{animation:cnRise .55s var(--ease-enter) both;animation-delay:calc(var(--c,0) * 70ms)}
+.view.anim .cn-tile{animation:cnRise .5s var(--ease-enter) both;animation-delay:calc(var(--i,0) * 60ms)}
+.view.anim .cn-hero{animation:none}
+.view.anim .cn-fill,.view.anim .cn-meter i{animation:cnGrowX .9s var(--ease-enter) both;animation-delay:calc(240ms + var(--c,0) * 70ms + var(--i,0) * 60ms)}
+.view.anim .cn-colbar i{animation:cnGrowY .9s var(--ease-enter) both;animation-delay:calc(240ms + var(--c,0) * 70ms + var(--i,0) * 45ms)}
+.view.anim .cn-colbar em,.view.anim .cn-ref,.view.anim .cn-colv{animation:cnFade .4s ease both;animation-delay:calc(900ms + var(--c,0) * 70ms)}
+.view.anim .cn-link{animation:cnRise .45s var(--ease-enter) both;animation-delay:calc(200ms + var(--i,0) * 60ms)}
+.view.anim .cn-cell{animation:cnFade .5s ease both;animation-delay:calc(240ms + var(--c,0) * 70ms + var(--i,0) * 25ms)}
+.view.anim .cn-habits li{animation:cnRise .45s var(--ease-enter) both;animation-delay:calc(220ms + var(--c,0) * 70ms + var(--i,0) * 50ms)}
+@media(prefers-reduced-motion:reduce){
+  .cn-page *,.cn-page{animation:none !important;transition:none !important}
+}

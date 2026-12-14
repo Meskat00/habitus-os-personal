@@ -661,7 +661,7 @@ const Cmdk={
     {t:"Weekly Review",s:"Go to",i:UI_I.history,run:()=>go("review")},{t:"Goals",s:"Go to",i:UI_I.target,run:()=>go("goals")},
     {t:"Resource Hub",s:"Go to",i:UI_I.book,run:()=>go("resources")},{t:"Studio",s:"Go to",i:UI_I.clapper,run:()=>go("studio")},
     {t:"Learn",s:"Go to",i:UI_I.grad,run:()=>go("learn/topics")},{t:"Lab",s:"Go to",i:UI_I.flask,run:()=>go("lab")},
-    {t:"Analytics",s:"Go to",i:UI_I.chart,run:()=>go("analytics")},
+    {t:"Analytics",s:"Go to",i:UI_I.chart,run:()=>go("analytics")},{t:"Connections",s:"Go to",i:UI_I.sparkle,run:()=>go("connections")},
     {t:"Settings",s:"Go to",i:UI_I.sliders,run:()=>go("settings")},
     {t:"Start review queue",s:"Action",i:UI_I.star,run:()=>{go("learn/topics");setTimeout(()=>{const q=reviewQueue();if(q.length)reviewModal(q[0]);},120);}},
     {t:"GRE drill",s:"Action",i:UI_I.target,run:()=>{go("learn/topics");setTimeout(greDrillModal,120);}},

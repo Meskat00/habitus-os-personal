@@ -52,9 +52,9 @@ const NAV=[
     {id:"studio",icon:NAV_ICONS.studio,label:"Content Studio"}]},
   {group:"Reflect",children:[
     {id:"review",icon:NAV_ICONS.weekly,label:"Weekly Review"},
-    {id:"insights",icon:NAV_ICONS.analytics,label:"Insights",also:["analytics","reading"]}]}
+    {id:"insights",icon:NAV_ICONS.analytics,label:"Insights",also:["analytics","reading","connections"]}]}
 ];
-/* Analytics and Reading & Focus are tabs of Insights now; their old routes still work. */
+/* Analytics, Connections and Reading & Focus are tabs of Insights; their routes still work. */
 function navItemFor(rid){
   rid=String(rid||"");const base=rid.split("/")[0];
   for(const g of NAV)for(const c of g.children){
@@ -85,7 +85,7 @@ function renderNav(){
   if(sb){const on=route==="settings";sb.classList.toggle("active",on);if(on)sb.setAttribute("aria-current","page");else sb.removeAttribute("aria-current");}
 }
 /* Insights: one page, four tabs. Each tab keeps its own route so links and shortcuts still work. */
-const INS_TABS=[["insights","Patterns"],["analytics","Overview"],["analytics/planning","Planning"],["reading","Reading & Focus"]];
+const INS_TABS=[["insights","Patterns"],["connections","Connections"],["analytics","Overview"],["analytics/planning","Planning"],["reading","Reading & Focus"]];
 function insTabsHTML(){
   const cur=route+(routeParam?"/"+routeParam:"");
   return `<div class="seg ins-tabs" role="tablist" aria-label="Insights sections">${INS_TABS.map(([r,l])=>{

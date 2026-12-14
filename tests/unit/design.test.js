@@ -46,7 +46,7 @@ describe("toasts", () => {
 
 describe("navigation groups", () => {
   it("puts the Insights tabs under Reflect", () => {
-    for (const r of ["insights", "analytics", "analytics/planning", "reading"]) {
+    for (const r of ["insights", "connections", "analytics", "analytics/planning", "reading"]) {
       expect(ev(`navGroupFor(${JSON.stringify(r)}).group`), r).toBe("Reflect");
       expect(ev(`navItemFor(${JSON.stringify(r)}).id`), r).toBe("insights");
     }
@@ -76,7 +76,7 @@ describe("every screen renders", () => {
       "today", "planner", "focus", "habits", "journal", "tasks", "goals",
       "learn/topics", "learn/review", "learn/problems", "resources", "notes",
       "research/projects", "research/calculations", "research/manuscripts", "studio",
-      "review", "insights", "analytics", "analytics/planning", "reading", "settings",
+      "review", "insights", "connections", "analytics", "analytics/planning", "reading", "settings",
     ];
     for (const r of routes) {
       expect(() => ev(`go(${JSON.stringify(r)})`), r).not.toThrow();
@@ -95,7 +95,7 @@ describe("every screen renders", () => {
   });
 
   it("shows the Insights tabs on all four sections", () => {
-    for (const r of ["insights", "analytics", "analytics/planning", "reading"]) {
+    for (const r of ["insights", "connections", "analytics", "analytics/planning", "reading"]) {
       ev(`go(${JSON.stringify(r)})`);
       const sel = win.document.querySelector('.ins-tabs [aria-selected="true"]');
       expect(sel && sel.dataset.route, r).toBe(r);
