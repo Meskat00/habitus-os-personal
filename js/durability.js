@@ -280,7 +280,8 @@ function normalizeState(st){
     b.status=b.status||(b.done?"done":"planned");b.actualStart=b.actualStart??null;b.actualEnd=b.actualEnd??null;
     b.varianceReason=b.varianceReason||"";b.outcome=b.outcome||"";b.fixed=!!b.fixed;if(!Array.isArray(b.sessionIds))b.sessionIds=[];
     if(!["completed","partial","cancelled","replaced","interrupted"].includes(b.execState))b.execState=b.done?"completed":null;}
-  for(const t of st.tasks){t.projectId=t.projectId||null;t.goalId=t.goalId||null;t.blockId=t.blockId||null;
+  for(const t of st.tasks){if(t.top){t.top=false;t.priority="high";} /* v5.13: "top priority" became high priority */
+    t.projectId=t.projectId||null;t.goalId=t.goalId||null;t.blockId=t.blockId||null;
     t.energy=t.energy||"med";t.actualMin=t.actualMin??null;if(!Array.isArray(t.tags))t.tags=[];t.status=t.status||(t.done?"done":"open");}
   for(const s of st.focusSessions){s.taskId=s.taskId||null;s.projectId=s.projectId||null;s.blockId=s.blockId||null;
     s.outcome=s.outcome||"";s.note=s.note||"";s.difficulty=s.difficulty??null;s.energy=s.energy??null;s.startedAt=s.startedAt||null;s.endedAt=s.endedAt||null;}

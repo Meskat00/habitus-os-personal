@@ -108,7 +108,7 @@ function segSelect(el){
 function taskRow(x){
   return `<div class="row-item ${x.done?"done":""}">
     <button class="check ${x.done?"on":""}" role="checkbox" aria-checked="${!!x.done}" aria-label="Toggle task: ${esc(x.title)}" data-action="toggle-task" data-id="${x.id}">${x.done?UI_I.check:""}</button>
-    <div class="t"><b>${x.top?UI_I.zap+" ":""}${x.mustWin?UI_I.target+" ":""}${esc(x.title)}</b><small>${x.due?("Due "+fmtD(x.due)):"No due date"}${x.estimated?` · ~${esc(x.estimated)} min`:""}${x.projectId&&byId(S.projects,x.projectId)?` · ${UI_I.atom} ${esc(byId(S.projects,x.projectId).title)}`:""}</small></div>
+    <div class="t"><b>${typeof isOneThingTask==="function"&&isOneThingTask(x)?`<span class="one-mark" title="Today's one thing">${UI_I.target}</span> `:""}${esc(x.title)}</b><small>${x.due?("Due "+fmtD(x.due)):"No due date"}${x.estimated?` · ~${esc(x.estimated)} min`:""}${x.projectId&&byId(S.projects,x.projectId)?` · ${UI_I.atom} ${esc(byId(S.projects,x.projectId).title)}`:""}</small></div>
     <span class="pill ${x.due&&x.due<dayKey()&&!x.done?"pri-overdue":x.priority==="high"?"pri-high":esc(x.priority)}">${esc(x.priority)}${x.due&&x.due<dayKey()&&!x.done?" · overdue":""}</span>
     ${rowMenuHTML(x.title,[[UI_I.pen+" Edit",`data-action="edit-task" data-id="${x.id}"`],[UI_I.link+" Linked records",`data-action="record-open" data-kind="tasks" data-id="${x.id}"`],[UI_I.trash+" Delete",`data-action="del-task" data-id="${x.id}"`,true]])}</div>`;
 }
@@ -117,18 +117,14 @@ function tasksListHTML(){
   if(!list.length)return `<div class="card">${emptyHTML(UI_I.check,taskFilter==="done"?"Nothing finished yet.":"No open tasks. Add the next thing you need to do.",taskFilter==="done"?"":`<button class="btn btn-primary btn-sm" data-action="add-task">${UI_I.plus} New task</button>`)}</div>`;
   if(taskFilter==="done")return list.map(taskRow).join("");
   const t=dayKey(),wk=dayKey(addDays(new Date(),7));
-  const shown=list.filter(x=>x.done||!(x.top&&taskFilter==="open")); /* top priority already sits above */
+  const shown=list;
   const groups=[["Overdue",x=>!x.done&&x.due&&x.due<t],["Today",x=>!x.done&&x.due===t],["Next 7 days",x=>!x.done&&x.due>t&&x.due<=wk],
-    ["Later",x=>!x.done&&x.due>wk],["No date",x=>!x.done&&!x.due],["Done",x=>x.done]];
+    ["Later",x=>!x.done&&x.due>wk],["No date (Inbox)",x=>!x.done&&!x.due],["Done",x=>x.done]];
   const out=groups.map(([label,fn])=>{const g=shown.filter(fn).sort((a,b)=>(a.due||"9").localeCompare(b.due||"9"));
     return g.length?`<section class="task-sec${label==="Overdue"?" late":""}"><h4 class="sec-h">${label} <span class="lx-count">${g.length}</span></h4>${g.map(taskRow).join("")}</section>`:"";}).join("");
-  return out||`<p class="sub">Your top-priority task is above.</p>`;
+  return out;
 }
-function topTasksHTML(){
-  const top=S.tasks.filter(x=>x.top&&!x.done);
-  if(!top.length)return "";
-  return `<div class="card" style="margin-bottom:1rem;border-color:color-mix(in srgb,var(--warn) 45%,var(--border))"><h3>${UI_I.zap} Top Priority</h3><div style="margin-top:.6rem">${top.map(taskRow).join("")}</div></div>`;
-}
+function topTasksHTML(){return "";} /* "Top priority" folded into high priority and today's one thing */
 /* ---- habits ---- */
 function habitCells(h,n){
   let c="";for(let i=n-1;i>=0;i--){const k=dayKey(addDays(new Date(),-i));c+=`<div class="cell ${h.history&&h.history[k]?"full":""}" title="${k}"></div>`;}

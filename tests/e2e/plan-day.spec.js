@@ -72,10 +72,10 @@ test("plan my day: pick, highlight, timebox, blocks appear, undo removes them", 
   await expect(page.locator("#pdBack")).toContainText("Pick today's work");
   await expect(page.locator("#pdBack")).toContainText("GRE Physics set 4");
   await page.locator('[data-action="pd-next"]').click();
-  await expect(page.locator("#pdBack")).toContainText("Choose your highlight");
+  await expect(page.locator("#pdBack")).toContainText("Choose today's one thing");
   await page.locator('[data-action="pd-highlight"][data-id="pd-t1"]').click();
   await page.locator('[data-action="pd-next"]').click();
-  await expect(page.locator("#pdBack")).toContainText("highlight");
+  await expect(page.locator("#pdBack")).toContainText("one thing");
   await page.locator('[data-action="pd-commit"]').click();
   const blocks = await page.evaluate(() =>
     S.timelineBlocks
