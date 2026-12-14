@@ -1,0 +1,144 @@
+/* ================================================================
+   v5.14 Physics GRE trainer: dashboard, question screen, results.
+   Colours come from the theme tokens, so Appearance settings stay in charge.
+================================================================ */
+
+/* dashboard */
+.gre-hero{display:grid;grid-template-columns:minmax(220px,300px) 1fr;gap:1.4rem;align-items:center;margin-bottom:1rem}
+.gre-count{display:flex;flex-direction:column;gap:.35rem}
+.gre-count-n{display:flex;align-items:flex-end;gap:.6rem}
+.gre-count-u{font-size:var(--fs-2,1rem);color:var(--muted);padding-bottom:.35rem}
+.gre-count-t{margin:0;color:var(--muted);font-size:.92rem;line-height:1.45}
+.gre-count .btn{align-self:flex-start}
+/* split-flap numerals */
+.gre-flap{display:inline-flex;gap:5px}
+.gre-flap b{position:relative;display:grid;place-items:center;width:2.4rem;height:3.3rem;border-radius:9px;
+  font:700 2.2rem/1 "JetBrains Mono",ui-monospace,monospace;color:var(--text);
+  background:linear-gradient(180deg,color-mix(in srgb,var(--surface2) 100%,transparent) 0 50%,color-mix(in srgb,var(--surface2) 70%,#000) 50% 100%);
+  border:1px solid var(--border);box-shadow:0 6px 14px -8px rgba(0,0,0,.6)}
+.gre-flap b::after{content:"";position:absolute;left:0;right:0;top:50%;height:1px;background:color-mix(in srgb,var(--bg0) 80%,transparent)}
+.gre-modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.6rem}
+.gre-mode{display:flex;flex-direction:column;gap:.2rem;text-align:left;padding:.8rem .9rem;border-radius:14px;cursor:pointer;
+  font:inherit;color:var(--text);border:1px solid var(--border);background:var(--surface)}
+.gre-mode .sub{font-size:.8rem}
+.gre-mode:hover:not([disabled]){border-color:color-mix(in srgb,var(--accent) 45%,var(--border))}
+.gre-mode[disabled]{cursor:default;opacity:.6}
+.gre-mode.is-main{grid-column:1/-1;flex-direction:row;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;cursor:default;
+  border-color:color-mix(in srgb,var(--accent) 40%,var(--border));background:color-mix(in srgb,var(--accent) 9%,var(--surface))}
+.gre-mode.is-main>div:first-child{display:flex;flex-direction:column;gap:.2rem}
+.gre-drill-go{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}
+.gre-drill-go select{min-width:13rem}
+.gre-resume{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin-bottom:1rem;
+  border-color:color-mix(in srgb,var(--accent2) 45%,var(--border))}
+.gre-resume>div{display:flex;flex-direction:column;gap:.15rem}
+.gre-first{margin-bottom:1rem}
+.gre-grid2{margin-bottom:1rem}
+.gre-areas{display:flex;flex-direction:column;gap:.45rem;margin-top:.6rem}
+.gre-arow{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(60px,1fr) 3.4rem 3.6rem;align-items:center;gap:.6rem;font-size:.88rem}
+.gre-aname{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gre-abar{height:8px;border-radius:999px;background:var(--surface2);overflow:hidden}
+.gre-abar i{display:block;height:100%;border-radius:999px;background:var(--accent2)}
+.gre-arow.is-weak .gre-abar i{background:var(--warn)}
+.gre-aval{text-align:right}
+.gre-atag{text-align:right}
+.gre-chart{width:100%;height:auto;display:block;margin-top:.5rem}
+.gre-grid{stroke:var(--border);stroke-width:1}
+.gre-axis{fill:var(--faint);font:11px "Inter",system-ui,sans-serif}
+.gre-target{stroke:var(--warn);stroke-width:1.5;stroke-dasharray:5 4}
+.gre-target-t{fill:var(--warn)}
+.gre-line{fill:none;stroke:var(--accent2);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.gre-dot{fill:var(--accent2);stroke:var(--bg1);stroke-width:2}
+.gre-dot.is-official{fill:var(--bg1);stroke:var(--accent2);stroke-width:2}
+.bar i.is-late{background:var(--warn)}
+.gre-why-bar{display:flex;gap:2px;height:12px;border-radius:999px;overflow:hidden;margin-top:.5rem}
+.gre-why-bar i,.gre-why-key i{display:block}
+.gre-why-key{display:flex;flex-wrap:wrap;gap:.4rem 1rem;margin-top:.55rem;font-size:.82rem;color:var(--muted)}
+.gre-why-key span{display:inline-flex;align-items:center;gap:.35rem}
+.gre-why-key i{width:10px;height:10px;border-radius:3px}
+.w-concept{background:var(--accent)}
+.w-careless{background:var(--accent2)}
+.w-time{background:var(--warn)}
+.w-guess{background:var(--faint)}
+.gre-chips{display:flex;flex-wrap:wrap;gap:.4rem;margin:.6rem 0}
+.gre-chip{display:inline-flex;gap:.35rem;align-items:center;padding:.22rem .6rem;border-radius:999px;font-size:.8rem;color:var(--muted);border:1px solid var(--border);background:var(--surface)}
+.gre-chip b{color:var(--text)}
+.gre-today-n{margin:.2rem 0 .15rem}
+.gre-today-n b{font-size:1.3rem}
+.gre-today .btn{margin-top:.55rem}
+.gre-rev{margin-top:1rem}
+
+/* question screen */
+.gre-session{max-width:760px;margin:0 auto}
+.gre-top{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap}
+.gre-top-t{font-weight:600;flex:1;min-width:0}
+.gre-top-n{color:var(--muted)}
+.gre-timer{min-width:4.5rem;text-align:right;color:var(--muted);transition:color .3s ease}
+.gre-timer.late{color:var(--warn)}
+.gre-prog{height:4px;border-radius:999px;background:var(--surface2);margin:.7rem 0 1.2rem;overflow:hidden}
+.gre-prog i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .22s ease}
+.gre-q{max-width:680px;margin:0 auto}
+.gre-stem{font-size:1.12rem;line-height:1.7;margin:0 0 1.1rem;color:var(--text)}
+.gre-choices{display:flex;flex-direction:column;gap:.55rem}
+.gre-choice{display:flex;align-items:center;gap:.85rem;width:100%;min-height:56px;padding:.7rem .9rem;text-align:left;cursor:pointer;
+  font:inherit;font-size:1rem;color:var(--text);border-radius:14px;border:1px solid var(--border);background:var(--surface);
+  transition:border-color .15s ease,background .15s ease}
+.gre-choice:hover:not([disabled]){border-color:color-mix(in srgb,var(--accent) 45%,var(--border))}
+.gre-choice[disabled]{cursor:default}
+.gre-letter{display:grid;place-items:center;flex-shrink:0;width:2rem;height:2rem;border-radius:9px;font-weight:700;font-size:.9rem;
+  color:var(--muted);border:1px solid var(--border);background:var(--surface2)}
+.gre-ctext{flex:1;min-width:0;overflow-x:auto}
+.gre-choice.sel{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--surface))}
+.gre-choice.sel .gre-letter{color:#fff;border-color:transparent;background:linear-gradient(135deg,var(--btn-from),var(--btn-to))}
+.gre-choice.is-right{border-color:var(--good);box-shadow:inset 4px 0 0 var(--good)}
+.gre-choice.is-wrong{border-color:var(--bad);box-shadow:inset 4px 0 0 var(--bad)}
+.gre-mark{display:grid;place-items:center;flex-shrink:0}
+.gre-choice.is-right .gre-mark{color:var(--good)}
+.gre-choice.is-wrong .gre-mark{color:var(--bad)}
+.gre-explain{margin-top:1rem;padding:.9rem 1rem;border-radius:14px;border:1px solid var(--border);background:var(--surface);line-height:1.65}
+.gre-explain.is-ok{border-color:color-mix(in srgb,var(--good) 45%,var(--border))}
+.gre-explain.is-bad{border-color:color-mix(in srgb,var(--bad) 40%,var(--border))}
+.gre-explain p{margin:.35rem 0 0}
+.gre-explain.in{animation:greDown .22s cubic-bezier(.2,.8,.25,1)}
+@keyframes greDown{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+html[data-motion-effective="reduced"] .gre-explain.in{animation:none}
+.gre-why{margin-top:.8rem}
+.gre-why .chips{margin-top:.4rem}
+.gre-foot{display:flex;justify-content:flex-end;align-items:center;gap:.5rem;flex-wrap:wrap;margin-top:1.1rem}
+.gre-foot .btn-primary{min-width:9rem;justify-content:center}
+.gre-foot .kbd{margin-left:.35rem;opacity:.75}
+.gre-keys{text-align:right;margin-top:.5rem}
+.gre-pal{display:grid;grid-template-columns:repeat(auto-fill,minmax(40px,1fr));gap:.35rem;max-width:680px;margin:1.4rem auto .4rem}
+.gre-pal-b{min-height:40px;border-radius:9px;cursor:pointer;font:600 .8rem/1 "JetBrains Mono",ui-monospace,monospace;color:var(--muted);
+  border:1px solid var(--border);background:var(--surface)}
+.gre-pal-b.ans{color:var(--text);background:color-mix(in srgb,var(--accent2) 14%,var(--surface))}
+.gre-pal-b.flag{border-color:var(--warn);box-shadow:inset 0 -3px 0 var(--warn)}
+.gre-pal-b.on{border-color:var(--accent);outline:2px solid color-mix(in srgb,var(--accent) 45%,transparent);outline-offset:1px}
+.gre-session .hint{max-width:680px;margin-left:auto;margin-right:auto}
+.gre-tex{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.92em}
+.gre-q .katex{font-size:1.06em}
+
+/* results */
+.gre-result{margin-bottom:1rem}
+.gre-score{display:flex;align-items:baseline;gap:1rem;flex-wrap:wrap}
+.gre-score b{font-size:3rem;line-height:1}
+.gre-score span{color:var(--muted)}
+.gre-wrong{padding:.9rem 0;border-top:1px solid var(--border)}
+.gre-wrong:first-of-type{border-top:0}
+.gre-wstem{margin:0 0 .35rem;line-height:1.6}
+.gre-wrong details{margin:.4rem 0}
+.gre-wrong summary{cursor:pointer;color:var(--accent2);font-size:.88rem}
+
+@media(max-width:900px){
+  .gre-hero{grid-template-columns:1fr}
+  .gre-modes{grid-template-columns:1fr 1fr}
+}
+@media(max-width:600px){
+  .gre-modes{grid-template-columns:1fr}
+  .gre-drill-go,.gre-drill-go select{width:100%}
+  .gre-drill-go .btn{width:100%;justify-content:center}
+  .gre-arow{grid-template-columns:minmax(0,1fr) 3.2rem 3.4rem;row-gap:.25rem}
+  .gre-abar{grid-column:1/-1;grid-row:2}
+  .gre-stem{font-size:1.05rem}
+  .gre-foot .btn-primary{flex:1}
+  .gre-keys{display:none}
+}

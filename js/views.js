@@ -4,6 +4,7 @@
 ================================================================ */
 const navIcon=(paths)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
 const NAV_ICONS={
+  gre:navIcon('<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 7h6"/><path d="m9 12 1.6 1.6L14 10"/><path d="M9 17h6"/>'),
   inbox:navIcon('<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>'),
   apps:navIcon('<path d="m22 9-10-5L2 9l10 5 10-5z"/><path d="M6 11.2V16c3.5 2.6 8.5 2.6 12 0v-4.8"/><path d="M22 9v6"/>'),
   today:navIcon('<path d="M12 3v3"/><path d="m5.6 5.6 2.2 2.2"/><path d="m18.4 5.6-2.2 2.2"/><path d="M7 18a5 5 0 0 1 10 0"/><path d="M3 18h18"/><path d="M2 22h20"/>'),
@@ -42,6 +43,7 @@ const NAV=[
     {id:"habits",icon:NAV_ICONS.habits,label:"Habits"}]},
   {group:"Study",key:"s",q:"What am I learning?",children:[
     {id:"learn/quantum",icon:NAV_ICONS.quantum,label:"Quantum Computing"},
+    {id:"gre",icon:NAV_ICONS.gre,label:"GRE trainer"},
     {id:"learn/review",icon:NAV_ICONS.review,label:"Spaced review"},
     {id:"learn/topics",icon:NAV_ICONS.topics,label:"Topics"},
     {id:"learn/problems",icon:NAV_ICONS.problems,label:"Problems"},
@@ -219,7 +221,7 @@ function oneThingHTML(){
     ${!live&&startAttr?`<p class="then">${esc(na.detail)}</p>`:""}
     ${live&&one.due&&one.due!==dayKey()?`<p class="then">${one.due<dayKey()?"Overdue since":"Due"} ${fmtD(one.due)}</p>`:""}
     ${then&&then.label!==title?`<p class="then">Then: ${esc(then.label)}${then.detail?` · ${esc(then.detail)}`:""}</p>`:""}
-    ${typeof gaHeroChipHTML==="function"?gaHeroChipHTML():""}
+    ${typeof gaHeroChipHTML==="function"?gaHeroChipHTML():""}${typeof greHeroChipHTML==="function"?greHeroChipHTML():""}
     <div class="head-actions">${startAttr
       ?`<button class="btn btn-primary" ${startAttr}>${UI_I.play} Start focus</button>${doneBtn}
         ${detailsId?`<button class="btn btn-ghost btn-sm" data-action="record-open" data-kind="tasks" data-id="${detailsId}">Details</button>`:""}
@@ -385,6 +387,7 @@ function viewToday(){
     </div>
     <aside class="today-rail" aria-label="Day details">
       ${gaTodayHTML()}
+      ${greTodayHTML()}
       <div id="todayHabits">${habitsTodayHTML()}</div>
       ${fqTodayHTML()}
       <div class="card quiet"><div class="plan-col-head"><h3>Capacity</h3><span class="sub">working hours</span></div><div id="todayCap">${capacityHTML()}</div></div>

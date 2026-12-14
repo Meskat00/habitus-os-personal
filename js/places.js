@@ -309,6 +309,10 @@ function qaHintText(raw) {
 }
 /* N: the page's own "new" button, else a new task. */
 function newOnThisPage() {
+  if (route === "gre" && typeof greQuestionModal === "function") {
+    greQuestionModal();
+    return;
+  }
   if (route === "inbox") {
     const i = $("#inboxAdd input");
     if (i) {

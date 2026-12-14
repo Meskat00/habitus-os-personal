@@ -189,14 +189,14 @@ function viewLearn(){
   const q=reviewQueue(),[title,sub]=LEARN_HEAD[learnTab]||LEARN_HEAD.topics;
   const acts=learnTab==="topics"?`<button class="btn btn-primary" data-action="add-topic">${UI_I.plus} New topic</button>`
     :learnTab==="problems"?`<button class="btn btn-primary" data-action="add-problem">${UI_I.plus} Log a problem</button>`
-    :`<button class="btn btn-sm" data-action="gre-drill">${UI_I.target} GRE drill</button>`;
+    :`<button class="btn btn-sm" data-action="gre-drill">${UI_I.target} Problem flashcards</button>`;
   const side=`<div class="card"><div class="plan-col-head"><h3>Next 7 days</h3><span class="sub">Reviews coming up</span></div><div id="reviewSched">${reviewSchedHTML()}</div></div>
     <div class="card"><div class="plan-col-head"><h3>Needs attention</h3><span class="sub">Low mastery or accuracy</span></div><div id="weakTopics">${weakTopicsHTML()}</div></div>`;
   let body="";
   if(learnTab==="topics"){
     body=`<div class="lx-layout"><div class="lx-main" id="topicMap">${topicMapHTML()}</div><aside class="lx-side"><div class="card"><div class="plan-col-head"><h3>Needs attention</h3><span class="sub">Low mastery or accuracy</span></div><div id="weakTopics">${weakTopicsHTML()}</div></div></aside></div>`;
   }else if(learnTab==="review"){
-    body=`<div class="lx-layout"><div class="lx-main">${reviewHeroHTML()}
+    body=`<div class="lx-layout"><div class="lx-main">${reviewHeroHTML()}${typeof greReviewCardHTML==="function"?greReviewCardHTML():""}
       <div class="card"><div class="plan-col-head"><h3>Queue</h3><span class="sub">Oldest first</span></div><div id="learnQueue">${learnQueueHTML()}</div></div></div>
       <aside class="lx-side">${side}</aside></div>`;
   }else{
@@ -246,11 +246,12 @@ function problemModal(p){
     `<label class="f" for="mPAtt">Your attempt / where it went wrong</label><textarea class="input" id="mPAtt" name="attempt" rows="2" style="margin-top:.32rem">${esc(p.attempt||"")}</textarea>`+
     `<div class="field-row"><div><label class="f" for="mPErr">Error category</label><select class="input" id="mPErr" name="errorCat" style="margin-top:.32rem">${ERR_CATS.map(c=>`<option${p.errorCat===c?" selected":""}>${c}</option>`).join("")}</select></div>
     <div><label class="f" for="mPDiff">Difficulty</label><select class="input" id="mPDiff" name="difficulty" style="margin-top:.32rem">${[1,2,3,4,5].map(i=>`<option${p.difficulty===i?" selected":""}>${i}</option>`).join("")}</select></div></div>`+
+    (typeof greAreaSelectHTML==="function"?greAreaSelectHTML(p.greArea||""):"")+
     `<label class="f" for="mPLess">Lesson learned</label><textarea class="input" id="mPLess" name="lesson" rows="2" style="margin-top:.32rem" placeholder="What will you do differently?">${esc(p.lesson||"")}</textarea>`+
     `<label class="f" for="mPStatus">Status</label><select class="input" id="mPStatus" name="status" style="margin-top:.32rem">${["open","reviewed","mastered"].map(s=>`<option${p.status===s?" selected":""}>${s}</option>`).join("")}</select>`,
     v=>{const obj={topicId:v.topicId||null,subject:String(v.subject||"").trim(),source:String(v.source||"").trim(),
       statement:String(v.statement||"").trim(),attempt:String(v.attempt||"").trim(),errorCat:v.errorCat,
-      lesson:String(v.lesson||"").trim(),status:v.status,difficulty:+v.difficulty||3};
+      lesson:String(v.lesson||"").trim(),status:v.status,difficulty:+v.difficulty||3,greArea:typeof GRE_AREA_IDS!=="undefined"&&GRE_AREA_IDS.includes(v.greArea)?v.greArea:""};
       commit(isNew?"add-problem":"edit-problem",()=>{
         if(isNew)S.problems.push(Object.assign({id:uid(),date:dayKey(),lastReviewed:null,nextReview:dayKey(),reviewCount:0,ease:2.5,prevInterval:0},obj));
         else Object.assign(p,obj);});

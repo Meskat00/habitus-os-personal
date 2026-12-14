@@ -266,11 +266,11 @@ const SHORTCUTS=[
   ["g then t","Today"],["g then p","Plan (Planner)"],["g then s","Study (Quantum Computing)"],["g then a","Applications"],["g then c","Create (Content Studio)"],["g then r","Reflect (Journal)"],
   ["f","Start focus on today's one thing"],["n","New item on this page"],["q","Quick add a task"],["m","Plan my day"],["d","Done, in the clock and focus screens"],
   ["Ctrl/⌘ K","Command palette"],["/","Command palette"],["?","Show this list"],
-  ["g then x","Inbox"],["g then k","Tasks"],["g then h","Habits"],["g then n","Concept notes"],["g then j","Journal"],["g then w","Weekly review"],["g then i","Insights"],["g then o","Analytics"],["g then b","Reading & Focus"],["g then f","Focus"],["g then ,","Settings"]
+  ["g then e","GRE trainer"],["g then x","Inbox"],["g then k","Tasks"],["g then h","Habits"],["g then n","Concept notes"],["g then j","Journal"],["g then w","Weekly review"],["g then i","Insights"],["g then o","Analytics"],["g then b","Reading & Focus"],["g then f","Focus"],["g then ,","Settings"]
 ];
 /* G then a place's letter opens that place's first page (js/views.js NAV). */
 const GO_KEYS={t:"today",p:"planner",s:"learn/quantum",a:"apps",c:"studio",r:"journal",
-  x:"inbox",f:"focus",k:"tasks",h:"habits",n:"notes",j:"journal",w:"review",o:"analytics",b:"reading",i:"insights",",":"settings"};
+  e:"gre",x:"inbox",f:"focus",k:"tasks",h:"habits",n:"notes",j:"journal",w:"review",o:"analytics",b:"reading",i:"insights",",":"settings"};
 function shortcutsModal(){
   openModal("Keyboard shortcuts","Work without the mouse.",
     `<div class="kbd-list">${SHORTCUTS.map(([k,v])=>`<div class="kv"><span class="k">${k.split(" then ").map(x=>`<kbd>${esc(x)}</kbd>`).join(" then ")}</span><span>${esc(v)}</span></div>`).join("")}</div>`,
@@ -284,6 +284,7 @@ function onPremiumKey(e){
   if(document.getElementById("fcOverlay")||document.getElementById("fcFull"))return;
   if($("#modalRoot")&&$("#modalRoot").firstChild)return;
   if($("#obBack")||$("#cmdk.open")||!window.__habitusStarted)return;
+  if(document.querySelector(".gre-session"))return; /* the GRE question screen has its own keys */
   const k=e.key;
   if(goPending&&Date.now()-goPending<1500){
     goPending=0;const r=GO_KEYS[k.toLowerCase()];
