@@ -4,6 +4,7 @@
 ================================================================ */
 const navIcon=(paths)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
 const NAV_ICONS={
+  apps:navIcon('<path d="m22 9-10-5L2 9l10 5 10-5z"/><path d="M6 11.2V16c3.5 2.6 8.5 2.6 12 0v-4.8"/><path d="M22 9v6"/>'),
   today:navIcon('<path d="M12 3v3"/><path d="m5.6 5.6 2.2 2.2"/><path d="m18.4 5.6-2.2 2.2"/><path d="M7 18a5 5 0 0 1 10 0"/><path d="M3 18h18"/><path d="M2 22h20"/>'),
   planner:navIcon('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18"/><path d="M8 3v4"/><path d="M16 3v4"/><path d="M7 14h.01"/><path d="M12 14h.01"/><path d="M17 14h.01"/><path d="M7 17.5h.01"/><path d="M12 17.5h.01"/>'),
   focus:navIcon('<circle cx="12" cy="12" r="8"/><path d="M12 2v3"/><path d="M12 19v3"/><path d="M2 12h3"/><path d="M19 12h3"/><circle cx="12" cy="12" r="1.6"/>'),
@@ -35,6 +36,8 @@ const NAV=[
     {id:"focus",icon:NAV_ICONS.focus,label:"Focus"},
     {id:"habits",icon:NAV_ICONS.habits,label:"Habits"},
     {id:"journal",icon:NAV_ICONS.journal,label:"Journal"}]},
+  {group:"PhD",children:[
+    {id:"apps",icon:NAV_ICONS.apps,label:"Applications"}]},
   {group:"Work",children:[
     {id:"tasks",icon:NAV_ICONS.tasks,label:"Tasks"},
     {id:"goals",icon:NAV_ICONS.goals,label:"Goals"}]},
@@ -373,6 +376,7 @@ function viewToday(){
       ${countdownsTodayHTML()}
     </div>
     <aside class="today-rail" aria-label="Day details">
+      ${gaTodayHTML()}
       <div id="todayHabits">${habitsTodayHTML()}</div>
       ${fqTodayHTML()}
       <div class="card quiet"><div class="plan-col-head"><h3>Capacity</h3><span class="sub">working hours</span></div><div id="todayCap">${capacityHTML()}</div></div>
@@ -676,6 +680,7 @@ function viewPlanner(){
       <button class="btn btn-primary btn-sm" data-action="add-block">${UI_I.plus} Add block</button>
     </div>
   </div>
+  ${gaPlannerHTML(blocks)}
   ${(()=>{const hl=pdHighlight(blocks);return hl&&hl.title?`<div class="card" style="margin-top:1rem"><span class="sub">Highlight</span> <b>${esc(hl.title)}</b>${hl.done?" ✓":""}</div>`:"";})()}
   <div class="plan-grid" style="margin-top:1rem">
     <div>${main}</div>

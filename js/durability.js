@@ -8,7 +8,7 @@ const ENTITY_KINDS=["habits","tasks","projects","notes","focusSessions","timelin
   "breaks","presentations","quantumPaths","quantumTopics","quantumSkills","quantumExercises","quantumProjects","quantumExperiments","quantumReviews","trash"];
 function idbReq(rq){return new Promise((res,rej)=>{rq.onsuccess=()=>res(rq.result);rq.onerror=()=>rej(rq.error||new Error("indexeddb"));});}
 const DB_KINDS=ENTITY_KINDS.filter(k=>k!=="trash");
-const PREF_KEYS=["theme","scoreWeights","identity","roles","focusAreas","preferredStudy","deepWorkTarget","studyTarget","waterTarget","showScore","onboarded","water","blocksDate","trash","retention","lastExternalBackup","lastVerified","motion","navOpen","clock","quantum","schemaVersion","weeklyPlan","monthlyPlan","reading","restDays","countdowns","workHours","dayEnd","breakPrefs","highlights","insDismiss"];
+const PREF_KEYS=["theme","scoreWeights","identity","roles","focusAreas","preferredStudy","deepWorkTarget","studyTarget","waterTarget","showScore","onboarded","water","blocksDate","trash","retention","lastExternalBackup","lastVerified","motion","navOpen","clock","quantum","schemaVersion","weeklyPlan","monthlyPlan","reading","restDays","countdowns","workHours","dayEnd","breakPrefs","highlights","insDismiss","grad"];
 const DB={
   db:null,available:false,NAME:"habitus-os",VER:3, /* v3: quantum + breaks + presentations stores */
   kstore:k=>"k_"+k,
@@ -169,6 +169,31 @@ function emergencyMirror(){
   }catch(e){hwarn("durability.emergencyMirror",e);}
 }
 window.addEventListener("beforeunload",emergencyMirror);
+/* Applications (v5.12): programs, professors, recommenders and the statement, one synced preference */
+function normGrad(g){
+  g=g&&typeof g==="object"?g:{};
+  const str=(v,n)=>typeof v==="string"?v.slice(0,n):"",day=v=>typeof v==="string"&&/^\d{4}-\d\d-\d\d$/.test(v)?v:"";
+  const id=v=>typeof v==="string"&&v?v.slice(0,40):uid(),arr=v=>Array.isArray(v)?v.filter(x=>x&&typeof x==="object"):[];
+  const one=(v,list,d)=>list.includes(v)?v:d,ST=["researching","preparing","submitted","interview","admitted","waitlisted","declined","accepted"],TEST=["","required","optional","none"];
+  const DOCS=["cv","sop","why","transcripts","scores","fee"];
+  const programs=arr(g.programs).slice(0,200).map(p=>{const docs={};for(const k of DOCS)docs[k]=!!(p.docs&&p.docs[k]);
+    return {id:id(p.id),school:str(p.school,120)||"Untitled school",name:str(p.name,160),deadline:day(p.deadline),status:one(p.status,ST,"researching"),
+      pgre:one(p.pgre,TEST,""),gre:one(p.gre,TEST,""),english:str(p.english,80),fee:str(p.fee,40),waiver:!!p.waiver,
+      portal:/^https?:\/\//i.test(p.portal||"")?str(p.portal,500):"",page:/^https?:\/\//i.test(p.page||"")?str(p.page,500):"",
+      checked:day(p.checked),decision:day(p.decision),limit:clamp(0,5000,Math.round(+p.limit)||0),docs,why:str(p.why,6000),notes:str(p.notes,4000)};});
+  const pids=new Set(programs.map(p=>p.id));
+  const profs=arr(g.profs).slice(0,300).map(x=>({id:id(x.id),name:str(x.name,120)||"Unnamed",school:str(x.school,120),lab:str(x.lab,160),
+    match:clamp(1,5,Math.round(+x.match)||3),papers:str(x.papers,1000),emailed:day(x.emailed),reply:one(x.reply,["none","positive","neutral","no"],"none"),
+    next:str(x.next,300),notes:str(x.notes,2000)}));
+  const recs=arr(g.recs).slice(0,20).map(r=>{const programs={};
+    if(r.programs&&typeof r.programs==="object")for(const [k,v] of Object.entries(r.programs))if(pids.has(k)&&["ask","requested","submitted"].includes(v))programs[k]=v;
+    return {id:id(r.id),name:str(r.name,120)||"Unnamed",role:str(r.role,120),requested:day(r.requested),thanked:!!r.thanked,programs};});
+  const s=g.sop&&typeof g.sop==="object"?g.sop:{};
+  const sop={base:str(s.base,20000),versions:arr(s.versions).filter(v=>typeof v.text==="string"&&isFinite(+v.at)).slice(-10).map(v=>({at:+v.at,text:v.text.slice(0,12000)})),
+    checks:{}};
+  if(s.checks&&typeof s.checks==="object")for(const k of ["question","result","profs","short"])sop.checks[k]=!!s.checks[k];
+  return {programs,profs,recs,sop};
+}
 function normalizeState(st){
   const d=seedState();
   for(const k of ENTITY_KINDS)if(!Array.isArray(st[k]))st[k]=[];
@@ -237,6 +262,7 @@ function normalizeState(st){
    st.breakPrefs={between:clamp(0,60,Math.round(br.between==null?10:+br.between)),long:clamp(0,90,Math.round(br.long==null?15:+br.long)),
      longAfter:clamp(30,480,Math.round(+br.longAfter)||90)};
    st.insDismiss=st.insDismiss&&typeof st.insDismiss==="object"?st.insDismiss:{};
+   st.grad=normGrad(st.grad);
    const hl=st.highlights&&typeof st.highlights==="object"?st.highlights:{};
    st.highlights={};
    for(const k of Object.keys(hl).filter(k=>/^\d{4}-\d\d-\d\d$/.test(k)).sort().slice(-120)){
