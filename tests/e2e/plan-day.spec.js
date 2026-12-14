@@ -100,6 +100,10 @@ test("replan preview, apply and undo restores exact times", async ({
   page,
 }) => {
   const errors = watchErrors(page);
+  // mid-afternoon, so the rest of the day has room (late at night nothing can move)
+  const afternoon = new Date();
+  afternoon.setHours(14, 0, 0, 0);
+  await page.clock.setFixedTime(afternoon);
   await startLocal(page);
   const before = await page.evaluate(() => {
     const now = new Date();

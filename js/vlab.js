@@ -1407,7 +1407,8 @@ const VLAB = (() => {
     </div>
     <div class="vl-strip"><span class="sub">Goes with</span>
       <button class="btn btn-ghost btn-sm" data-route="learn/quantum">Quantum path: ${esc(I.stage)}</button>
-      <button class="btn btn-ghost btn-sm" data-action="vl-studio">Plan a video: ${esc(I.name)}</button></div>`,
+      <button class="btn btn-ghost btn-sm" data-action="vl-studio">Plan a video: ${esc(I.name)}</button>
+      <button class="btn btn-ghost btn-sm" data-action="vl-portfolio">Add this view to my portfolio</button></div>`,
     );
     const cv = document.getElementById("vlCanvas");
     cv.addEventListener("pointerdown", onPointer);
@@ -1804,6 +1805,12 @@ const VLAB = (() => {
     "vl-key-del": (el, ds) => {
       REC.keys.splice(+ds.i, 1);
       document.getElementById("vlKeys").innerHTML = recKeysHTML();
+    },
+    "vl-portfolio": () => {
+      const cv = document.getElementById("vlCanvas");
+      if (!cv || typeof pfAddLabStill !== "function") return;
+      pfAddLabStill(`${inst().name} (Visual Lab)`, cv.toDataURL("image/png"));
+      toast("Added to your portfolio figures");
     },
     "vl-studio": () => {
       if (typeof studioModal !== "function") return;
