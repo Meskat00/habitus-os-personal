@@ -28,6 +28,8 @@ test("local mode: smart quick add keeps the task after a reload", async ({
   await page.waitForTimeout(800); // the app saves shortly after a change
   await page.reload();
   await page.locator("#appShell").waitFor({ state: "visible" });
+  // keys work once loading has finished; the top-bar clock starts then
+  await expect(page.locator("#clock")).not.toHaveText("--:--");
   await page.keyboard.press("g");
   await page.keyboard.press("k");
   await expect(page.locator("#view")).toContainText("Call the lab");
@@ -257,7 +259,7 @@ test("the scientific calculator opens inside Habitus", async ({ page }) => {
     .poll(() =>
       page
         .frame({ url: /calculator\/index\.html/ })
-        ?.evaluate(() => document.body.children.length),
+        ?.evaluate(() => (document.body ? document.body.children.length : 0)),
     )
     .toBeGreaterThan(0);
   await page.keyboard.press("Escape");

@@ -916,7 +916,7 @@ document.addEventListener("visibilitychange",()=>{
   try{
     const dk=dayKey();
     if(typeof _lastDayKey!=="undefined"&&dk!==_lastDayKey){
-      _lastDayKey=dk;render();toast("New day — workspace refreshed");
+      _lastDayKey=dk;planOnNewDay();render();toast("New day — workspace refreshed");
     }
   }catch(e){hwarn("flipclock.fcWakeLock",e);}
 });

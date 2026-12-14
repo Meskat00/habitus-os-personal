@@ -53,7 +53,7 @@ function completeBlockModal(b){
     },"Complete block",UI_I.check);
 }
 function planFromTasksModal(){
-  const date=S.blocksDate||dayKey();
+  const date=planDate();
   const open=S.tasks.filter(t=>!t.done&&!t.blockId);
   if(!open.length){toast("No open unplanned tasks");return;}
   openModal("Plan from tasks","Create time blocks for "+fmtD(date)+".",
