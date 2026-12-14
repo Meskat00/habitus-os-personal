@@ -78,11 +78,11 @@ test("Learn and Content Studio: overview, rows, filters and the pipeline", async
   await expect(page.locator(".lx-stats .pva-stat b").first()).toHaveText("3"); // two topics and a problem due
   expect(await fits(page)).toBe(true);
 
-  await page.locator('[data-action="learn-tab"][data-v="review"]').click();
+  await page.evaluate(() => Habitus.router.go("learn/review"));
   await expect(page.locator(".lx-hero")).toContainText("3 to review");
   await expect(page.locator("#learnQueue")).not.toContainText("· ·");
 
-  await page.locator('[data-action="learn-tab"][data-v="problems"]').click();
+  await page.evaluate(() => Habitus.router.go("learn/problems"));
   await expect(page.locator(".lx-lesson")).toContainText("turning points");
   await page.locator('[data-action="prob-filter"][data-v="mastered"]').click();
   await expect(

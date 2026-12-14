@@ -1,0 +1,177 @@
+/* ================================================================
+   Design system v3 (5.9.0). Loaded last, so these rules win.
+   - spacing, type and a .stack wrapper
+   - one stat tile, one table that stacks on phones, one toast
+   - safe row menus and a Danger zone
+   - 44px touch targets on touch screens
+   - full-screen clock and calculator on phones
+================================================================ */
+
+/* ---------- spacing + type ---------- */
+.stack:not(table){display:flex;flex-direction:column;gap:var(--space-4)}
+.stack:not(table) > *{margin-top:0;margin-bottom:0}
+.stack-sm{display:flex;flex-direction:column;gap:var(--space-2)}
+h1{font-size:var(--fs-7)}
+.view-head h1{font-size:clamp(var(--fs-6),3.2vw,var(--fs-7))}
+h2{font-size:var(--fs-6)}
+h3{font-size:var(--fs-4)}
+/* small uppercase labels were 9.6–10.2px; nothing goes below .72rem now */
+.nav-label,.nav-group-head,.pill,.brand-sub,.identity-card .q,.tl-hour,.tl-block .tm,.tl-actual .tm,.tl-now-t,
+.cmdk-item small,.pva-stat .k,.tl-heads,.hy-months,.note-type,.st-kind,.lx-day .d,.lx-diff,
+.fc-label,table.matrix td small,.show-eyebrow,.auth-eyebrow,.mock-must small,.mock-ring small{font-size:var(--fs-min)}
+
+/* ---------- primary button: no shimmer, readable label ---------- */
+.btn-primary::after,#authShell .btn-primary::after{content:none;display:none}
+.btn-primary:hover{filter:brightness(1.08)}
+.btn-danger-solid{background:color-mix(in srgb,var(--bad) 78%,#000);color:#fff;border:none}
+.btn-danger-solid:hover{filter:brightness(1.1)}
+
+/* ---------- toasts ---------- */
+.toast{align-items:center;max-width:min(360px,calc(100vw - 2rem))}
+.toast .toast-ic{display:grid;place-items:center;color:var(--accent2)}
+.toast .toast-msg{flex:1;min-width:0}
+.toast .btn{flex-shrink:0}
+.toast-success{border-color:color-mix(in srgb,var(--good) 55%,var(--border))}
+.toast-success .toast-ic{color:var(--good)}
+.toast-warn{border-color:color-mix(in srgb,var(--warn) 60%,var(--border))}
+.toast-warn .toast-ic{color:var(--warn)}
+.toast-error{border-color:color-mix(in srgb,var(--bad) 65%,var(--border))}
+.toast-error .toast-ic{color:var(--bad)}
+.toast .toast-x{margin:-.3rem -.4rem -.3rem 0}
+@media(max-width:640px){.toast-root{left:1rem;right:1rem;align-items:stretch}.toast{max-width:none}}
+
+/* ---------- menus (Tools, Plan, row "⋯") ---------- */
+.menu-wrap{position:relative;display:inline-flex}
+.menu{min-width:190px;padding:var(--space-1);border-radius:12px;background:var(--bg1);border:1px solid var(--border);box-shadow:var(--shadow);z-index:950}
+.menu-floating{position:fixed}
+.menu[hidden]{display:none}
+.menu-item{display:flex;align-items:center;gap:var(--space-2);width:100%;padding:.55rem .7rem;border:none;background:transparent;color:var(--text);font:inherit;font-size:var(--fs-2);text-align:left;border-radius:8px;cursor:pointer}
+.menu-item:hover,.menu-item:focus-visible{background:var(--surface2);outline:none}
+.menu-item .ui-ico{color:var(--faint)}
+.menu-item.danger{color:var(--bad);margin-top:var(--space-1);border-top:1px solid var(--border);border-radius:0 0 8px 8px}
+.menu-item.danger .ui-ico{color:var(--bad)}
+.menu-sep{height:1px;background:var(--border);margin:var(--space-1) 0}
+
+/* ---------- Danger zone + danger dialog ---------- */
+.danger-zone{border:1.5px solid color-mix(in srgb,var(--bad) 55%,var(--border))}
+.danger-zone h3{color:var(--bad)}
+.danger-zone h3 .ui-ico{color:var(--bad)}
+.dz-row{display:flex;align-items:center;justify-content:space-between;gap:var(--space-4);padding:var(--space-3) 0;border-top:1px solid var(--border)}
+.dz-row b{display:block;margin-bottom:2px}
+.dz-row .btn{flex-shrink:0}
+@media(max-width:560px){.dz-row{flex-direction:column;align-items:stretch}}
+.modal-danger{border-color:color-mix(in srgb,var(--bad) 55%,var(--border))}
+.modal-danger .modal-icon{color:var(--bad)}
+.danger-body{line-height:1.6;color:var(--muted)}
+
+/* ---------- one stat tile (the Plan vs Actual tile is the base) ---------- */
+.hy-stat,.lx-stats .pva-stat{border-radius:12px;padding:.55rem .7rem;background:var(--surface2);border:1px solid var(--border)}
+.hy-stat .sub{font-size:var(--fs-min);letter-spacing:.1em;text-transform:uppercase;color:var(--faint)}
+.hy-v{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:1.12rem}
+.stat-tile{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:var(--space-3);min-width:0}
+.stat-tile .k{display:block;font-size:var(--fs-min);letter-spacing:.1em;text-transform:uppercase;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stat-tile b{display:block;font-family:"JetBrains Mono",ui-monospace,monospace;font-size:var(--fs-5);margin-top:2px}
+.stat-tile small{color:var(--muted);font-size:var(--fs-1)}
+.stat-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:var(--space-2)}
+
+/* ---------- one table: rows stack into labelled cards on phones ---------- */
+@media(max-width:640px){
+  table.stack-t thead{display:none}
+  table.stack-t,table.stack-t tbody,table.stack-t tr,table.stack-t td{display:block;width:100%}
+  table.stack-t tr{border:1px solid var(--border);border-radius:12px;padding:var(--space-2) var(--space-3);margin-bottom:var(--space-2);background:var(--surface)}
+  table.stack-t td{display:flex;justify-content:space-between;gap:var(--space-3);padding:.3rem 0;border:none;text-align:right}
+  table.stack-t td::before{content:attr(data-l);color:var(--faint);font-size:var(--fs-1);text-align:left;flex-shrink:0}
+  table.stack-t td[data-l=""]::before{content:none}
+  .table-wrap:has(table.stack-t){overflow:visible}
+}
+
+/* ---------- one heatmap scale (habit year map and 14-day strips) ---------- */
+:root{--heat-0:var(--surface2);--heat-1:color-mix(in srgb,var(--accent) 30%,var(--surface2));--heat-2:color-mix(in srgb,var(--accent) 55%,var(--surface2));--heat-3:color-mix(in srgb,var(--accent) 78%,var(--surface2));--heat-4:var(--accent)}
+.heat .cell{background:var(--heat-0)}
+.heat .cell.full{background:var(--heat-4)}
+
+/* ---------- sidebar ---------- */
+.nav-group-head{min-height:36px;font-size:var(--fs-min)}
+.nav-group-fixed{cursor:default}
+.nav-group-fixed:hover{color:var(--faint)}
+.side-foot #navSettings.active{color:var(--text);background:var(--surface2)}
+body.nav-icons .nav-group-fixed{display:none}
+
+/* ---------- top bar: notch-safe ---------- */
+.topbar{padding-top:calc(1rem + env(safe-area-inset-top))}
+@media(max-width:640px){.topbar{padding-top:calc(.85rem + env(safe-area-inset-top))}}
+@media(max-width:920px){.sidebar{height:100vh;height:100dvh;padding-top:calc(1.25rem + env(safe-area-inset-top))}}
+
+/* ---------- touch: 44px targets ---------- */
+@media(pointer:coarse){
+  .btn,.btn-sm,.btn-xs,.chip,.seg button,.nav-btn,.nav-group-head,.menu-item,.pass-toggle,.auth-forgot,.fc-btn{min-height:44px}
+  .icon-btn,.tb-gear{min-width:44px;min-height:44px;display:inline-grid;place-items:center}
+  .check{position:relative;min-width:0;min-height:0}
+  .check::before{content:"";position:absolute;inset:-11px}
+  .auth-forgot{display:inline-flex;align-items:center}
+  .pass-toggle{min-width:44px}
+}
+
+/* ---------- clock and calculator overlays ---------- */
+.fc-panel-tool{display:flex;flex-direction:column}
+.fc-tool-head{display:flex;justify-content:space-between;align-items:center;gap:.8rem;flex-wrap:wrap;position:relative}
+.fc-tool-frame{width:100%;border:none;border-radius:20px;margin-top:.9rem;display:block}
+.fc-clock-frame.fc-tool-frame{height:min(72vh,640px);background:#07080b}
+.fc-calc-frame{height:min(78vh,720px);background:#1f2228}
+.fc-panel-calc{width:min(480px,100%)}
+@media(max-width:640px){
+  .fc-overlay{padding:0;align-items:stretch}
+  .fc-panel.fc-panel-tool{width:100%;height:100vh;height:100dvh;max-height:none;border-radius:0;border:none;
+    padding:calc(.75rem + env(safe-area-inset-top)) .75rem calc(.75rem + env(safe-area-inset-bottom))}
+  .fc-tool-head{padding-right:3.2rem}
+  .fc-tool-head .fc-close{position:absolute;top:0;right:0;z-index:2}
+  .fc-tool-head > span > a{display:none}
+  .fc-tool-frame,.fc-clock-frame.fc-tool-frame,.fc-calc-frame{flex:1;height:auto;min-height:0;margin-top:.6rem;border-radius:14px}
+  .fc-panel-tool .fc-sub{display:none}
+}
+
+/* ---------- Insights tabs ---------- */
+.ins-tabs{margin:0 0 var(--space-4)}
+@media(max-width:640px){.ins-tabs{display:flex;flex-wrap:nowrap;overflow-x:auto;max-width:100%}.ins-tabs button{white-space:nowrap}}
+
+/* ---------- Today ---------- */
+.today-head .view-head{margin-bottom:var(--space-3)}
+.today-quote{font-style:italic}
+.today-add{display:flex;gap:var(--space-2);margin-top:var(--space-3);max-width:560px}
+.today-add .input{flex:1}
+.one-thing .eyebrow{display:flex;align-items:center;gap:var(--space-2);color:var(--muted);font-size:var(--fs-2);margin-bottom:var(--space-1)}
+.one-thing h2{font-size:var(--fs-6);line-height:1.3;margin-bottom:var(--space-2)}
+.one-thing .then{color:var(--muted);margin-bottom:var(--space-3)}
+.align-mini{display:flex;align-items:center;gap:var(--space-4)}
+.align-mini b{font-size:var(--fs-6)}
+.align-mini svg{flex:1;max-width:220px;height:40px}
+.cd-empty summary{cursor:pointer;color:var(--muted);font-size:var(--fs-2)}
+.cd-empty[open] summary{margin-bottom:var(--space-3)}
+
+/* ---------- Planner toolbar ---------- */
+.pl-toolbar{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);flex-wrap:wrap;margin-bottom:var(--space-4)}
+.pl-toolbar > div{display:flex;align-items:center;gap:var(--space-2);flex-wrap:wrap}
+.pl-intent-line{padding:0}
+.pl-intent-line > summary{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);padding:var(--space-3) var(--space-4);cursor:pointer;list-style:none;min-height:44px}
+.pl-intent-line > summary::-webkit-details-marker{display:none}
+.pl-intent-txt{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pl-intent-edit{color:var(--accent2);font-weight:600;font-size:var(--fs-2);flex:none}
+.pl-intent-line[open] .pl-intent-edit{color:var(--muted)}
+.pl-intent-body{padding:0 var(--space-4) var(--space-4)}
+.pl-intent-body .intention-grid{margin-top:0}
+.pl-intent-body .card{background:transparent;box-shadow:none}
+.tl-card-head{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2);flex-wrap:wrap;margin-bottom:var(--space-3)}
+.tl-card-tools{display:flex;align-items:center;gap:var(--space-2);margin-left:auto}
+.tl-card-head > div{display:flex;align-items:center;gap:var(--space-2);flex-wrap:wrap}
+
+/* ---------- Focus: one 720px column ---------- */
+.focus-col{max-width:720px;margin:0 auto}
+.focus-col .f-row{display:grid;grid-template-columns:1fr 1fr;gap:var(--space-3)}
+@media(max-width:560px){.focus-col .f-row{grid-template-columns:1fr}}
+.focus-live .fc-clock-frame{height:min(48vh,440px) !important}
+.focus-col .focus-active{max-width:none}
+.focus-col .focus-hero{max-width:none}
+@media(max-width:640px){.focus-stats{grid-template-columns:1fr 1fr}}
+.focus-controls{position:sticky;bottom:0;z-index:5;display:flex;gap:var(--space-2);justify-content:center;flex-wrap:wrap;padding:var(--space-3);
+  background:color-mix(in srgb,var(--bg1) 88%,transparent);backdrop-filter:blur(12px);border:1px solid var(--border);border-radius:14px;margin-top:var(--space-3)}
+.hy-c.l1{background:var(--heat-1)}.hy-c.l2{background:var(--heat-2)}.hy-c.l3{background:var(--heat-3)}.hy-c.l4{background:var(--heat-4)}

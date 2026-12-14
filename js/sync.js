@@ -523,11 +523,11 @@ const Cloud={
     }
     const pending=this.pendingOps();
     if(pending>0&&!removeLocal){
-      const ok=await this.confirmAsync(`There are ${pending} unsynchronized change(s). Sign out anyway? They will sync next time on a trusted device.`);
+      const ok=await this.confirmAsync(`There are ${pending} unsynchronized change(s). They will sync next time you sign in on a trusted device.`,{title:"Sign out with unsynced changes?",verb:"Sign out anyway"});
       if(!ok)return false;
     }
     if(removeLocal){
-      const ok=await this.confirmAsync("Remove ALL Habitus data from this device? This cannot be undone on this device (cloud copy is untouched).");
+      const ok=await this.confirmAsync("Every Habitus record on this device is removed and can't be brought back here. Your cloud copy is not touched.",{title:"Sign out and erase this device?",verb:"Erase this device"});
       if(!ok)return false;
     }
     this.unsubscribeAll();this.hidePeerBanner();
@@ -561,13 +561,10 @@ const Cloud={
     }
     return n;
   },
-  confirmAsync(msg){
-    return new Promise(res=>{
-      openModal("Confirm",msg,"",v=>res(true),"OK",UI_I.warn);
-      const mr=document.querySelector("#modalRoot");
-      const obs=new MutationObserver(()=>{if(!document.querySelector("#modalRoot form")){obs.disconnect();res(false);}});
-      if(mr)obs.observe(mr,{childList:true});
-    });
+  /* Asks before a step that removes data or loses changes; the button names the step. */
+  confirmAsync(msg,opts){
+    const o=opts||{};
+    return confirmDanger({title:o.title||"Are you sure?",body:msg,verb:o.verb||"Continue"});
   }
 };
 /* Expose to window: the ESM auth/cloud bootstrap (deferred module) drives

@@ -352,7 +352,7 @@ function pdCommit(){
 function pdTodayCardHTML(){
   const t=dayKey(),hl=pdHighlight(t),hour=new Date().getHours();
   if(hl&&hl.planned){
-    return `<div class="card pd-today" style="margin-bottom:1rem"><div class="plan-col-head">
+    return `<div class="card pd-today"><div class="plan-col-head">
       <h3>${UI_I.target} Today's highlight</h3>
       <button class="btn btn-ghost btn-sm" data-action="rp-open">Replan</button></div>
       <label class="checkline" style="margin-top:.4rem"><input type="checkbox" data-action-change="pd-hl-done" ${hl.done?"checked":""}>
@@ -360,10 +360,10 @@ function pdTodayCardHTML(){
       ${rpNudgeHTML()}`;
   }
   if(hour>=14)return rpNudgeHTML();
-  return `<div class="card pd-today" style="margin-bottom:1rem"><div class="plan-col-head">
+  return `<div class="card pd-today"><div class="plan-col-head">
     <h3>${UI_I.sunrise} Plan your day</h3><span class="sub">about 3 minutes</span></div>
     <p class="sub" style="margin:.35rem 0 .7rem">Yesterday, today's work, one highlight, then a realistic time-boxed plan.</p>
-    <button class="btn btn-primary btn-sm" data-action="pd-open">Plan my day</button></div>${rpNudgeHTML()}`;
+    <button class="btn btn-sm" data-action="pd-open">Plan my day</button></div>${rpNudgeHTML()}`;
 }
 function pdSettingsHTML(){
   const p=pdPrefs();

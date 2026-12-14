@@ -250,7 +250,8 @@ test("the scientific calculator opens inside Habitus", async ({ page }) => {
   await page.evaluate(() =>
     document.querySelectorAll(".toast").forEach((t) => t.remove()),
   );
-  await page.locator('.topbar [data-action="calc-open"]').click();
+  await page.locator(".topbar #toolsBtn").click();
+  await page.locator('[role="menu"] [data-action="calc-open"]').click();
   const frame = page.locator(
     '#fcOverlay iframe[title="Scientific calculator"]',
   );

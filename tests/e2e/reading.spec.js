@@ -90,6 +90,7 @@ test("Today shows countdowns", async ({ page }) => {
   const d = new Date();
   d.setDate(d.getDate() + 30);
   const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  await page.locator(".cd-empty summary").click();
   await page.locator("#rdCdTitle").fill("GRE Physics");
   await page.locator("#rdCdDate").fill(iso);
   await page.locator("#rdCdForm button").click();

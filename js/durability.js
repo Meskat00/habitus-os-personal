@@ -653,14 +653,7 @@ function doImport(st,mode){
   });
 }
 /* ---------- undo + trash ---------- */
-Toast.action=function(msg,btnLabel,fn,ms){
-  const d=document.createElement("div");d.className="toast";
-  const s=document.createElement("span");s.textContent=msg;d.appendChild(s);
-  const b=document.createElement("button");b.className="btn btn-sm btn-primary";b.textContent=btnLabel;
-  b.onclick=()=>{try{fn();}finally{d.remove();}};d.appendChild(b);
-  $("#toastRoot").appendChild(d);
-  setTimeout(()=>{if(d.isConnected){d.style.transition="opacity .4s";d.style.opacity="0";setTimeout(()=>d.remove(),400);}},ms||6500);
-};
+/* Toast.action lives with the other toasts in core.js. */
 const Undo={
   stack:[],
   push(label,mut){this.stack.push({label,mut});if(this.stack.length>25)this.stack.shift();},
@@ -811,7 +804,7 @@ function trashListHTML(){
   if(!S.trash.length)return emptyHTML(UI_I.trash,"Trash is empty.");
   return [...S.trash].reverse().map(t=>`<div class="row-item"><div class="t"><b>${esc(trashTitle(t))}</b><small>${esc(t.kind)} · deleted ${new Date(t.deletedAt).toLocaleDateString()}</small></div>
     <button class="btn btn-ghost btn-xs" data-action="trash-restore" data-tid="${t.tid}">Restore</button>
-    <button class="icon-btn" data-action="trash-purge" data-tid="${t.tid}" aria-label="Delete forever">${UI_I.x}</button></div>`).join("");
+    <button class="icon-btn danger" data-action="trash-purge" data-tid="${t.tid}" aria-label="Delete ${esc(trashTitle(t))} forever" title="Delete forever">${UI_I.trash}</button></div>`).join("");
 }
 /* ---------- focus persistence + recovery ---------- */
 /* Saves at most once a second. Not a debounce: tickFocus calls this every 500 ms
@@ -1058,7 +1051,7 @@ async function fillDataCards(){
     const snaps=await Snapshots.list();
     sl.innerHTML=snaps.length?snaps.map(s=>`<div class="row-item"><div class="t"><b>${esc(s.reason)}</b><small>${new Date(s.ts).toLocaleString()} · <span class="pill neutral">${esc(s.tier||"manual")}</span></small></div>
       <button class="btn btn-ghost btn-xs" data-action="snap-restore" data-id="${s.id}">Restore</button>
-      <button class="icon-btn" data-action="snap-del" data-id="${s.id}" aria-label="Delete snapshot">${UI_I.x}</button></div>`).join("")
+      <button class="icon-btn danger" data-action="snap-del" data-id="${s.id}" title="Delete snapshot" aria-label="Delete snapshot">${UI_I.trash}</button></div>`).join("")
       :emptyHTML(UI_I.camera,"No snapshots yet. One is taken automatically each day.");
   }
   const tl=document.getElementById("trashList");
@@ -1156,7 +1149,7 @@ async function dbWhyModal(){
       <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.4rem">
         <button class="btn btn-sm" data-action="db-diag">${UI_I.clipboard} Copy diagnostics</button>
         <button class="btn btn-sm" data-action="db-retry">↻ Retry connection</button>
-        ${canReset?`<button class="btn btn-sm danger" data-action="db-reset">${UI_I.trash} Reset database</button>`:""}
+        ${canReset?`<button class="btn btn-sm btn-danger" data-action="db-reset">${UI_I.trash} Reset database</button>`:""}
       </div>
     </div>`,
     ()=>{},"Got it",UI_I.save);

@@ -37,7 +37,7 @@ function runListHTML(){
     <td>${esc(r.method||"—")}</td><td class="mono">${r.cutoff||"—"}</td><td class="mono">${esc(r.kgrid||"—")}</td>
     <td><span class="pill ${r.status==="converged"?"low":r.status==="failed"?"high":r.status==="running"?"info":"neutral"}">${esc(r.status)}</span></td>
     <td class="mono">${r.energy??"—"}</td>
-    <td style="white-space:nowrap"><button class="icon-btn" data-action="edit-calcrun" data-id="${r.id}" aria-label="Edit run">${UI_I.pen}</button><button class="icon-btn" data-action="del-calcrun" data-id="${r.id}" aria-label="Delete run">${UI_I.x}</button></td></tr>`).join("")}
+    <td style="white-space:nowrap">${rowMenuHTML(r.structure||"calculation run",[[UI_I.pen+" Edit",`data-action="edit-calcrun" data-id="${r.id}"`],[UI_I.trash+" Delete",`data-action="del-calcrun" data-id="${r.id}"`,true]])}</td></tr>`).join("")}
   </tbody></table></div>`;
 }
 function paperListHTML(){
@@ -51,13 +51,13 @@ function paperListHTML(){
     ${p.numericalResult?`<small>${UI_I.chart} ${esc(p.numericalResult)}</small>`:""}
     ${p.keyFindings?`<small style="white-space:normal">${UI_I.key} ${esc(p.keyFindings)}</small>`:""}</div>
     <button class="icon-btn" data-action="edit-paper" data-id="${p.id}" aria-label="Edit paper">${UI_I.pen}</button>
-    <button class="icon-btn" data-action="del-paper" data-id="${p.id}" aria-label="Delete paper">${UI_I.x}</button></div>`).join("");
+    <button class="icon-btn danger" data-action="del-paper" data-id="${p.id}" title="Delete paper" aria-label="Delete paper">${UI_I.trash}</button></div>`).join("");
 }
 function msPipeHTML(){
   return `<div class="pipe">${MS_STAGES.map(st=>`<div class="pipe-col"><div class="pipe-head">${st}<span class="mono">${S.manuscripts.filter(m=>m.stage===st).length}</span></div>
     ${S.manuscripts.filter(m=>m.stage===st).map(m=>{const pr=m.projectId?byId(S.projects,m.projectId):null;
       return `<div class="pipe-card"><b>${esc(m.title)}</b>${pr?`<small>${UI_I.atom} ${esc(pr.title)}</small>`:""}${m.target?`<small>${UI_I.target} ${esc(m.target)}</small>`:""}
-      <div class="pipe-nav"><button class="icon-btn" data-action="ms-move" data-id="${m.id}" data-d="-1" aria-label="Move back" ${st===MS_STAGES[0]?"disabled":""}>◀</button><button class="icon-btn" data-action="edit-manuscript" data-id="${m.id}" aria-label="Edit manuscript">${UI_I.pen}</button><button class="icon-btn" data-action="ms-move" data-id="${m.id}" data-d="1" aria-label="Move forward" ${st===MS_STAGES[MS_STAGES.length-1]?"disabled":""}>${UI_I.play}</button><button class="icon-btn" data-action="del-manuscript" data-id="${m.id}" aria-label="Delete manuscript">${UI_I.x}</button></div></div>`;}).join("")}
+      <div class="pipe-nav"><button class="icon-btn" data-action="ms-move" data-id="${m.id}" data-d="-1" aria-label="Move back" ${st===MS_STAGES[0]?"disabled":""}>◀</button><button class="icon-btn" data-action="edit-manuscript" data-id="${m.id}" aria-label="Edit manuscript">${UI_I.pen}</button><button class="icon-btn" data-action="ms-move" data-id="${m.id}" data-d="1" aria-label="Move forward" ${st===MS_STAGES[MS_STAGES.length-1]?"disabled":""}>${UI_I.play}</button><button class="icon-btn danger" data-action="del-manuscript" data-id="${m.id}" title="Delete manuscript" aria-label="Delete manuscript">${UI_I.trash}</button></div></div>`;}).join("")}
     </div>`).join("")}</div>`;
 }
 
@@ -188,7 +188,7 @@ function studioCardHTML(m){
   const late=m.publishDate&&m.publishDate<dayKey()&&!["published","retrospective"].includes(m.stage);
   return `<article class="st-card k-${esc(k)}">
     <div class="st-top"><span class="st-kind">${ki}${kl}</span>
-      <span class="lx-acts">${`<button type="button" class="icon-btn" data-action="del-studio" data-id="${m.id}" title="Delete" aria-label="Delete ${esc(m.title)}">${UI_I.trash}</button>`}</span></div>
+      <span class="lx-acts">${`<button type="button" class="icon-btn danger" data-action="del-studio" data-id="${m.id}" title="Delete" aria-label="Delete ${esc(m.title)}">${UI_I.trash}</button>`}</span></div>
     <button type="button" class="st-title" data-action="edit-studio" data-id="${m.id}">${esc(m.title)}</button>
     ${m.hook||m.notes?`<p class="st-note">${esc(m.hook||m.notes)}</p>`:""}
     ${m.renderStatus||m.publishDate||g?`<div class="st-meta">${m.renderStatus?`<span class="pva-chip ${rsC} lx-badge">${UI_I.film} ${esc(stCap(m.renderStatus))}</span>`:""}${m.publishDate?`<span class="pva-chip ${late?"bad":"muted"} lx-badge">${UI_I.calendar} ${esc(stWhen(m.publishDate))}</span>`:""}${g?`<span class="pva-chip muted lx-badge">${UI_I.target} ${esc(g.title)}</span>`:""}</div>`:""}
