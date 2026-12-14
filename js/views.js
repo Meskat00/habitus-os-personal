@@ -4,6 +4,7 @@
 ================================================================ */
 const navIcon=(paths)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
 const NAV_ICONS={
+  visual:navIcon('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M5 13c1.6-4.5 3.2-4.5 4.8 0s3.2 4.5 4.8 0 2.6-3 4.4-1.5"/>'),
   gre:navIcon('<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 7h6"/><path d="m9 12 1.6 1.6L14 10"/><path d="M9 17h6"/>'),
   inbox:navIcon('<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>'),
   apps:navIcon('<path d="m22 9-10-5L2 9l10 5 10-5z"/><path d="M6 11.2V16c3.5 2.6 8.5 2.6 12 0v-4.8"/><path d="M22 9v6"/>'),
@@ -55,7 +56,8 @@ const NAV=[
     {id:"research/calculations",icon:NAV_ICONS.calculations,label:"Calculations"},
     {id:"research/manuscripts",icon:NAV_ICONS.manuscripts,label:"Manuscripts"}]},
   {group:"Create",key:"c",q:"What am I making?",children:[
-    {id:"studio",icon:NAV_ICONS.studio,label:"Content Studio"}]},
+    {id:"studio",icon:NAV_ICONS.studio,label:"Content Studio"},
+    {id:"visual",icon:NAV_ICONS.visual,label:"Visual Lab"}]},
   {group:"Reflect",key:"r",q:"What is working?",children:[
     {id:"journal",icon:NAV_ICONS.journal,label:"Journal"},
     {id:"review",icon:NAV_ICONS.weekly,label:"Weekly review"},
