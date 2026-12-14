@@ -139,12 +139,14 @@ function habitRowMini(h){
 /* ---- notes ---- */
 function noteSearchBlob(n){return (n.title+" "+(n.body||"")+" "+(n.tags||[]).join(" ")).toLowerCase();}
 function noteCardHTML(n){
-  return `<div class="card lift note-card" data-search="${esc(noteSearchBlob(n))}" data-ntype="${esc(n.type||"concept")}">
-    <div style="display:flex;justify-content:space-between;gap:.5rem;align-items:flex-start"><h3 class="font-display">${esc(n.title)}</h3>
-      <span><button class="icon-btn good" data-action="edit-note" data-id="${n.id}" aria-label="Edit note">${UI_I.pen}</button><button class="icon-btn" data-action="del-note" data-id="${n.id}" aria-label="Delete note">${UI_I.x}</button></span></div>
+  const type=n.type||"concept";
+  return `<article class="card lift note-card nt-${esc(type)}" data-search="${esc(noteSearchBlob(n))}" data-ntype="${esc(type)}">
+    <div class="note-top"><span class="note-type">${esc(type[0].toUpperCase()+type.slice(1))}</span>
+      <span class="lx-acts">${`<button type="button" class="icon-btn" data-action="edit-note" data-id="${n.id}" title="Edit" aria-label="Edit ${esc(n.title)}">${UI_I.pen}</button><button type="button" class="icon-btn" data-action="del-note" data-id="${n.id}" title="Delete" aria-label="Delete ${esc(n.title)}">${UI_I.trash}</button>`}</span></div>
+    <h3 class="font-display"><button type="button" class="lx-name" data-action="edit-note" data-id="${n.id}">${esc(n.title)}</button></h3>
     <div class="note-body">${esc(n.body||"")}</div>
-    <div class="tags"><span class="tag" style="border-color:var(--accent);color:var(--accent)">${esc(n.type||"concept")}</span>${(n.tags||[]).map(t=>`<span class="tag">${esc(t)}</span>`).join("")}</div>
-    <div class="note-foot"><small>Updated ${fmtD(n.updated)}</small><button class="btn btn-ghost btn-xs" data-action="edit-note" data-id="${n.id}">Open</button></div></div>`;
+    ${(n.tags||[]).length?`<div class="note-tags">${n.tags.map(t=>`<span>#${esc(t)}</span>`).join("")}</div>`:""}
+    <div class="note-foot"><small>Updated ${fmtD(n.updated)}</small></div></article>`;
 }
 let noteQuery="";
 let noteTypeFilter="all";
@@ -260,13 +262,13 @@ const Regions={
   dashToday(){const qa=$("#quickAdd input"),val=qa?qa.value:"",had=!!(qa&&document.activeElement===qa);setHTML("#dashToday",dashTodayHTML());const nq=$("#quickAdd input");if(nq){if(val)nq.value=val;if(had)nq.focus();}},
   journalPast(){setHTML("#journalPast",journalPastHTML());},
   reviewPast(){setHTML("#reviewPast",reviewPastHTML());},
-  learnQueue(){setHTML("#learnQueue",learnQueueHTML());},
-  topics(){setHTML("#topicMap",topicMapHTML());},
-  problems(){setHTML("#problemList",problemListHTML());},
+  learnQueue(){if(route==="learn"){viewLearn();return;}setHTML("#learnQueue",learnQueueHTML());},
+  topics(){if(route==="learn"){viewLearn();return;}setHTML("#topicMap",topicMapHTML());},
+  problems(){setHTML("#problemList",problemListHTML());setHTML("#errorCats",errorCatsHTML());},
   resources(){setHTML("#resList",resListHTML());},
   labMatrix(){setHTML("#convMatrix",convMatrixHTML());},
   runs(){setHTML("#runList",runListHTML());},
   papers(){setHTML("#paperList",paperListHTML());},
   manuscripts(){setHTML("#msPipe",msPipeHTML());},
-  studio(){setHTML("#studioPipe",studioPipeHTML());}
+  studio(){if(route==="studio"){viewStudio();return;}setHTML("#studioPipe",studioPipeHTML());}
 };

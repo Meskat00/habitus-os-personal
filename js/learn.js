@@ -35,113 +35,179 @@ function topicAccuracy(tid){
   const good=atts.filter(a=>(a.quality||0)>=3).length;
   return good/atts.length;
 }
+/* ---------- shared pieces for the Learn pages ---------- */
+const lxSep=' <span class="lx-dot" aria-hidden="true">·</span> ';
+const lxJoin=(...p)=>p.filter(x=>x!=null&&String(x).trim()!=="").join(lxSep);
+const lxCap=s=>{s=String(s||"");return s?s[0].toUpperCase()+s.slice(1):"";};
+/** A calm badge for a review date: red only when it is really overdue. */
+function lxDue(next,showFuture){
+  if(!next)return "";
+  const d=Math.round((parseD(dayKey())-parseD(next))/864e5);
+  if(d>0)return `<span class="pva-chip bad lx-badge">Overdue ${d} day${d>1?"s":""}</span>`;
+  if(d===0)return `<span class="pva-chip warn lx-badge">Due today</span>`;
+  if(!showFuture)return "";
+  return `<span class="pva-chip muted lx-badge">${d===-1?"Tomorrow":fmtD(next)}</span>`;
+}
+const lxIcon=(action,id,icon,label,extra)=>`<button type="button" class="icon-btn" data-action="${action}" data-id="${esc(id||"")}"${extra||""} title="${esc(label)}" aria-label="${esc(label)}">${icon}</button>`;
+function learnStats(){
+  const t=dayKey(),q=reviewQueue(),since=dayKey(addDays(new Date(),-30));
+  const atts=S.problems.flatMap(p=>(p.attempts||[]).filter(a=>!a.date||a.date>=since));
+  const open=S.problems.filter(p=>p.status!=="mastered").length;
+  return{q,overdue:q.filter(e=>(e.it.nextReview||"")<t).length,
+    mast:S.topics.length?Math.round(S.topics.reduce((a,x)=>a+(+x.mastery||0),0)/S.topics.length):null,
+    acc:atts.length?Math.round(atts.filter(a=>(a.quality||0)>=3).length/atts.length*100):null,attempts:atts.length,
+    open,mastered:S.problems.length-open};
+}
+function learnStatsHTML(){
+  const L=learnStats();
+  const tile=(k,v,s,c)=>`<div class="pva-stat${c?" "+c:""}"><span class="k">${k}</span><b class="mono">${v}</b><span class="s">${s}</span></div>`;
+  return `<div class="pva-stats lx-stats">
+    ${tile("Due today",L.q.length,L.overdue?`${L.overdue} overdue`:L.q.length?"On schedule":"All caught up",L.overdue?"bad":"")}
+    ${tile("Average mastery",L.mast==null?"—":L.mast+"%",`${S.topics.length} topic${S.topics.length===1?"":"s"}`)}
+    ${tile("Accuracy, 30 days",L.acc==null?"—":L.acc+"%",L.attempts?`${L.attempts} attempt${L.attempts===1?"":"s"}`:"No attempts yet",L.acc!=null&&L.acc<60?"warn":"")}
+    ${tile("Open problems",L.open,`${L.mastered} mastered`)}
+  </div>`;
+}
+/* ---------- topics ---------- */
 function weakTopicsHTML(){
-  const rows=S.topics.map(t=>({t,acc:topicAccuracy(t.id)}))
+  const rows=S.topics.map(t=>({t,acc:topicAccuracy(t.id),n:S.problems.filter(p=>p.topicId===t.id).reduce((a,p)=>a+(p.attempts||[]).length,0)}))
     .filter(({t,acc})=>(acc!=null&&acc<0.6)||(t.mastery||0)<40)
-    .sort((a,b)=>(a.acc??1)-(b.acc??1));
-  if(!rows.length)return emptyHTML(UI_I.muscle,"No weak spots detected. Keep the streak.");
-  return rows.slice(0,8).map(({t,acc})=>`<div class="row-item"><div class="t"><b>${esc(t.name)}</b>
-    <small>${esc(t.subject||"")} · mastery ${t.mastery||0}%${acc!=null?` · attempt accuracy ${Math.round(acc*100)}%`:" · no attempts logged"}</small></div>
-    <button class="btn btn-ghost btn-xs" data-action="review-one" data-kind="topics" data-id="${t.id}">Review</button></div>`).join("");
+    .sort((a,b)=>(a.acc??1)-(b.acc??1)||(a.t.mastery||0)-(b.t.mastery||0));
+  if(!rows.length)return emptyHTML(UI_I.muscle,"Nothing weak right now. Keep it up.");
+  return rows.slice(0,6).map(({t,acc,n})=>`<div class="lx-mini"><div class="t"><b>${esc(t.name)}</b>
+    <small>${lxJoin(`Mastery ${t.mastery||0}%`,acc!=null?`accuracy ${Math.round(acc*100)}% over ${n} attempt${n===1?"":"s"}`:"no attempts yet")}</small></div>
+    <button class="btn btn-ghost btn-xs" data-action="review-one" data-kind="topics" data-id="${t.id}">Practice</button></div>`).join("");
 }
-function retryQueueHTML(){
-  const t=dayKey();
-  const list=S.problems.filter(p=>p.status==="open"&&(p.nextReview||"")<=t);
-  if(!list.length)return emptyHTML(UI_I.repeat,"Retry queue is clear.");
-  return list.slice(0,8).map(p=>`<div class="row-item"><div class="t"><b>${esc((p.statement||"Problem").slice(0,70))}</b>
-    <small>${esc(p.errorCat||"")} · ${(p.attempts||[]).length} attempt(s) · due ${fmtD(p.nextReview)}</small></div>
-    <button class="btn btn-ghost btn-xs" data-action="review-one" data-kind="problems" data-id="${p.id}">Retry</button></div>`).join("");
-}
+/** The next 7 days of reviews as small labelled bars; today includes anything overdue. */
 function reviewSchedHTML(){
-  const days=Array.from({length:7},(_,i)=>dayKey(addDays(new Date(),i)));
-  const rows=days.map(d=>{
-    const n=S.topics.filter(t=>t.nextReview===d).length+S.problems.filter(p=>p.nextReview===d&&p.status!=="mastered").length;
-    return `<div class="kv"><span class="k">${d===dayKey()?"Today":fmtD(d)}</span><span class="mono">${n} due</span></div>`;
-  }).join("");
-  return rows;
+  const t=dayKey(),days=Array.from({length:7},(_,i)=>dayKey(addDays(new Date(),i)));
+  const n=days.map(d=>d===t?reviewQueue().length:S.topics.filter(x=>x.nextReview===d).length+S.problems.filter(p=>p.nextReview===d&&p.status!=="mastered").length);
+  const max=Math.max(1,...n),lbl=d=>d===t?"Today":parseD(d).toLocaleDateString(undefined,{weekday:"short"});
+  return `<div class="lx-week" role="img" aria-label="Reviews in the next 7 days: ${days.map((d,i)=>`${lbl(d)} ${n[i]}`).join(", ")}">
+    ${days.map((d,i)=>`<div class="lx-day${d===t?" is-today":""}" title="${esc(fmtD(d))}: ${n[i]} to review"><span class="n mono">${n[i]}</span><div class="b"><i style="height:${n[i]?Math.max(8,n[i]/max*100):0}%"></i></div><span class="d">${lbl(d)}</span></div>`).join("")}</div>`;
 }
-/* ---------- Learn view ---------- */
-function learnQueueHTML(){
-  const q=reviewQueue();
-  if(!q.length)return emptyHTML(UI_I.party,"Nothing due. Your memory is fresh.");
-  return q.slice(0,8).map(e=>{const it=e.it,isT=e.kind==="topics";
-    return `<div class="row-item"><div class="habit-dot" aria-hidden="true">${isT?UI_I.grad:UI_I.notebook}</div>
-    <div class="t"><b>${esc(isT?it.name:(it.statement||"Problem").slice(0,60))}</b><small>${isT?"topic":"problem"} · ${esc(it.subject||"")} · due ${fmtD(it.nextReview)}</small></div>
-    <button class="btn btn-ghost btn-xs" data-action="review-one" data-kind="${e.kind}" data-id="${it.id}">Review</button></div>`;}).join("")
-    +(q.length>8?`<p class="hint">+${q.length-8} more due</p>`:"");
+const lxStage=s=>lxCap(s||"learning");
+function topicRowHTML(t,depth){
+  const kids=S.topics.filter(x=>x.parentId===t.id),m=+t.mastery||0;
+  return `<li class="lx-row" style="--depth:${depth}">
+    <div class="lx-row-main"><button type="button" class="lx-name" data-action="edit-topic" data-id="${t.id}">${esc(t.name)}</button>
+      <span class="lx-stage">${esc(lxStage(t.stage))}</span>${lxDue(t.nextReview)}</div>
+    <div class="lx-bar" role="progressbar" aria-valuenow="${m}" aria-valuemin="0" aria-valuemax="100" aria-label="${esc(t.name)} mastery"><i style="width:${m}%"></i></div><span class="lx-pct mono">${m}%</span>
+    <div class="lx-acts">${lxIcon("review-one",t.id,UI_I.play,"Review "+t.name,' data-kind="topics"')}${lxIcon("add-topic","",UI_I.plus,"Add a subtopic",` data-parent="${t.id}"`)}${lxIcon("del-topic",t.id,UI_I.trash,"Delete "+t.name)}</div>
+  </li>${kids.map(c=>topicRowHTML(c,depth+1)).join("")}`;
 }
 function topicMapHTML(){
-  const kids=id=>S.topics.filter(t=>t.parentId===id);
-  const node=(t,depth)=>{
-    const due=(t.nextReview||"")<=dayKey();
-    return `<div class="row-item" style="${depth?`margin-left:${Math.min(depth,3)*1.1}rem`:""}">
-      <div class="t"><b>${esc(t.name)}</b><small>${esc(t.subject||"")} · mastery ${t.mastery||0}%${due?' · <span class="pill high">due</span>':""}</small>
-      <div class="bar" style="margin-top:.3rem;max-width:220px" role="progressbar" aria-valuenow="${t.mastery||0}" aria-valuemin="0" aria-valuemax="100" aria-label="${esc(t.name)} mastery"><i style="width:${t.mastery||0}%"></i></div></div>
-      <button class="icon-btn good" data-action="review-one" data-kind="topics" data-id="${t.id}" title="Review now" aria-label="Review topic">${UI_I.play}</button>
-      <button class="icon-btn" data-action="add-topic" data-parent="${t.id}" title="Add subtopic" aria-label="Add subtopic">${UI_I.plus}</button>
-      <button class="icon-btn" data-action="edit-topic" data-id="${t.id}" aria-label="Edit topic">${UI_I.pen}</button>
-      <button class="icon-btn" data-action="del-topic" data-id="${t.id}" aria-label="Delete topic">${UI_I.x}</button></div>`
-      +kids(t.id).map(c=>node(c,depth+1)).join("");
-  };
-  const roots=S.topics.filter(t=>!t.parentId);
-  return roots.map(t=>node(t,0)).join("")||emptyHTML(UI_I.grad,"No topics yet. Map what you're learning.");
+  const roots=S.topics.filter(t=>!t.parentId||!byId(S.topics,t.parentId));
+  if(!roots.length)return `<div class="card">${emptyHTML(UI_I.grad,"No topics yet. Add the subjects you're learning, then their subtopics.")}</div>`;
+  const all=id=>{const k=S.topics.filter(x=>x.parentId===id);return k.concat(...k.map(x=>all(x.id)));};
+  return roots.map(r=>{
+    const sub=all(r.id),m=+r.mastery||0,due=[r,...sub].filter(x=>(x.nextReview||"")<=dayKey()).length;
+    return `<section class="card lx-tree" aria-label="${esc(r.name)}">
+      <header class="lx-tree-head">
+        <div class="lx-ring" style="--p:${m}" role="img" aria-label="Mastery ${m}%"><b class="mono">${m}</b></div>
+        <div class="t"><h3><button type="button" class="lx-name" data-action="edit-topic" data-id="${r.id}">${esc(r.name)}</button></h3>
+          <div class="lx-meta">${lxJoin(esc(r.subject||""),lxStage(r.stage),sub.length?`${sub.length} subtopic${sub.length>1?"s":""}`:"",due?`${due} due`:"")}</div></div>
+        <div class="lx-tree-acts"><button class="btn btn-ghost btn-xs" data-action="review-one" data-kind="topics" data-id="${r.id}">${UI_I.play} Review</button>
+          <div class="lx-acts">${lxIcon("add-topic","",UI_I.plus,"Add a subtopic",` data-parent="${r.id}"`)}${lxIcon("del-topic",r.id,UI_I.trash,"Delete "+r.name)}</div></div>
+      </header>
+      ${sub.length?`<ul class="lx-rows">${S.topics.filter(x=>x.parentId===r.id).map(c=>topicRowHTML(c,0)).join("")}</ul>`
+        :`<button type="button" class="lx-add" data-action="add-topic" data-parent="${r.id}">${UI_I.plus} Add a subtopic</button>`}
+    </section>`;}).join("");
 }
+/* ---------- review ---------- */
+function learnQueueHTML(){
+  const q=reviewQueue();
+  if(!q.length)return emptyHTML(UI_I.party,"Nothing to review. Your memory is fresh.");
+  return q.slice(0,12).map(e=>{const it=e.it,isT=e.kind==="topics",tp=!isT&&it.topicId?byId(S.topics,it.topicId):null;
+    return `<div class="lx-q"><span class="lx-type ${isT?"is-topic":"is-problem"}" aria-hidden="true">${isT?UI_I.grad:UI_I.notebook||UI_I.book}</span>
+    <div class="t"><b>${esc(isT?it.name:(it.statement||"Problem"))}</b><small>${lxJoin(isT?"Topic":"Problem",esc(isT?it.subject:it.source),tp?esc(tp.name):"",!isT&&it.errorCat?esc(it.errorCat):"")}</small></div>
+    ${lxDue(it.nextReview)}
+    <button class="btn btn-ghost btn-xs" data-action="review-one" data-kind="${e.kind}" data-id="${it.id}">${isT?"Review":"Retry"}</button></div>`;}).join("")
+    +(q.length>12?`<p class="hint">and ${q.length-12} more in the session</p>`:"");
+}
+function reviewHeroHTML(){
+  const L=learnStats(),nt=L.q.filter(e=>e.kind==="topics").length,np=L.q.length-nt,mins=nt*3+np*6;
+  if(!L.q.length)return `<div class="card lx-hero is-clear"><div><span class="k">Today</span><b class="font-display">All caught up</b><p class="sub">Nothing is due. The next reviews are below.</p></div></div>`;
+  return `<div class="card lx-hero"><div><span class="k">Today’s session</span><b class="font-display">${L.q.length} to review</b>
+    <p class="sub">${lxJoin(nt?`${nt} topic${nt>1?"s":""}`:"",np?`${np} problem${np>1?"s":""}`:"",`about ${mins} min`)}${L.overdue?` · <span class="lx-warn">${L.overdue} overdue</span>`:""}</p></div>
+    <button class="btn btn-primary" data-action="start-review">${UI_I.play} Start review</button></div>`;
+}
+/* ---------- problems ---------- */
+const PROB_ST={open:["Open","muted"],reviewed:["Reviewed","accent"],mastered:["Mastered","good"]};
+const lxDiff=d=>{d=clamp(1,5,+d||3);return `<span class="lx-diff" role="img" aria-label="Difficulty ${d} of 5">${"●".repeat(d)}<span>${"●".repeat(5-d)}</span></span>`;};
 function problemListHTML(){
   let list=[...S.problems].reverse();
   if(probFilter!=="all")list=list.filter(p=>p.status===probFilter);
-  if(!list.length)return emptyHTML(UI_I.notebook,"No problems logged. Errors are data — capture them.");
+  if(!list.length)return emptyHTML(UI_I.notebook,probFilter==="all"?"No problems logged yet. Every mistake you log becomes a lesson.":`No ${probFilter} problems.`);
   return list.map(p=>{
-    const tp=p.topicId?byId(S.topics,p.topicId):null;
-    const due=(p.nextReview||"")<=dayKey()&&p.status!=="mastered";
-    return `<div class="row-item ${p.status==="mastered"?"done":""}"><div class="habit-dot" aria-hidden="true">${UI_I.notebook}</div>
-    <div class="t"><b>${esc((p.statement||"Untitled").slice(0,90))}</b>
-    <small>${esc(p.source||"")} · ${esc(p.errorCat||"")} · difficulty ${p.difficulty||3}/5 · <span class="pill ${p.status==="mastered"?"low":p.status==="reviewed"?"info":"neutral"}">${p.status}</span>${tp?` · ${UI_I.grad} ${esc(tp.name)}`:""}${due?' · <span class="pill high">due</span>':""}</small>
-    ${p.lesson?`<small style="white-space:normal">${UI_I.bulb} ${esc(p.lesson)}</small>`:""}</div>
-    <button class="icon-btn good" data-action="review-one" data-kind="problems" data-id="${p.id}" title="Review now" aria-label="Review problem">${UI_I.play}</button>
-    <button class="icon-btn" data-action="edit-problem" data-id="${p.id}" aria-label="Edit problem">${UI_I.pen}</button>
-    <button class="icon-btn" data-action="del-problem" data-id="${p.id}" aria-label="Delete problem">${UI_I.x}</button></div>`;}).join("");
+    const tp=p.topicId?byId(S.topics,p.topicId):null,[sl,sc]=PROB_ST[p.status]||PROB_ST.open,n=(p.attempts||[]).length;
+    return `<article class="lx-prob st-${esc(p.status||"open")}">
+      <div class="lx-prob-main"><button type="button" class="lx-name lx-clamp" data-action="edit-problem" data-id="${p.id}">${esc(p.statement||"Untitled problem")}</button>
+        <div class="lx-meta">${lxJoin(esc(p.source||""),tp?`${UI_I.grad} ${esc(tp.name)}`:"",esc(p.errorCat||""),lxDiff(p.difficulty),n?`${n} attempt${n>1?"s":""}`:"")}</div>
+        ${p.lesson?`<p class="lx-lesson">${UI_I.bulb}<span>${esc(p.lesson)}</span></p>`:""}</div>
+      <div class="lx-prob-side"><div class="lx-badges">${p.status!=="open"?`<span class="pva-chip ${sc} lx-badge">${p.status==="mastered"?UI_I.check+" ":""}${sl}</span>`:""}${p.status!=="mastered"?lxDue(p.nextReview):""}</div>
+        <div class="lx-prob-acts">${p.status!=="mastered"?`<button class="btn btn-ghost btn-xs" data-action="review-one" data-kind="problems" data-id="${p.id}">Retry</button>`:""}
+          <div class="lx-acts">${lxIcon("edit-problem",p.id,UI_I.pen,"Edit problem")}${lxIcon("del-problem",p.id,UI_I.trash,"Delete problem")}</div></div></div>
+    </article>`;}).join("");
 }
+/** Where mistakes come from: logged problems by error category. */
+function errorCatsHTML(){
+  const c={};for(const p of S.problems){const k=p.errorCat||"Uncategorised";c[k]=(c[k]||0)+1;}
+  const rows=Object.entries(c).sort((a,b)=>b[1]-a[1]);
+  if(!rows.length)return emptyHTML(UI_I.chart,"Log problems to see where your mistakes come from.");
+  const max=rows[0][1];
+  return `<div class="lx-hbars">${rows.map(([k,n])=>`<div class="lx-hbar"><span class="l">${esc(k)}</span><div class="b"><i style="width:${n/max*100}%"></i></div><span class="n mono">${n}</span></div>`).join("")}</div>`;
+}
+/* ---------- resources ---------- */
+const RES_ST={done:["Done","good"],"in progress":["In progress","accent"],reading:["In progress","accent"],watching:["In progress","accent"],queued:["Queued","muted"]};
 function resListHTML(){
   let list=[...S.resources].reverse();
   if(resFilter!=="all")list=list.filter(r=>r.kind===resFilter);
-  if(!list.length)return emptyHTML(UI_I.bookmark,"No resources yet. Save what you read and watch.");
+  if(!list.length)return emptyHTML(UI_I.bookmark,resFilter==="watching"?"Nothing saved to watch yet.":"Nothing saved to read yet.");
   return list.map(r=>{
-    const title=r.url?`<a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.title)}</a>`:esc(r.title);
-    const stars=r.rating?" · "+"★".repeat(r.rating):"";
-    return `<div class="row-item"><div class="habit-dot" aria-hidden="true">${r.kind==="watching"?UI_I.play:UI_I.book}</div>
-    <div class="t"><b>${title}</b>
-    <small>${r.kind} · <span class="pill ${r.status==="done"?"low":"neutral"}">${r.status}</span>${stars}</small></div>
-    <button class="icon-btn" data-action="edit-resource" data-id="${r.id}" aria-label="Edit resource">${UI_I.pen}</button>
-    <button class="icon-btn" data-action="del-resource" data-id="${r.id}" aria-label="Delete resource">${UI_I.x}</button></div>`;
+    let host="";try{host=r.url?new URL(r.url).hostname.replace(/^www\./,""):"";}catch(e){host="";}
+    const title=r.url?`<a class="lx-link" href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.title)} <span aria-hidden="true">↗</span></a>`:`<b>${esc(r.title)}</b>`;
+    const [sl,sc]=RES_ST[r.status]||[lxCap(r.status||"queued"),"muted"];
+    const stars=r.rating?`<span class="lx-stars" role="img" aria-label="Rated ${r.rating} of 5">${"★".repeat(r.rating)}<span>${"★".repeat(5-r.rating)}</span></span>`:"";
+    return `<div class="lx-q lx-res"><span class="lx-type" aria-hidden="true">${r.kind==="watching"?UI_I.play:UI_I.book}</span>
+    <div class="t">${title}<small>${lxJoin(esc(host),stars)}</small></div>
+    <span class="pva-chip ${sc} lx-badge">${esc(sl)}</span>
+    <div class="lx-acts">${lxIcon("edit-resource",r.id,UI_I.pen,"Edit "+r.title)}${lxIcon("del-resource",r.id,UI_I.trash,"Delete "+r.title)}</div></div>`;
   }).join("");
 }
-const LEARN_TABS=[["quantum","Ψ Quantum"],["topics","Topics"],["review","Review"],["problems","Problems"]];
+const LEARN_TABS=[["quantum","Quantum"],["topics","Topics"],["review","Review"],["problems","Problems"]];
 function learnTabsHTML(){
-  return `<div class="seg" role="tablist" aria-label="Learn" style="margin-bottom:1rem">${LEARN_TABS.map(([id,label])=>`<button role="tab" aria-selected="${learnTab===id}" class="${learnTab===id?"sel":""}" data-action="learn-tab" data-v="${id}">${label}</button>`).join("")}</div>`;
+  const n={topics:S.topics.length,review:reviewQueue().length,problems:S.problems.filter(p=>p.status!=="mastered").length};
+  return `<div class="seg lx-tabs" role="tablist" aria-label="Learn">${LEARN_TABS.map(([id,label])=>`<button role="tab" aria-selected="${learnTab===id}" class="${learnTab===id?"sel":""}" data-action="learn-tab" data-v="${id}">${label}${n[id]?`<span class="lx-count">${n[id]}</span>`:""}</button>`).join("")}</div>`;
 }
+const LEARN_HEAD={
+  topics:[`Topic <span class="grad">Map</span>`,"What you’re learning, how well you know it, and what needs work."],
+  review:[`Spaced <span class="grad">Review</span>`,"Each topic and problem comes back just before you would forget it."],
+  problems:[`Problem <span class="grad">Log</span>`,"Every mistake, why it happened, and the lesson you took from it."]};
 function viewLearn(){
   if(learnTab==="quantum"){QuantumWorkspace.render();return;}
-  const q=reviewQueue();
-  const acts=learnTab==="topics"?`<button class="btn btn-primary" data-action="add-topic">${UI_I.plus} Topic</button>`
-    :learnTab==="problems"?`<button class="btn btn-primary" data-action="add-problem">${UI_I.plus} Problem</button>`
-    :`<button class="btn btn-primary btn-sm" data-action="start-review">${UI_I.play} Review${q.length?` (${q.length})`:""}</button>
-      <button class="btn btn-sm" data-action="gre-drill">${UI_I.target} GRE drill</button>`;
+  const q=reviewQueue(),[title,sub]=LEARN_HEAD[learnTab]||LEARN_HEAD.topics;
+  const acts=learnTab==="topics"?`<button class="btn btn-primary" data-action="add-topic">${UI_I.plus} New topic</button>`
+    :learnTab==="problems"?`<button class="btn btn-primary" data-action="add-problem">${UI_I.plus} Log a problem</button>`
+    :`<button class="btn btn-sm" data-action="gre-drill">${UI_I.target} GRE drill</button>`;
+  const side=`<div class="card"><div class="plan-col-head"><h3>Next 7 days</h3><span class="sub">Reviews coming up</span></div><div id="reviewSched">${reviewSchedHTML()}</div></div>
+    <div class="card"><div class="plan-col-head"><h3>Needs attention</h3><span class="sub">Low mastery or accuracy</span></div><div id="weakTopics">${weakTopicsHTML()}</div></div>`;
   let body="";
   if(learnTab==="topics"){
-    body=`<div class="card"><div class="plan-col-head"><h3>Topic map</h3><span class="sub">Mastery by topic · subject → topic</span></div><div id="topicMap" style="margin-top:.6rem">${topicMapHTML()}</div></div>
-    <div class="card" style="margin-top:1rem"><div class="plan-col-head"><h3>Weak-topic recommendations</h3><span class="sub">low accuracy or mastery — evidence, not vibes</span></div><div id="weakTopics">${weakTopicsHTML()}</div></div>`;
+    body=`<div class="lx-layout"><div class="lx-main" id="topicMap">${topicMapHTML()}</div><aside class="lx-side">${side}</aside></div>`;
   }else if(learnTab==="review"){
-    body=`<div class="card"><div class="plan-col-head"><h3>Due for review</h3><span class="sub">${q.length} item(s) due · spaced repetition</span></div><div id="learnQueue" style="margin-top:.6rem">${learnQueueHTML()}</div></div>
-    <div class="card" style="margin-top:1rem"><div class="plan-col-head"><h3>Retry queue</h3><span class="sub">open problems due for another attempt</span></div><div id="retryQueue">${retryQueueHTML()}</div></div>
-    <div class="card" style="margin-top:1rem"><div class="plan-col-head"><h3>Review schedule · next 7 days</h3></div><div id="reviewSched">${reviewSchedHTML()}</div></div>`;
+    body=`<div class="lx-layout"><div class="lx-main">${reviewHeroHTML()}
+      <div class="card"><div class="plan-col-head"><h3>Queue</h3><span class="sub">Oldest first</span></div><div id="learnQueue">${learnQueueHTML()}</div></div></div>
+      <aside class="lx-side">${side}</aside></div>`;
   }else{
-    body=`<div class="card"><div class="plan-col-head"><h3>Problem / error log</h3>
-      <div class="seg" role="group" aria-label="Problem filter">${["all","open","reviewed","mastered"].map(f=>`<button data-action="prob-filter" data-v="${f}" class="${probFilter===f?"sel":""}" aria-pressed="${probFilter===f}">${f[0].toUpperCase()+f.slice(1)}</button>`).join("")}</div></div>
-      <div id="problemList">${problemListHTML()}</div></div>`;
+    const cnt=f=>f==="all"?S.problems.length:S.problems.filter(p=>p.status===f).length;
+    body=`<div class="lx-layout"><div class="lx-main"><div class="card"><div class="plan-col-head lx-head-wrap"><h3>Problems</h3>
+      <div class="seg" role="group" aria-label="Show problems">${["all","open","reviewed","mastered"].map(f=>`<button data-action="prob-filter" data-v="${f}" class="${probFilter===f?"sel":""}" aria-pressed="${probFilter===f}">${lxCap(f)}<span class="lx-count">${cnt(f)}</span></button>`).join("")}</div></div>
+      <div id="problemList">${problemListHTML()}</div></div></div>
+      <aside class="lx-side"><div class="card"><div class="plan-col-head"><h3>Where mistakes come from</h3></div><div id="errorCats">${errorCatsHTML()}</div></div>
+        <div class="card"><div class="plan-col-head"><h3>Needs attention</h3><span class="sub">Low mastery or accuracy</span></div><div id="weakTopics">${weakTopicsHTML()}</div></div></aside></div>`;
   }
-  setHTML("#view",`
-  ${viewHead(`Learn <span class="grad">System</span>`,`Topic maps · spaced review · error log · GRE drills`,acts)}
-  ${learnTabsHTML()}${body}`);
+  setHTML("#view",`${viewHead(title,sub,acts)}${learnTabsHTML()}${learnStatsHTML()}${body}`);
 }
 /* ---------- topic modal ---------- */
 const TOPIC_STAGES=["learning","practicing","review","mastered"];

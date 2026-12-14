@@ -158,36 +158,81 @@ function manuscriptModal(m){
     isNew?"Add manuscript":"Save",UI_I.notebook);
 }
 /* ---------- Content Studio (P4) ---------- */
+const ST_KINDS=[["video","Video",UI_I.film],["short","Short",UI_I.camera],["post","Post",UI_I.file],["thread","Thread",UI_I.quote],["talk","Talk",UI_I.mic],["other","Other",UI_I.sparkle]];
+const ST_RENDER=["not started","rendering","done","failed"];
+const stKind=k=>ST_KINDS.find(x=>x[0]===k)||ST_KINDS[ST_KINDS.length-1];
+const stCap=s=>{s=String(s||"");return s?s[0].toUpperCase()+s.slice(1):"";};
+/** "Fri, Dec 18 · in 4 days" */
+function stWhen(iso){
+  if(!/^\d{4}-\d\d-\d\d$/.test(iso||""))return "";
+  const d=Math.round((parseD(iso)-parseD(dayKey()))/864e5);
+  const rel=d===0?"today":d===1?"tomorrow":d===-1?"yesterday":d>0?`in ${d} days`:`${-d} days ago`;
+  return `${parseD(iso).toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"})} · ${rel}`;
+}
+function studioStatsHTML(){
+  const items=S.studioItems,t=dayKey(),since=dayKey(addDays(new Date(),-30));
+  const live=items.filter(m=>!["idea","scheduled","published","retrospective"].includes(m.stage));
+  const next=items.filter(m=>m.publishDate>=t&&!["published","retrospective"].includes(m.stage)).sort((a,b)=>a.publishDate.localeCompare(b.publishDate))[0];
+  const pub=items.filter(m=>(m.stage==="published"||m.stage==="retrospective")&&(!m.publishDate||m.publishDate>=since)).length;
+  const tile=(k,v,s,c)=>`<div class="pva-stat${c?" "+c:""}"><span class="k">${k}</span><b class="mono">${v}</b><span class="s">${s}</span></div>`;
+  return `<div class="pva-stats lx-stats">
+    ${tile("Ideas",items.filter(m=>m.stage==="idea").length,"Waiting to start")}
+    ${tile("In production",live.length,live.length?`${live.filter(m=>m.renderStatus==="rendering").length} rendering`:"Nothing in progress")}
+    ${tile("Next to publish",next?esc(stWhen(next.publishDate).split(" · ")[0]):"—",next?esc(next.title):"No date set")}
+    ${tile("Published, 30 days",pub,`${items.filter(m=>m.stage==="published"||m.stage==="retrospective").length} in total`)}
+  </div>`;
+}
+function studioCardHTML(m){
+  const [k,kl,ki]=stKind(m.kind),g=m.goalId?byId(S.goals,m.goalId):null,i=ST_STAGES.indexOf(m.stage);
+  const rs=String(m.renderStatus||"").toLowerCase(),rsC={done:"good",rendering:"accent",failed:"bad"}[rs]||"muted";
+  const late=m.publishDate&&m.publishDate<dayKey()&&!["published","retrospective"].includes(m.stage);
+  return `<article class="st-card k-${esc(k)}">
+    <div class="st-top"><span class="st-kind">${ki}${kl}</span>
+      <span class="lx-acts">${`<button type="button" class="icon-btn" data-action="del-studio" data-id="${m.id}" title="Delete" aria-label="Delete ${esc(m.title)}">${UI_I.trash}</button>`}</span></div>
+    <button type="button" class="st-title" data-action="edit-studio" data-id="${m.id}">${esc(m.title)}</button>
+    ${m.hook||m.notes?`<p class="st-note">${esc(m.hook||m.notes)}</p>`:""}
+    ${m.renderStatus||m.publishDate||g?`<div class="st-meta">${m.renderStatus?`<span class="pva-chip ${rsC} lx-badge">${UI_I.film} ${esc(stCap(m.renderStatus))}</span>`:""}${m.publishDate?`<span class="pva-chip ${late?"bad":"muted"} lx-badge">${UI_I.calendar} ${esc(stWhen(m.publishDate))}</span>`:""}${g?`<span class="pva-chip muted lx-badge">${UI_I.target} ${esc(g.title)}</span>`:""}</div>`:""}
+    <div class="st-nav">${i>0?`<button type="button" class="st-move" data-action="st-move" data-id="${m.id}" data-d="-1" aria-label="Move back to ${esc(stCap(ST_STAGES[i-1]))}">← ${esc(stCap(ST_STAGES[i-1]))}</button>`:"<span></span>"}
+      ${i<ST_STAGES.length-1?`<button type="button" class="st-move fwd" data-action="st-move" data-id="${m.id}" data-d="1" aria-label="Move on to ${esc(stCap(ST_STAGES[i+1]))}">${esc(stCap(ST_STAGES[i+1]))} →</button>`:""}</div>
+  </article>`;
+}
 function studioPipeHTML(){
-  return `<div class="pipe-groups">${ST_GROUPS.map(gr=>`<section class="pipe-group" aria-label="${gr.name}"><div class="pipe-group-head">${gr.name}</div><div class="pipe pipe-scroll">${gr.stages.map(st=>`<div class="pipe-col"><div class="pipe-head">${st}<span class="mono">${S.studioItems.filter(m=>m.stage===st).length}</span></div>
-    ${S.studioItems.filter(m=>m.stage===st).map(m=>{const g=m.goalId?byId(S.goals,m.goalId):null;
-      return `<div class="pipe-card"><b>${esc(m.title)}</b><small>${esc(m.kind||"")}${g?` · ${UI_I.target} ${esc(g.title)}`:""}</small>
-      ${m.renderStatus?`<small>${UI_I.film} ${esc(m.renderStatus)}</small>`:""}${m.publishDate?`<small>${UI_I.calendar} ${esc(m.publishDate)}</small>`:""}
-      ${m.notes?`<small style="white-space:normal">${esc(m.notes.slice(0,80))}</small>`:""}
-      <div class="pipe-nav"><button class="icon-btn" data-action="st-move" data-id="${m.id}" data-d="-1" aria-label="Move back" ${st===ST_STAGES[0]?"disabled":""}>◀</button><button class="icon-btn" data-action="edit-studio" data-id="${m.id}" aria-label="Edit">${UI_I.pen}</button><button class="icon-btn" data-action="st-move" data-id="${m.id}" data-d="1" aria-label="Move forward" ${st===ST_STAGES[ST_STAGES.length-1]?"disabled":""}>${UI_I.play}</button><button class="icon-btn" data-action="del-studio" data-id="${m.id}" aria-label="Delete">${UI_I.x}</button></div></div>`;}).join("")}
-    </div>`).join("")}</div></section>`).join("")}</div>`;
+  if(!S.studioItems.length)return `<div class="card">${emptyHTML(UI_I.clapper,"No pieces yet. Start with an idea; it moves across as you make it.")}</div>`;
+  return `<div class="st-board">${ST_GROUPS.map(gr=>{
+    const n=S.studioItems.filter(m=>gr.stages.includes(m.stage)).length;
+    return `<section class="st-group" aria-label="${esc(gr.name)}"><header class="st-group-head"><h3>${esc(gr.name)}</h3><span class="lx-count">${n}</span></header>
+    <div class="st-cols" style="--n:${gr.stages.length}">${gr.stages.map(st=>{const list=S.studioItems.filter(m=>m.stage===st);
+      return `<div class="st-col"><div class="st-col-head"><span>${esc(stCap(st))}</span>${list.length?`<span class="lx-count">${list.length}</span>`:""}
+        <button type="button" class="icon-btn st-col-add" data-action="st-add" data-stage="${st}" title="Add to ${esc(stCap(st))}" aria-label="Add a piece to ${esc(stCap(st))}">${UI_I.plus}</button></div>
+        <div class="st-cards">${list.map(studioCardHTML).join("")||`<button type="button" class="st-empty" data-action="st-add" data-stage="${st}">${UI_I.plus} Add</button>`}</div></div>`;}).join("")}</div></section>`;}).join("")}</div>`;
 }
 function viewStudio(){
   setHTML("#view",`
-  ${viewHead(`Content <span class="grad">Studio</span>`,`Ideas → script → produce → edit → publish`,
-    `<button class="btn btn-primary btn-sm" data-action="add-studio">${UI_I.plus} New piece</button>`)}
-  <div class="card"><div id="studioPipe">${studioPipeHTML()}</div></div>`);
+  ${viewHead(`Content <span class="grad">Studio</span>`,`Every piece from idea to published, one stage at a time.`,
+    `<button class="btn btn-primary" data-action="add-studio">${UI_I.plus} New piece</button>`)}
+  ${studioStatsHTML()}
+  <div id="studioPipe">${studioPipeHTML()}</div>`);
 }
-function studioModal(s){
-  const isNew=!s;s=s||{title:"",kind:"video",stage:"idea",goalId:"",audience:"",objective:"",hook:"",manimClass:"",renderStatus:"",publishDate:"",notes:"",lessons:""};
-  const gOpts=`<option value="">—</option>`+S.goals.map(g=>`<option value="${g.id}"${s.goalId===g.id?" selected":""}>${esc(g.title)}</option>`).join("");
-  openModal(isNew?"New content piece":"Edit piece","Ship it.",
-    field("Title","title",s.title,"e.g. Why solids have bands — Manim #3")+
-    `<div class="field-row"><div><label class="f" for="mStKind">Kind</label><select class="input" id="mStKind" name="kind" style="margin-top:.32rem">${["video","post","thread","talk","other"].map(k=>`<option${s.kind===k?" selected":""}>${k}</option>`).join("")}</select></div>
-    <div><label class="f" for="mStStage">Stage</label><select class="input" id="mStStage" name="stage" style="margin-top:.32rem">${ST_STAGES.map(k=>`<option${s.stage===k?" selected":""}>${k}</option>`).join("")}</select></div></div>`+
-    `<div class="field-row"><div>${field("Audience","audience",s.audience||"","e.g. physics undergrads")}</div><div>${field("Learning objective","objective",s.objective||"","What will they learn?")}</div></div>`+
-    field("Hook","hook",s.hook||"","First 15 seconds")+
-    `<div class="field-row"><div>${field("Manim class","manimClass",s.manimClass||"","SceneClassName")}</div><div>${field("Render status","renderStatus",s.renderStatus||"","not started / rendering / done")}</div></div>`+
-    `<div class="field-row"><div>${field("Publish date","publishDate",s.publishDate||"","","date")}</div></div>`+
-    `<label class="f" for="mStGoal">Linked goal</label><select class="input" id="mStGoal" name="goalId" style="margin-top:.32rem">${gOpts}</select>`+
-    `<label class="f" for="mStNotes">Notes</label><textarea class="input" id="mStNotes" name="notes" rows="2" style="margin-top:.32rem" placeholder="Outline, links…">${esc(s.notes||"")}</textarea>`+
-    `<label class="f" for="mStLessons">Post-publication lessons</label><textarea class="input" id="mStLessons" name="lessons" rows="2" style="margin-top:.32rem">${esc(s.lessons||"")}</textarea>`,
-    v=>{const obj={title:String(v.title||"").trim()||"Untitled",kind:v.kind,stage:v.stage,goalId:v.goalId||null,
+function studioModal(s,stage){
+  const isNew=!s;s=s||{title:"",kind:"video",stage:stage&&ST_STAGES.includes(stage)?stage:"idea",goalId:"",audience:"",objective:"",hook:"",manimClass:"",renderStatus:"",publishDate:"",notes:"",lessons:""};
+  const gOpts=`<option value="">None</option>`+S.goals.map(g=>`<option value="${g.id}"${s.goalId===g.id?" selected":""}>${esc(g.title)}</option>`).join("");
+  const rs=String(s.renderStatus||"").toLowerCase();
+  const chips=(name,list,cur)=>`<input type="hidden" name="${name}" value="${esc(cur)}"><div class="bf-row" role="radiogroup">${list.map(([v,l,ic])=>`<button type="button" role="radio" class="chip sm${cur===v?" sel":""}" aria-checked="${cur===v}" data-action="st-pick" data-name="${name}" data-v="${esc(v)}">${ic||""}${esc(l)}</button>`).join("")}</div>`;
+  const after=["published","retrospective"].includes(s.stage)||!!s.lessons;
+  openModal(isNew?"New content piece":"Edit piece","From idea to published.",
+    `<div class="bf st-form">`+
+    field("Title","title",s.title,"e.g. Why solids have bands, Manim #3")+
+    `<span class="bf-label">Format</span>${chips("kind",ST_KINDS,ST_KINDS.some(k=>k[0]===s.kind)?s.kind:"other")}`+
+    `<label class="f" style="margin-top:.9rem">Stage<select class="input" name="stage" style="margin-top:.32rem">${ST_GROUPS.map(gr=>`<optgroup label="${esc(gr.name)}">${gr.stages.map(k=>`<option value="${k}"${s.stage===k?" selected":""}>${esc(stCap(k))}</option>`).join("")}</optgroup>`).join("")}</select></label>`+
+    `<h4 class="st-sec">Plan</h4><div class="field-row"><div>${field("Audience","audience",s.audience||"","e.g. physics undergrads")}</div><div>${field("They will learn","objective",s.objective||"","e.g. why bands form")}</div></div>`+
+    `<label class="f">Hook <span class="bf-opt">the first 15 seconds</span><textarea class="input" name="hook" rows="2" style="margin-top:.32rem" placeholder="e.g. Why is copper shiny but diamond clear?">${esc(s.hook||"")}</textarea></label>`+
+    `<h4 class="st-sec">Production</h4><div class="field-row"><div>${field("Manim scene","manimClass",s.manimClass||"","e.g. BandFormation")}</div><div><span class="bf-label" style="margin-top:0">Render</span>${chips("renderStatus",[["","None"],...ST_RENDER.map(v=>[v,stCap(v)])],ST_RENDER.includes(rs)?rs:(rs?s.renderStatus:""))}</div></div>`+
+    `<h4 class="st-sec">Publishing</h4><div class="field-row"><div>${field("Publish date","publishDate",s.publishDate||"","","date")}</div><div><label class="f">Goal it serves<select class="input" name="goalId" style="margin-top:.32rem">${gOpts}</select></label></div></div>`+
+    `<label class="f">Notes <span class="bf-opt">outline, links</span><textarea class="input" name="notes" rows="3" style="margin-top:.32rem">${esc(s.notes||"")}</textarea></label>`+
+    `<details class="bf-more"${after?" open":""}><summary>After publishing <span class="bf-opt">what you learned</span></summary><textarea class="input" name="lessons" rows="2" style="margin-top:.5rem" placeholder="e.g. Thumbnails with an equation got more clicks">${esc(s.lessons||"")}</textarea></details>`+
+    (isNew?"":`<button type="button" class="btn btn-ghost btn-xs bf-del" data-action="st-del" data-id="${esc(s.id)}">${UI_I.trash} Delete piece</button>`)+
+    `</div>`,
+    v=>{const obj={title:String(v.title||"").trim()||"Untitled",kind:v.kind||"video",stage:ST_STAGES.includes(v.stage)?v.stage:"idea",goalId:v.goalId||null,
       audience:String(v.audience||"").trim(),objective:String(v.objective||"").trim(),hook:String(v.hook||"").trim(),
       manimClass:String(v.manimClass||"").trim(),renderStatus:String(v.renderStatus||"").trim(),publishDate:v.publishDate||"",
       notes:String(v.notes||"").trim(),lessons:String(v.lessons||"").trim(),updated:dayKey()};
