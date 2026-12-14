@@ -8,7 +8,7 @@ const ENTITY_KINDS=["habits","tasks","projects","notes","focusSessions","timelin
   "breaks","presentations","quantumPaths","quantumTopics","quantumSkills","quantumExercises","quantumProjects","quantumExperiments","quantumReviews","trash"];
 function idbReq(rq){return new Promise((res,rej)=>{rq.onsuccess=()=>res(rq.result);rq.onerror=()=>rej(rq.error||new Error("indexeddb"));});}
 const DB_KINDS=ENTITY_KINDS.filter(k=>k!=="trash");
-const PREF_KEYS=["theme","scoreWeights","identity","roles","focusAreas","preferredStudy","deepWorkTarget","studyTarget","waterTarget","showScore","onboarded","water","blocksDate","trash","retention","lastExternalBackup","lastVerified","motion","navOpen","clock","quantum","schemaVersion","weeklyPlan","monthlyPlan","reading","restDays","countdowns","workHours","dayEnd","breakPrefs","highlights"];
+const PREF_KEYS=["theme","scoreWeights","identity","roles","focusAreas","preferredStudy","deepWorkTarget","studyTarget","waterTarget","showScore","onboarded","water","blocksDate","trash","retention","lastExternalBackup","lastVerified","motion","navOpen","clock","quantum","schemaVersion","weeklyPlan","monthlyPlan","reading","restDays","countdowns","workHours","dayEnd","breakPrefs","highlights","insDismiss"];
 const DB={
   db:null,available:false,NAME:"habitus-os",VER:3, /* v3: quantum + breaks + presentations stores */
   kstore:k=>"k_"+k,
@@ -236,6 +236,7 @@ function normalizeState(st){
    const br=st.breakPrefs&&typeof st.breakPrefs==="object"?st.breakPrefs:{};
    st.breakPrefs={between:clamp(0,60,Math.round(br.between==null?10:+br.between)),long:clamp(0,90,Math.round(br.long==null?15:+br.long)),
      longAfter:clamp(30,480,Math.round(+br.longAfter)||90)};
+   st.insDismiss=st.insDismiss&&typeof st.insDismiss==="object"?st.insDismiss:{};
    const hl=st.highlights&&typeof st.highlights==="object"?st.highlights:{};
    st.highlights={};
    for(const k of Object.keys(hl).filter(k=>/^\d{4}-\d\d-\d\d$/.test(k)).sort().slice(-120)){

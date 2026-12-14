@@ -7,6 +7,7 @@ Object.assign(Actions,{"q-export-portable":()=>qExportPortable()});
 Object.assign(Actions,PREMIUM_ACTIONS);
 Object.assign(Actions,READING_ACTIONS);
 Object.assign(Actions,PD_ACTIONS);
+Object.assign(Actions,INS_ACTIONS);
 premiumInit();
 readingInit();
 pdInit();

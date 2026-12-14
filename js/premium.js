@@ -231,6 +231,14 @@ const Reminders={
       }catch(e){hwarn("premium.Reminders.notify",e);}
       if(!shown)toast("⏰ "+msg);
     }
+    if(now.getDay()===0&&now.getHours()===20&&!this.seen["wk:"+dayKey(now)]){
+      this.seen["wk:"+dayKey(now)]=1;
+      const msg="Your week in review is ready on the Insights page.";
+      let shown=false;
+      try{if(document.hidden&&"Notification" in window&&Notification.permission==="granted"){
+        new Notification("Habitus OS",{body:msg,tag:"habitus-weekly"});shown=true;}}catch(e){hwarn("premium.Reminders.weekly",e);}
+      if(!shown)toast(msg);
+    }
     const today=dayKey(now);
     for(const k of Object.keys(this.seen))if(!k.startsWith(today))delete this.seen[k];
     try{localStorage.setItem(REMIND_KEY+"-seen",JSON.stringify(this.seen));}catch(e){hwarn("premium.Reminders.save",e);}
@@ -256,9 +264,9 @@ function premiumSettingsHTML(){
 const SHORTCUTS=[
   ["?","Show this list"],["Ctrl/⌘ K","Command palette"],["/","Command palette"],["n","New task"],["q","Jump to quick add"],
   ["g then t","Today"],["g then f","Focus"],["g then p","Planner"],["g then k","Tasks"],["g then h","Habits"],
-  ["g then n","Notes"],["g then j","Journal"],["g then r","Weekly review"],["g then a","Analytics"],["g then b","Reading & Focus"],["g then s","Settings"],["g then m","Plan my day"]
+  ["g then n","Notes"],["g then j","Journal"],["g then r","Weekly review"],["g then a","Analytics"],["g then b","Reading & Focus"],["g then s","Settings"],["g then m","Plan my day"],["g then i","Insights"]
 ];
-const GO_KEYS={t:"today",f:"focus",p:"planner",k:"tasks",h:"habits",n:"notes",j:"journal",r:"review",a:"analytics",b:"reading",s:"settings"};
+const GO_KEYS={t:"today",f:"focus",p:"planner",k:"tasks",h:"habits",n:"notes",j:"journal",r:"review",a:"analytics",b:"reading",s:"settings",i:"insights"};
 function shortcutsModal(){
   openModal("Keyboard shortcuts","Work without the mouse.",
     `<div class="kbd-list">${SHORTCUTS.map(([k,v])=>`<div class="kv"><span class="k">${k.split(" then ").map(x=>`<kbd>${esc(x)}</kbd>`).join(" then ")}</span><span>${esc(v)}</span></div>`).join("")}</div>`,
