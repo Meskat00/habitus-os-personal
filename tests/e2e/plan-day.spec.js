@@ -60,6 +60,10 @@ test("plan my day: pick, highlight, timebox, blocks appear, undo removes them", 
   page,
 }) => {
   const errors = watchErrors(page);
+  /* plan at 10 AM so the work still fits before working hours end, whatever time the test runs */
+  const ten = new Date();
+  ten.setHours(10, 0, 0, 0);
+  await page.clock.setFixedTime(ten);
   await startLocal(page);
   await seedTasks(page);
   await page.evaluate(() => Habitus.router.go("planner"));

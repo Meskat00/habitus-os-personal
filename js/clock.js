@@ -32,14 +32,16 @@ const E=(()=>{try{return window.parent!==window&&new URLSearchParams(location.se
 let TITLES=null,EXTCD=null,SENT=[];
 S.speed=Math.min(900,Math.max(300,+S.speed||750));
 /* ?wallpaper (or #wallpaper) turns on wallpaper mode for this page only; it is never saved */
+const OVERLAY=(()=>{try{return new URLSearchParams(location.search).has('overlay')}catch(e){void e;return false}})();
+let LIVELY=false;
 const URLWALL=(()=>{try{const q=new URLSearchParams(location.search);return /wallpaper/i.test(location.hash)||q.has('wallpaper')}catch(e){void e;return false}})();
 const SAVED_WALL=!!S.wall;if(URLWALL)S.wall=true;
 const ST=store.get('fc.st')||{};
 const MODES={clock:'Clock',timer:'Timer',stopwatch:'Stopwatch',focus:'Focus'};
 const PH={focus:'Focus',short:'Short break',long:'Long break'};
 let mode=MODES[ST.mode]?ST.mode:'clock';
-const T=Object.assign({dur:300000,rem:300000,endAt:0,running:false,done:false},ST.T);
-const W=Object.assign({acc:0,start:0,running:false,laps:[]},ST.W);
+const T=Object.assign({dur:300000,rem:300000,endAt:0,running:false,done:false,t0:0,seg:0,segs:[]},ST.T);
+const W=Object.assign({acc:0,start:0,running:false,laps:[],segs:[]},ST.W);
 const F=Object.assign({phase:'focus',n:0,rem:0,endAt:0,running:false,seg:0,cur:null,sid:''},ST.F);
 if(!PH[F.phase])F.phase='focus';
 if(F.cur&&!Array.isArray(F.cur.segs))F.cur=null;
@@ -266,7 +268,13 @@ function meta(v){
  txt($('#tGo'),T.running?'Pause':T.done?'Restart':T.rem<T.dur&&T.rem>0?'Resume':'Start');
  txt($('#wGo'),W.running?'Pause':wel()?'Resume':'Start');
  txt($('#fGo'),F.running?'Pause':frem()<fdur()?'Resume':'Start');
+ doneBtn('#tDone',T.t0&&!T.done?segMs(T.segs,T.running?T.seg:0):-1);
+ doneBtn('#wDone',wel()>0?wel():-1);
+ doneBtn('#fDone',F.phase==='focus'&&F.cur?segMs(F.cur.segs,F.seg):-1);
 }
+/* time in finished segments plus the one running now */
+function segMs(segs,open){return (segs||[]).reduce((a,g)=>a+g[1]-g[0],0)+(open?Date.now()-open:0)}
+function doneBtn(sel,ms){const b=$(sel);if(!b)return;b.hidden=ms<0;txt(b,ms>=60000?'Done · '+fmtM(ms):'Done')}
 function render(anim){
  const v=view();
  if(built!==S.layout+v.g.length){build(v.g.length);anim=false}
@@ -315,26 +323,48 @@ function csLoop(){
 }
 
 /* timer */
+function tSeg(end){if(T.seg){T.segs=(T.segs||[]).concat([[T.seg,end]]);T.seg=0}}
+function tClear(){T.t0=0;T.seg=0;T.segs=[]}
 function tGo(){
- if(T.running){T.rem=trem();T.running=false}
- else{if(T.done||T.rem<=0){T.rem=T.dur;T.done=false;unring()}if(T.rem<=0)return;T.endAt=Date.now()+T.rem;T.running=true}
+ const now=Date.now();
+ if(T.running){T.rem=trem();T.running=false;tSeg(now)}
+ else{if(T.done||T.rem<=0){T.rem=T.dur;T.done=false;unring();tClear()}if(T.rem<=0)return;T.endAt=now+T.rem;T.running=true;if(!T.t0)T.t0=now;T.seg=now}
  changed();
 }
-function tReset(){T.running=false;T.rem=T.dur;T.done=false;jump=true;unring();changed()}
-function tSet(ms){ms=Math.max(1000,Math.min(ms,86399000));T.dur=T.rem=ms;T.running=false;T.done=false;jump=true;unring();changed();marks()}
+function tReset(){T.running=false;T.rem=T.dur;T.done=false;tClear();jump=true;unring();changed()}
+function tSet(ms){ms=Math.max(1000,Math.min(ms,86399000));T.dur=T.rem=ms;T.running=false;T.done=false;tClear();jump=true;unring();changed();marks()}
 function tAdd(ms){
  if(T.done){tSet(ms);return}
  if(T.running){T.endAt+=ms;T.dur+=ms}else{T.rem+=ms;T.dur+=ms}
  changed();marks();
 }
+/* Done: stop before the time is up and keep the time so far */
+function tDone(){
+ const now=Date.now();
+ if(T.running){T.rem=trem();T.running=false;tSeg(now)}
+ saveRun('timer',T.segs);
+ T.rem=T.dur;T.done=false;tClear();jump=true;unring();changed();
+}
 function timerEnd(){
  if(!T.running)return;if(T.endAt-Date.now()>40){arm();return}
- T.running=false;T.rem=0;T.done=true;changed();chime('done');ringAll();toast("Time's up");bridge('timer-complete',{durationMs:T.dur});
+ tSeg(T.endAt);T.running=false;T.rem=0;T.done=true;saveRun('timer',T.segs,true);tClear();changed();chime('done');ringAll();toast("Time's up · session saved");
+}
+/* a finished timer or stopwatch run goes to the log (or to Habitus when embedded) */
+function saveRun(kind,segs,quiet){
+ segs=(segs||[]).filter(g=>g&&g[1]>g[0]);
+ const ms=segs.reduce((a,g)=>a+g[1]-g[0],0),name=kind==='timer'?'Timer':'Stopwatch';
+ if(ms<60000){if(!quiet)toast(name+' stopped. Under a minute, so nothing was saved');return null}
+ const x={id:uid(),t0:segs[0][0],t1:segs[segs.length-1][1],ms,sid:'',pg:0,done:true,segs,kind};
+ if(E){SENT.push(x);bridge(kind==='timer'?'timer-complete':'stopwatch-finished',{clockId:x.id,durationMs:ms,elapsedMs:ms,startedAt:x.t0,endedAt:x.t1,done:true,laps:kind==='stopwatch'?W.laps.slice():[]})}
+ else{LOG.sessions.push(x);LOG.sessions.sort((a,b)=>a.t0-b.t0);saveLog();if(insOpen())renderIns(true)}
+ if(!quiet)toast(name+' session saved · '+fmtM(ms));
+ return x;
 }
 /* stopwatch */
-function wGo(){if(W.running){W.acc=wel();W.running=false}else{W.start=Date.now();W.running=true}changed();csLoop()}
+function wGo(){const now=Date.now();if(W.running){W.acc=wel();W.running=false;W.segs=(W.segs||[]).concat([[W.start,now]])}else{W.start=now;W.running=true}changed();csLoop()}
+function wDone(){const now=Date.now();if(W.running){W.acc=wel();W.running=false;W.segs=(W.segs||[]).concat([[W.start,now]])}saveRun('stopwatch',W.segs);W.acc=0;W.start=0;W.laps=[];W.segs=[];renderLaps();changed();csLoop()}
 function wLap(){const e=wel();if(!e)return;const prev=W.laps.length?W.laps[0].t:0;W.laps.unshift({n:W.laps.length+1,l:e-prev,t:e});if(W.laps.length>99)W.laps.length=99;renderLaps();changed()}
-function wReset(){if(wel()>=30000)bridge('stopwatch-finished',{elapsedMs:wel(),laps:W.laps.slice()});W.acc=0;W.start=0;W.running=false;W.laps=[];renderLaps();changed();csLoop()}
+function wReset(){if(wel()>=30000)bridge('stopwatch-finished',{elapsedMs:wel(),laps:W.laps.slice()});W.acc=0;W.start=0;W.running=false;W.laps=[];W.segs=[];renderLaps();changed();csLoop()}
 function renderLaps(){
  const L=W.laps;let b=-1,w=-1;
  if(L.length>2){const ls=L.map(x=>+x.l);b=Math.min(...ls);w=Math.max(...ls)}
@@ -355,6 +385,18 @@ function fGo(){
  else{if(!(F.rem>0))F.rem=fdur();const now=Date.now();F.endAt=now+F.rem;F.running=true;if(F.phase==='focus'){if(!F.cur)F.cur={t0:now,segs:[],sid:F.sid,pg:0};F.seg=now}bridge('focus-resumed',{phase:F.phase,remMs:F.rem})}
  changed();readUI();
 }
+/* Done: finish this focus session now; it counts as completed */
+function fDone(){
+ if(F.phase!=='focus'||!F.cur)return;
+ const now=Date.now(),ms=segMs(F.cur.segs,F.seg),had=F.cur.sid;
+ if(ms<60000){F.cur=null;F.seg=0;F.running=false;F.rem=fdur();jump=true;changed();readUI();toast('Under a minute, so nothing was saved');return}
+ if(F.running){F.running=false}
+ finalize(true,now);F.n++;
+ const next=F.n%S.fEvery===0?'long':'short';
+ toast('Session saved · '+fmtM(ms)+'. Time for a '+(next==='long'?'long':'short')+' break'+(had?'. You can add the pages you read.':'.'));
+ F.phase=next;F.rem=fdur();jump=true;
+ if(S.fAuto)fGo();else{changed();readUI()}
+}
 function fReset(){if(F.phase==='focus')finalize(false);F.running=false;F.rem=fdur();jump=true;changed();readUI()}
 function fPhase(p){if(!PH[p])return;if(F.phase==='focus')finalize(false);F.phase=p;F.running=false;F.rem=fdur();jump=true;changed();readUI()}
 function fSkip(){if(F.phase==='focus')finalize(false);F.phase=F.phase==='focus'?'short':'focus';F.running=false;F.rem=fdur();if(S.fAuto)fGo();else{changed();readUI()}}
@@ -366,9 +408,10 @@ function focusEnd(){
  chime('focus');F.phase=next;F.running=false;F.rem=fdur();
  if(S.fAuto)fGo();else{changed();readUI()}
 }
+let CAUGHT=null;
 function catchUp(){
  const now=Date.now();
- if(T.running&&T.endAt<=now){T.running=false;T.rem=0;T.done=true}
+ if(T.running&&T.endAt<=now){tSeg(T.endAt);T.running=false;T.rem=0;T.done=true;CAUGHT=saveRun('timer',T.segs,true);tClear()}
  if(F.running&&F.endAt<=now){
   if(F.phase==='focus'){finalize(true,F.endAt);F.n++;F.phase=F.n%S.fEvery===0?'long':'short'}else F.phase='focus';
   F.running=false;F.rem=fdur();
@@ -612,9 +655,19 @@ function full(){
 
 /* wiring */
 const on=(s,f)=>$(s).addEventListener('click',f);
-on('#tGo',tGo);on('#tReset',tReset);on('#tAdd',()=>tAdd(60000));
-on('#wGo',wGo);on('#wLap',wLap);on('#wReset',wReset);
-on('#fGo',fGo);on('#fSkip',fSkip);on('#fReset',fReset);
+on('#tGo',tGo);on('#tDone',tDone);on('#tReset',tReset);on('#tAdd',()=>tAdd(60000));
+on('#wGo',wGo);on('#wDone',wDone);on('#wLap',wLap);on('#wReset',wReset);
+/* Back: to Habitus from the full page; closes the clock window inside Habitus */
+function backUI(){const b=$('#bBack');if(!b)return;b.hidden=URLWALL||LIVELY||(E&&!OVERLAY);b.title=E?'Close the clock':'Back to Habitus';b.setAttribute('aria-label',b.title)}
+on('#bBack',e=>{
+ if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(err=>void err);
+ if(E){e.preventDefault();bridge('close',{});return}
+ let fromApp=false;
+ try{const r=document.referrer?new URL(document.referrer):null;fromApp=!!r&&r.origin===location.origin&&!/clock\.html$/.test(r.pathname)}catch(err){void err}
+ if(fromApp&&history.length>1){e.preventDefault();history.back()} /* keeps your place in Habitus */
+});
+backUI();
+on('#fGo',fGo);on('#fDone',fDone);on('#fSkip',fSkip);on('#fReset',fReset);
 on('#bSound',()=>setS('muted',!S.muted));on('#bFull',full);on('#bSet',()=>panel());on('#pClose',()=>panel(false));on('#hint',unlock);
 on('#sReset',()=>{const m=S.muted;S=Object.assign({},DEF,{muted:m});if(!F.running)F.rem=fdur();applyAll();renderPanel();save();toast('Settings reset')});
 $('#phases').addEventListener('click',e=>{const b=e.target.closest('button');if(b)fPhase(b.dataset.p)});
@@ -640,6 +693,7 @@ addEventListener('keydown',e=>{
  if(k===' ')act('go');
  else if(low==='r')act('reset');
  else if(low==='l'){if(mode==='stopwatch')wLap()}
+ else if(low==='d'){const f={timer:tDone,stopwatch:wDone,focus:fDone}[mode];const b=$({timer:'#tDone',stopwatch:'#wDone',focus:'#fDone'}[mode]||'#x');if(f&&b&&!b.hidden)f()}
  else if(low==='f')full();
  else if(low==='m')setS('muted',!S.muted);
  else if(low==='s'||k===',')panel();
@@ -1105,6 +1159,7 @@ window.addEventListener('message',e=>{
 /* ---------- Lively Wallpaper: settings from Lively's Customize menu ---------- */
 const LV={theme:Object.keys(THEMES).concat('auto'),layout:['pair','single'],style:['classic','soft','flat'],font:Object.keys(FONTS),bg:['solid','glow','aurora','image'],tick:['off','wood','muffle','drop','glass','flap','custom'],amb:['off','rain','brown','ocean'],board:['off','book','quote','text']};
 window.livelyPropertyListener=function(name,val){
+ if(!LIVELY){LIVELY=true;backUI()} /* running as a desktop wallpaper: no Back button */
  try{
   if(name==='mode'){setMode(['clock','timer','stopwatch','focus'][val]||'clock');return}
   if(LV[name]){const v=LV[name][val];if(v!==undefined)setS(name,v);return}
@@ -1123,5 +1178,5 @@ document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-selected',b.da
 renderPanel();presets();renderLaps();audio();applyAll();readUI();arm();loop(false);csLoop();show();loadCustom();
 (()=>{const q=new URLSearchParams(location.search);if(q.get('mode')&&MODES[q.get('mode')])setMode(q.get('mode'))})();
 if(E){body.classList.add('embed');bridge('ready',{mode})}
-if(T.done&&mode==='timer')toast('Your timer finished while the page was closed');
+if(T.done&&mode==='timer')toast('Your timer finished while the page was closed'+(CAUGHT?'. Its time was saved.':''));
 }

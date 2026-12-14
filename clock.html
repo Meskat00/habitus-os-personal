@@ -7,7 +7,7 @@
 <title>Habitus Clock — Flip Clock Timer</title>
 <meta name="description" content="Meskat's flip clock timer inside Habitus OS: split-flap clock, timer, stopwatch, Pomodoro focus with a reading log, insights charts, alarms, world clocks and soft ambient sound.">
 <link rel="icon" href="./icons/icon-192.png">
-<link rel="stylesheet" href="./css/clock.css?v=5.10.0">
+<link rel="stylesheet" href="./css/clock.css?v=5.10.1">
 </head>
 <body data-mode="clock" data-style="classic">
 
@@ -15,6 +15,7 @@
 <div id="nightL" aria-hidden="true"></div>
 
 <header id="top" class="fade ctl">
+<a class="ib bk" id="bBack" href="./index.html" title="Back to Habitus" aria-label="Back to Habitus"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg><span>Back</span></a>
 <div id="brand">Flip clock</div>
 <button id="hint" type="button" hidden>Click to turn on the tick sound</button>
 <div class="ic">
@@ -44,11 +45,11 @@
 <label for="cS">Sec <input type="number" id="cS" min="0" max="59" value="0"></label>
 <button class="btn" type="submit">Set</button>
 </form>
-<div class="row"><button class="btn pri" type="button" id="tGo">Start</button><button class="btn" type="button" id="tReset">Reset</button><button class="btn" type="button" id="tAdd">+1 min</button></div>
+<div class="row"><button class="btn pri" type="button" id="tGo">Start</button><button class="btn done" type="button" id="tDone" hidden title="Stop now and save the time so far (D)">Done</button><button class="btn" type="button" id="tReset">Reset</button><button class="btn" type="button" id="tAdd">+1 min</button></div>
 </div>
 <div class="mp" id="pWatch">
 <div id="laps"></div>
-<div class="row"><button class="btn pri" type="button" id="wGo">Start</button><button class="btn" type="button" id="wLap">Lap</button><button class="btn" type="button" id="wReset">Reset</button></div>
+<div class="row"><button class="btn pri" type="button" id="wGo">Start</button><button class="btn done" type="button" id="wDone" hidden title="Stop now and save this run (D)">Done</button><button class="btn" type="button" id="wLap">Lap</button><button class="btn" type="button" id="wReset">Reset</button></div>
 </div>
 <div class="mp" id="pFocus">
 <div class="row" id="fRead">
@@ -58,7 +59,7 @@
 <div id="subjMenu" hidden><div id="subjList" role="menu" aria-label="What you're reading"></div><form id="subjAdd"><input type="text" id="subjNew" maxlength="60" placeholder="Add a book, course or topic" aria-label="Add a book, course or topic"><button class="btn" type="submit">Add</button></form></div>
 </div>
 <div class="seg" id="phases" role="group" aria-label="Phase"><button type="button" data-p="focus">Focus</button><button type="button" data-p="short">Short break</button><button type="button" data-p="long">Long break</button></div>
-<div class="row"><button class="btn pri" type="button" id="fGo">Start</button><button class="btn" type="button" id="fSkip">Skip</button><button class="btn" type="button" id="fReset">Reset</button></div>
+<div class="row"><button class="btn pri" type="button" id="fGo">Start</button><button class="btn done" type="button" id="fDone" hidden title="Finish this focus session now and save it (D)">Done</button><button class="btn" type="button" id="fSkip">Skip</button><button class="btn" type="button" id="fReset">Reset</button></div>
 </div>
 <nav id="dock" role="tablist" aria-label="Mode"><button class="tab" role="tab" type="button" data-m="clock">Clock</button><button class="tab" role="tab" type="button" data-m="timer">Timer</button><button class="tab" role="tab" type="button" data-m="stopwatch">Stopwatch</button><button class="tab" role="tab" type="button" data-m="focus">Focus</button></nav>
 </section>
@@ -108,6 +109,6 @@
 
 <div id="toast" role="status" aria-live="polite"></div>
 
-<script src="./js/clock.js?v=5.10.0"></script>
+<script src="./js/clock.js?v=5.10.1"></script>
 </body>
 </html>
