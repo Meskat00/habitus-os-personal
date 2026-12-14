@@ -60,7 +60,7 @@ function calFor(q){
 function calWording(ratio){
   const pct=Math.round(Math.abs(ratio-1)*100);
   if(pct<10)return "about right";
-  return ratio>1?`runs ${pct}% long`:`finishes ${pct}% early`;
+  return ratio>1?`run ${pct}% long`:`finish ${pct}% early`;
 }
 function calAnalyticsHTML(){
   const g=calGroups(),rows=[...g.domain,...g.title].sort((a,b)=>b.n-a.n).slice(0,12);
