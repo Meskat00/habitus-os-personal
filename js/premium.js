@@ -256,7 +256,7 @@ function premiumSettingsHTML(){
 const SHORTCUTS=[
   ["?","Show this list"],["Ctrl/⌘ K","Command palette"],["/","Command palette"],["n","New task"],["q","Jump to quick add"],
   ["g then t","Today"],["g then f","Focus"],["g then p","Planner"],["g then k","Tasks"],["g then h","Habits"],
-  ["g then n","Notes"],["g then j","Journal"],["g then r","Weekly review"],["g then a","Analytics"],["g then b","Reading & Focus"],["g then s","Settings"]
+  ["g then n","Notes"],["g then j","Journal"],["g then r","Weekly review"],["g then a","Analytics"],["g then b","Reading & Focus"],["g then s","Settings"],["g then m","Plan my day"]
 ];
 const GO_KEYS={t:"today",f:"focus",p:"planner",k:"tasks",h:"habits",n:"notes",j:"journal",r:"review",a:"analytics",b:"reading",s:"settings"};
 function shortcutsModal(){
@@ -275,7 +275,8 @@ function onPremiumKey(e){
   const k=e.key;
   if(goPending&&Date.now()-goPending<1500){
     goPending=0;const r=GO_KEYS[k.toLowerCase()];
-    if(r){e.preventDefault();go(r);}
+    if(k.toLowerCase()==="m"&&typeof pdOpen==="function"){e.preventDefault();pdOpen(dayKey());}
+    else if(r){e.preventDefault();go(r);}
     return;
   }
   goPending=0;

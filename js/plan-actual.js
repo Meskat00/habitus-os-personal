@@ -351,6 +351,16 @@ function bfRefresh(){
   $$("#bf [data-action=bf-dur]").forEach(c=>{const on=+c.dataset.v===e-s;c.classList.toggle("sel",on);c.setAttribute("aria-pressed",String(on));});
   const date=bfF("date").value,self=bf.dataset.id||"",logging=bf.dataset.mode==="done";
   const hit=S.timelineBlocks.filter(b=>b.date===date&&b.id!==self&&!b.buffer&&!!b.logged===logging&&b.start<Math.min(e,1440)&&b.start+b.dur>s);
+  const calEl=$("#bfCal");
+  if(calEl){
+    const cal=bf.dataset.mode==="plan"&&typeof calFor==="function"
+      ?calFor({title:bfF("title").value,domain:bfF("domain").value}):null;
+    const cur=e-s;
+    if(cal&&Math.abs(cal.ratio-1)>=0.15){
+      const sug=Math.max(5,Math.round(cur*cal.ratio/5)*5);
+      calEl.innerHTML=`Your ${esc(cal.name)} blocks usually ${calWording(cal.ratio)} (${cal.n} blocks). Plan ${sug} min instead? <button type="button" class="chip sm" data-action="bf-cal-use" data-v="${sug}">Use ${sug} min</button>`;
+    }else calEl.innerHTML="";
+  }
   warn.innerHTML=hit.length?`${UI_I.clock} Overlaps ${hit.slice(0,2).map(b=>`<b>${esc(b.title)}</b> (${pvaRange(b.start,b.start+b.dur)})`).join(", ")}${hit.length>2?` and ${hit.length-2} more`:""}. You can still save it.`:"";
 }
 function bfOnTitle(){
@@ -401,7 +411,9 @@ Object.assign(Actions,{
     const s=hmToMin(bfF("start").value);if(s!=null){bfF("end").value=minHM((s+(r.dur||60))%1440);bf.dataset.timesTouched="1";}
     const bu=bfF("buffer");if(bu)bu.checked=!!r.buffer;
     $("#bfParsed").textContent="";bfRefresh();bfF("title").focus();},
-  "bf-del":(el,ds)=>{Modal.close();setTimeout(()=>Actions["bl-del"](el,ds),180);}
+  "bf-del":(el,ds)=>{Modal.close();setTimeout(()=>Actions["bl-del"](el,ds),180);},
+  "bf-cal-use":(el,ds)=>{const s=hmToMin(bfF("start").value);if(s==null)return;
+    bfF("end").value=minHM((s+ +ds.v)%1440);$("#bf").dataset.timesTouched="1";bfRefresh();}
 });
 
 function blockModal(b){
@@ -436,6 +448,7 @@ function blockModal(b){
       <div class="bf-dur" id="bfDur" aria-live="polite"></div></div>
     <div class="bf-row" role="group" aria-label="Length">${durs.map(([v,l])=>`<button type="button" class="chip sm" data-action="bf-dur" data-v="${v}" aria-pressed="false">${l}</button>`).join("")}</div>`}
     <div class="bf-warn" id="bfWarn" aria-live="polite"></div>
+    <div class="bf-cal" id="bfCal" aria-live="polite"></div>
     <span class="bf-label">Domain</span>
     <div class="bf-row" role="group" aria-label="Domain">${doms.map(d=>`<button type="button" class="chip sm bf-dom${d===dom?" sel":""}" data-action="bf-dom" data-v="${esc(d)}" aria-pressed="${d===dom}"><i style="background:${dColor(d)[1]}"></i>${esc(d)}</button>`).join("")}
       <button type="button" class="chip sm" data-action="bf-other" aria-pressed="false">${UI_I.plus} Other</button></div>
@@ -444,6 +457,7 @@ function blockModal(b){
       <label class="f" style="margin-top:.9rem">What does done look like? <span class="bf-opt">optional</span><input class="input" name="intention" maxlength="500" value="${esc(b&&b.intention||"")}" placeholder="e.g. Finish problem set 4" style="margin-top:.32rem"></label>
       <div class="bf-two">
         <label class="checkline"><input type="checkbox" name="buffer" ${b&&b.buffer?"checked":""}> It’s a break <span class="bf-opt">not counted as planned work</span></label>
+        <label class="checkline"><input type="checkbox" name="fixed" ${b&&b.fixed?"checked":""}> Fixed time <span class="bf-opt">a class or meeting; replan won't move it</span></label>
         ${isNew?`<label class="f bf-repeat">Repeat<select class="input" name="repeat" style="margin-top:.32rem"><option value="once">Just this day</option><option value="daily">Every day for a week</option><option value="weekdays">Weekdays for a week</option><option value="weekly">Same day for 4 weeks</option></select></label>`:""}
       </div></div>
     <div class="bf-done-only">
@@ -464,7 +478,7 @@ function bfNewBlock(date,start,end,common,mode,v){
   const dur=Math.max(5,end-start);
   const o=Object.assign({id:uid(),date,start,dur,done:false,status:"planned",actualStart:null,actualEnd:null,varianceReason:"",outcome:"",sessionIds:[],execState:null,intention:"",buffer:false},common);
   if(mode==="done")Object.assign(o,{done:true,status:"done",execState:"completed",logged:true,actualStart:start,actualEnd:start+dur,outcome:String(v.note||"").trim().slice(0,2000)});
-  else Object.assign(o,{intention:String(v.intention||"").trim().slice(0,500),buffer:!!v.buffer});
+  else Object.assign(o,{intention:String(v.intention||"").trim().slice(0,500),buffer:!!v.buffer,fixed:!!v.fixed});
   return o;
 }
 /** Days a new planned block goes on. */
@@ -490,7 +504,7 @@ function bfSubmit(v,b){
     commit(b.logged?"edit-logged":"edit-block",()=>{
       Object.assign(b,common);
       if(b.logged){b.date=date;b.start=s;b.dur=Math.max(5,Math.min(1440,e)-s);b.actualStart=b.start;b.actualEnd=b.start+b.dur;b.outcome=String(v.note||"").trim().slice(0,2000);}
-      else{b.intention=String(v.intention||"").trim().slice(0,500);b.buffer=!!v.buffer;
+      else{b.intention=String(v.intention||"").trim().slice(0,500);b.buffer=!!v.buffer;b.fixed=!!v.fixed;
         if(b.actualStart==null){b.date=date;b.start=s;b.dur=Math.max(5,Math.min(1440,e)-s);}}
     });
     made.push(b);

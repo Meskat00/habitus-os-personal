@@ -8,7 +8,7 @@ const ENTITY_KINDS=["habits","tasks","projects","notes","focusSessions","timelin
   "breaks","presentations","quantumPaths","quantumTopics","quantumSkills","quantumExercises","quantumProjects","quantumExperiments","quantumReviews","trash"];
 function idbReq(rq){return new Promise((res,rej)=>{rq.onsuccess=()=>res(rq.result);rq.onerror=()=>rej(rq.error||new Error("indexeddb"));});}
 const DB_KINDS=ENTITY_KINDS.filter(k=>k!=="trash");
-const PREF_KEYS=["theme","scoreWeights","identity","roles","focusAreas","preferredStudy","deepWorkTarget","studyTarget","waterTarget","showScore","onboarded","water","blocksDate","trash","retention","lastExternalBackup","lastVerified","motion","navOpen","clock","quantum","schemaVersion","weeklyPlan","monthlyPlan","reading","restDays","countdowns"];
+const PREF_KEYS=["theme","scoreWeights","identity","roles","focusAreas","preferredStudy","deepWorkTarget","studyTarget","waterTarget","showScore","onboarded","water","blocksDate","trash","retention","lastExternalBackup","lastVerified","motion","navOpen","clock","quantum","schemaVersion","weeklyPlan","monthlyPlan","reading","restDays","countdowns","workHours","dayEnd","breakPrefs","highlights"];
 const DB={
   db:null,available:false,NAME:"habitus-os",VER:3, /* v3: quantum + breaks + presentations stores */
   kstore:k=>"k_"+k,
@@ -229,6 +229,20 @@ function normalizeState(st){
   st.restDays=[...new Set((Array.isArray(st.restDays)?st.restDays:[]).filter(k=>typeof k==="string"&&/^\d{4}-\d\d-\d\d$/.test(k)))].sort().slice(-400);
   st.countdowns=(Array.isArray(st.countdowns)?st.countdowns:[]).filter(c=>c&&typeof c==="object"&&/^\d{4}-\d\d-\d\d$/.test(c.date)&&typeof c.title==="string")
     .map(c=>({id:typeof c.id==="string"&&c.id?c.id.slice(0,40):uid(),title:c.title.slice(0,60),date:c.date})).slice(-20);
+  {const wh=st.workHours&&typeof st.workHours==="object"?st.workHours:{};
+   st.workHours={start:clamp(0,1439,Math.round(+wh.start)||540),end:clamp(1,1440,Math.round(+wh.end)||1020)};
+   if(st.workHours.end<=st.workHours.start)st.workHours={start:540,end:1020};
+   st.dayEnd=clamp(60,1440,Math.round(+st.dayEnd)||1320);
+   const br=st.breakPrefs&&typeof st.breakPrefs==="object"?st.breakPrefs:{};
+   st.breakPrefs={between:clamp(0,60,Math.round(br.between==null?10:+br.between)),long:clamp(0,90,Math.round(br.long==null?15:+br.long)),
+     longAfter:clamp(30,480,Math.round(+br.longAfter)||90)};
+   const hl=st.highlights&&typeof st.highlights==="object"?st.highlights:{};
+   st.highlights={};
+   for(const k of Object.keys(hl).filter(k=>/^\d{4}-\d\d-\d\d$/.test(k)).sort().slice(-120)){
+     const v=hl[k]&&typeof hl[k]==="object"?hl[k]:{};
+     st.highlights[k]={title:String(v.title||"").slice(0,300),taskId:typeof v.taskId==="string"?v.taskId:null,
+       done:!!v.done,planned:!!v.planned};
+   }}
   st.clock=Object.assign(defaultClockPrefs(),st.clock||{});
   if(!FC_THEMES.includes(st.clock.theme))st.clock.theme="cockpit";
   if(!FC_ANIMS.includes(st.clock.anim))st.clock.anim="real";
@@ -237,7 +251,7 @@ function normalizeState(st){
   if(typeof st.lastVerified!=="number")st.lastVerified=0;
   for(const b of st.timelineBlocks){b.taskId=b.taskId||null;b.projectId=b.projectId||null;b.intention=b.intention||"";b.buffer=!!b.buffer;
     b.status=b.status||(b.done?"done":"planned");b.actualStart=b.actualStart??null;b.actualEnd=b.actualEnd??null;
-    b.varianceReason=b.varianceReason||"";b.outcome=b.outcome||"";if(!Array.isArray(b.sessionIds))b.sessionIds=[];
+    b.varianceReason=b.varianceReason||"";b.outcome=b.outcome||"";b.fixed=!!b.fixed;if(!Array.isArray(b.sessionIds))b.sessionIds=[];
     if(!["completed","partial","cancelled","replaced","interrupted"].includes(b.execState))b.execState=b.done?"completed":null;}
   for(const t of st.tasks){t.projectId=t.projectId||null;t.goalId=t.goalId||null;t.blockId=t.blockId||null;
     t.energy=t.energy||"med";t.actualMin=t.actualMin??null;if(!Array.isArray(t.tags))t.tags=[];t.status=t.status||(t.done?"done":"open");}
@@ -487,7 +501,7 @@ function validateFields(k,it){
       chk("taskId",vId),chk("projectId",vId),chk("blockId",vId),chk("outcome",v=>vStr(v,2000)),chk("note",v=>vStr(v,20000)),chk("difficulty",v=>vNum(v,1,5)),chk("energy",v=>vNum(v,1,5)),chk("startedAt",v=>vNum(v,0,1e15)),chk("endedAt",v=>vNum(v,0,1e15)),
       chk("bookId",vId),chk("pages",v=>vNum(v,0,100000)),chk("clockId",v=>vStr(v,40)));break;
     case "timelineBlocks":R.push(chk("date",vDate,true),chk("title",v=>vStr(v,300),true),chk("start",v=>vNum(v,0,1440)),chk("dur",v=>vNum(v,1,1440)),chk("done",vBool),chk("domain",v=>vStr(v,120)),
-      chk("taskId",vId),chk("projectId",vId),chk("intention",v=>vStr(v,500)),chk("buffer",vBool),chk("status",v=>vStr(v,30)),chk("actualStart",v=>vNum(v,0,1440)),chk("actualEnd",v=>vNum(v,0,1440)),chk("varianceReason",v=>vStr(v,80)),chk("outcome",v=>vStr(v,2000)),chk("sessionIds",vArr),chk("logged",vBool));break;
+      chk("taskId",vId),chk("projectId",vId),chk("intention",v=>vStr(v,500)),chk("buffer",vBool),chk("status",v=>vStr(v,30)),chk("actualStart",v=>vNum(v,0,1440)),chk("actualEnd",v=>vNum(v,0,1440)),chk("varianceReason",v=>vStr(v,80)),chk("outcome",v=>vStr(v,2000)),chk("sessionIds",vArr),chk("logged",vBool),chk("fixed",vBool));break;
     case "journalEntries":R.push(chk("date",vDate,true),chk("mood",v=>vNum(v,1,5)),chk("accomplished",v=>vStr(v,20000)),chk("well",v=>vStr(v,20000)),chk("lessons",v=>vStr(v,20000)));break;
     case "weeklyReviews":R.push(chk("weekStart",vDate,true),chk("wentWell",v=>vStr(v,20000)),chk("improve",v=>vStr(v,20000)),chk("nextWeek",v=>vStr(v,20000)));break;
     case "goals":R.push(chk("title",v=>vStr(v,300),true),chk("targetDate",vDate),chk("nextAction",v=>vStr(v,500)),chk("progress",v=>vNum(v,0,100)),chk("done",vBool),

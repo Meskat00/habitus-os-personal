@@ -170,12 +170,12 @@ function todayPlanActualHTML(){
   }).join("");
 }
 function capacityHTML(){
-  const t=dayKey(),WORK=480;
-  const scheduled=todayBlocksSorted(t).reduce((a,b)=>a+(+b.dur||0),0);
+  const t=dayKey(),p=pdPrefs(),WORK=Math.max(1,p.workEnd-p.workStart);
+  const scheduled=todayBlocksSorted(t).filter(b=>!b.logged).reduce((a,b)=>a+(+b.dur||0),0);
   const free=Math.max(0,WORK-scheduled);
   const pct=Math.min(100,Math.round(scheduled/WORK*100));
   return `<div class="kv"><span class="k">Scheduled</span><span class="mono">${scheduled} min</span></div>
-  <div class="kv"><span class="k">Realistic capacity left (9–17)</span><span class="mono">${free} min</span></div>
+  <div class="kv"><span class="k">Realistic capacity left (${minFmt(p.workStart)}–${minFmt(p.workEnd)})</span><span class="mono">${free} min</span></div>
   <div class="bar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="Scheduled share of working hours"><i style="width:${pct}%"></i></div>
   <p class="hint">${pct>100?"Over-scheduled — something has to move.":pct>85?"Nearly full — protect buffers.":"Room to breathe."}</p>`;
 }
@@ -289,6 +289,7 @@ function viewToday(){
   ${viewHead(`${greeting()} <span class="grad">· Today</span>`,`${fmtDT(t)}${S.identity?` · ${esc(S.identity)}`:""}`,
     `<button class="btn btn-primary" data-action="quick-focus">${UI_I.focus} Start focus</button><button class="btn" data-action="add-task">${UI_I.plus} New task</button>`)}
   ${physQuoteHTML()}
+  ${pdTodayCardHTML()}
   <div class="grid g2" style="margin-bottom:1rem">
     <div class="card hero-card"><div class="sub" style="margin-bottom:.3rem">${UI_I.target} Must-win outcome</div>
       ${mw?`<h2 class="font-display" style="font-size:1.35rem;line-height:1.35;margin-bottom:.5rem">${esc(mw.title)}</h2>
@@ -304,7 +305,7 @@ function viewToday(){
   <div class="grid g3" style="margin-bottom:1rem">
     <div class="card" style="grid-column:span 2"><div class="plan-col-head"><h3>Plan vs Actual · today</h3><button class="btn btn-ghost btn-xs" data-route="planner">Full planner →</button></div>
       <div id="todayPA">${todayPlanActualHTML()}</div></div>
-    <div class="card"><div class="plan-col-head"><h3>Capacity</h3><span class="sub">9 AM–5 PM</span></div><div id="todayCap">${capacityHTML()}</div></div>
+    <div class="card"><div class="plan-col-head"><h3>Capacity</h3><span class="sub">working hours</span></div><div id="todayCap">${capacityHTML()}</div></div>
   </div>
   <div class="grid g3" style="margin-bottom:1rem">
     <div class="card"><div class="plan-col-head"><h3>At risk</h3></div><div id="todayRisk">${atRiskHTML()}</div></div>
@@ -579,9 +580,12 @@ function viewPlanner(){
      <button class="btn btn-sm" data-action="tl-next" aria-label="Next day">→</button>
      <button class="btn btn-sm" data-action="tl-now" title="Jump to now">${UI_I.focus} Now</button>
      ${plannerMode==="day"?zoomSeg:""}
+     <button class="btn btn-sm" data-action="pd-open-plan" title="Guided planning for this day">Plan my day</button>
+     ${blocks===t?`<button class="btn btn-sm" data-action="rp-open" title="Rebuild the rest of today">Replan rest of today</button>`:""}
      <button class="btn btn-sm" data-action="plan-from-tasks" title="Create blocks from open tasks">⤵ Plan from tasks</button>
      <button class="btn btn-sm" data-action="move-unfinished" title="Move unfinished blocks to tomorrow">→ Move unfinished</button>
      <button class="btn btn-primary btn-sm" data-action="add-block">${UI_I.plus} Add block</button>`)}
+  ${(()=>{const hl=pdHighlight(blocks);return hl&&hl.title?`<div class="card" style="margin-top:1rem"><span class="sub">Highlight</span> <b>${esc(hl.title)}</b>${hl.done?" ✓":""}</div>`:"";})()}
   ${intentionCardsHTML()}
   <div class="plan-grid" style="margin-top:1rem">
     <div>${main}</div>
@@ -769,7 +773,8 @@ function viewAnalytics(){
   <div class="grid g2" style="margin-top:1rem">
     <div class="card"><h3>Plan vs Actual hours</h3><div class="sub">Last 7 days · planned vs executed block time</div><canvas class="chart" data-chart="planactual" role="img" aria-label="Planned versus actual hours"></canvas></div>
     <div class="card"><h3>Variance insights</h3><div class="sub">Last 30 days · completed blocks with actuals</div><div id="varInsights">${varianceInsightsHTML()}</div></div>
-  </div>`);
+  </div>
+  ${calAnalyticsHTML()}`);
   const m=subjectMinutes(7),bi=$("#balanceIdx");
   const rows=Object.entries(m).sort((a,b)=>b[1]-a[1]);
   if(bi&&rows.length){const vs=rows.map(r=>r[1]),mean=vs.reduce((a,b)=>a+b,0)/vs.length,dev=vs.reduce((a,v)=>a+Math.abs(v-mean),0)/vs.length;
@@ -831,6 +836,7 @@ function viewSettings(){
       </div>
     </div>
   </div>
+  ${pdSettingsHTML()}
   <div class="card" id="setAnchor-clock" style="margin-top:1rem"><h3>${UI_I.clock} My Clock</h3>
     <div class="sub" style="margin-bottom:.6rem">Appearance, sound, format and animation. <button class="btn btn-ghost btn-xs" data-action="fc-open" data-v="clock">Open clock →</button></div>
     <div id="clockSettings">${fcSettingsHTML()}</div>
