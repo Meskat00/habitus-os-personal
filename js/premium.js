@@ -264,9 +264,9 @@ function premiumSettingsHTML(){
 const SHORTCUTS=[
   ["?","Show this list"],["Ctrl/⌘ K","Command palette"],["/","Command palette"],["n","New task"],["q","Jump to quick add"],
   ["g then t","Today"],["g then f","Focus"],["g then p","Planner"],["g then k","Tasks"],["g then h","Habits"],
-  ["g then n","Notes"],["g then j","Journal"],["g then r","Weekly review"],["g then a","Analytics"],["g then b","Reading & Focus"],["g then s","Settings"],["g then m","Plan my day"],["g then i","Insights"]
+  ["g then n","Notes"],["g then j","Journal"],["g then r","Weekly review"],["g then a","Applications"],["g then o","Analytics"],["g then b","Reading & Focus"],["g then s","Settings"],["g then m","Plan my day"],["g then i","Insights"]
 ];
-const GO_KEYS={t:"today",f:"focus",p:"planner",k:"tasks",h:"habits",n:"notes",j:"journal",r:"review",a:"analytics",b:"reading",s:"settings",i:"insights"};
+const GO_KEYS={t:"today",f:"focus",p:"planner",k:"tasks",h:"habits",n:"notes",j:"journal",r:"review",a:"apps",o:"analytics",b:"reading",s:"settings",i:"insights"};
 function shortcutsModal(){
   openModal("Keyboard shortcuts","Work without the mouse.",
     `<div class="kbd-list">${SHORTCUTS.map(([k,v])=>`<div class="kv"><span class="k">${k.split(" then ").map(x=>`<kbd>${esc(x)}</kbd>`).join(" then ")}</span><span>${esc(v)}</span></div>`).join("")}</div>`,

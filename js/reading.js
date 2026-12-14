@@ -37,7 +37,8 @@ function toggleRestDay(k){
 /* ---------- countdowns ---------- */
 function cdDaysLeft(date){return Math.round((parseD(date)-parseD(dayKey()))/864e5);}
 function upcomingCountdowns(){
-  return (Array.isArray(S.countdowns)?S.countdowns:[]).filter(c=>c&&/^\d{4}-\d\d-\d\d$/.test(c.date)&&cdDaysLeft(c.date)>=0)
+  const apps=typeof gaCountdowns==="function"?gaCountdowns():[]; /* program deadlines from Applications */
+  return (Array.isArray(S.countdowns)?S.countdowns:[]).filter(c=>c&&/^\d{4}-\d\d-\d\d$/.test(c.date)&&cdDaysLeft(c.date)>=0).concat(apps)
     .sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
 }
 function countdownsTodayHTML(){
@@ -47,7 +48,7 @@ function countdownsTodayHTML(){
   if(!list.length)return `<details class="card rd-cd-card cd-empty"><summary>${UI_I.clock} Countdowns · add an exam, deadline or trip</summary>${form}</details>`;
   return `<div class="card rd-cd-card">
     <div class="plan-col-head"><h3>Countdowns</h3><span class="sub">Shown on My Clock too</span></div>
-    <div class="rd-cds">${list.map(c=>{const n=cdDaysLeft(c.date);return `<div class="rd-cd"><b class="mono">${n===0?"Today":n}</b><span>${n===0?"":n===1?"day":"days"}</span><div class="rd-cd-t">${esc(c.title)}</div><div class="sub">${esc(fmtD(c.date))}</div><button class="icon-btn danger" data-action="cd-del" data-id="${esc(c.id)}" aria-label="Delete countdown ${esc(c.title)}" title="Delete">${UI_I.trash}</button></div>`;}).join("")}</div>
+    <div class="rd-cds">${list.map(c=>{const n=cdDaysLeft(c.date);return `<div class="rd-cd"><b class="mono">${n===0?"Today":n}</b><span>${n===0?"":n===1?"day":"days"}</span><div class="rd-cd-t">${esc(c.title)}</div><div class="sub">${esc(fmtD(c.date))}</div>${c.app?`<button class="icon-btn" data-route="apps" aria-label="Open ${esc(c.title)} in Applications" title="From Applications">${UI_I.grad}</button>`:`<button class="icon-btn danger" data-action="cd-del" data-id="${esc(c.id)}" aria-label="Delete countdown ${esc(c.title)}" title="Delete">${UI_I.trash}</button>`}</div>`;}).join("")}</div>
     ${form}
   </div>`;
 }

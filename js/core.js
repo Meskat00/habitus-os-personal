@@ -1,5 +1,5 @@
 "use strict";
-const BUILD="5.11.0"; /* bump every release; shown in Settings + DB dialog */
+const BUILD="5.12.0"; /* bump every release; shown in Settings + DB dialog */
 const uiIco=(paths,size)=>`<svg class="ui-ico" width="${size||16}" height="${size||16}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
 const iconLabel=(s)=>{s=String(s||"");const i=s.indexOf("</svg>");return s.startsWith("<svg")&&i>=0?s.slice(0,i+6)+esc(s.slice(i+6)):esc(s);};
 const UI_I={
@@ -135,7 +135,7 @@ function seedState(){
     calcRuns:[], papers:[], manuscripts:[], resources:[], studioItems:[],
         water:{}, blocksDate:null, trash:[], showScore:true,
     reading:{goal:60,streakMin:15,filter:"reading",range:30},restDays:[],countdowns:[],
-    workHours:{start:540,end:1020},dayEnd:1320,breakPrefs:{between:10,long:15,longAfter:90},highlights:{},insDismiss:{},
+    workHours:{start:540,end:1020},dayEnd:1320,breakPrefs:{between:10,long:15,longAfter:90},highlights:{},insDismiss:{},grad:{programs:[],profs:[],recs:[],sop:{base:"",versions:[],checks:{}}},
     weeklyPlan:{weekKey:"",mits:[{text:"",done:false},{text:"",done:false},{text:"",done:false}],intention:"",ifThens:[]},
     monthlyPlan:{monthKey:"",theme:"",goals:[{text:"",done:false},{text:"",done:false},{text:"",done:false}]}
   };
