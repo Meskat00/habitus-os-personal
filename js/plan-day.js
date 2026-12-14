@@ -229,6 +229,7 @@ function pdOpen(date){
       return{id:task.id,title:task.title,why,mins:est.mins,adjusted:est.adjusted,cal:est.cal,
         energy:task.energy||"med",checked:!!(task.mustWin||task.due===date)&&!already,already:!!already};
     });
+    if(typeof greSuggestItem==="function"){const g=greSuggestItem(date);if(g)cands.push(g);} /* a GRE drill, weighted to the weakest area */
     pdState={date,step:review.length?1:2,review,items:cands,highlightId:null,highlightTitle:"",placed:null,unfit:[]};
   }
   pdRender();
@@ -338,7 +339,8 @@ function pdCommit(){
     }
     if(!S.highlights)S.highlights={};
     const hlTask=st.highlightId?byId(S.tasks,st.highlightId):null;
-    S.highlights[date]={title:st.highlightTitle.trim()||(hlTask?hlTask.title:""),
+    const hlItem=st.items.find(i=>i.id===st.highlightId);
+    S.highlights[date]={title:st.highlightTitle.trim()||(hlTask?hlTask.title:hlItem?hlItem.title:""),
       taskId:hlTask?hlTask.id:null,done:false,planned:true};
     if(hlTask)hlTask.mustWin=true;
   });

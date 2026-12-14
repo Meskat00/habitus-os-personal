@@ -674,7 +674,7 @@ const Cmdk={
     {t:"Analytics",s:"Go to",i:UI_I.chart,run:()=>go("analytics")},{t:"Connections",s:"Go to",i:UI_I.sparkle,run:()=>go("connections")},
     {t:"Settings",s:"Go to",i:UI_I.sliders,run:()=>go("settings")},
     {t:"Start review queue",s:"Action",i:UI_I.star,run:()=>{go("learn/topics");setTimeout(()=>{const q=reviewQueue();if(q.length)reviewModal(q[0]);},120);}},
-    {t:"GRE drill",s:"Action",i:UI_I.target,run:()=>{go("learn/topics");setTimeout(greDrillModal,120);}},
+    {t:"Problem flashcards",s:"Action",i:UI_I.target,run:()=>{go("learn/topics");setTimeout(greDrillModal,120);}},
     {t:"Log calculation run",s:"Create",i:UI_I.flask,run:()=>{go("lab");setTimeout(()=>calcRunModal(null),120);}},
     {t:"Start focus session",s:"Action",i:UI_I.play,run:()=>go("focus")},
     {t:"Open flip clock",s:"Action",i:UI_I.clock,run:()=>openClock("clock")},

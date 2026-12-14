@@ -8,7 +8,7 @@ const ENTITY_KINDS=["habits","tasks","projects","notes","focusSessions","timelin
   "breaks","presentations","quantumPaths","quantumTopics","quantumSkills","quantumExercises","quantumProjects","quantumExperiments","quantumReviews","trash"];
 function idbReq(rq){return new Promise((res,rej)=>{rq.onsuccess=()=>res(rq.result);rq.onerror=()=>rej(rq.error||new Error("indexeddb"));});}
 const DB_KINDS=ENTITY_KINDS.filter(k=>k!=="trash");
-const PREF_KEYS=["theme","scoreWeights","identity","roles","focusAreas","preferredStudy","deepWorkTarget","studyTarget","waterTarget","showScore","onboarded","water","blocksDate","trash","retention","lastExternalBackup","lastVerified","motion","navOpen","clock","quantum","schemaVersion","weeklyPlan","monthlyPlan","reading","restDays","countdowns","workHours","dayEnd","breakPrefs","highlights","insDismiss","grad"];
+const PREF_KEYS=["theme","scoreWeights","identity","roles","focusAreas","preferredStudy","deepWorkTarget","studyTarget","waterTarget","showScore","onboarded","water","blocksDate","trash","retention","lastExternalBackup","lastVerified","motion","navOpen","clock","quantum","schemaVersion","weeklyPlan","monthlyPlan","reading","restDays","countdowns","workHours","dayEnd","breakPrefs","highlights","insDismiss","grad","gre","greSession"];
 const DB={
   db:null,available:false,NAME:"habitus-os",VER:3, /* v3: quantum + breaks + presentations stores */
   kstore:k=>"k_"+k,
@@ -170,6 +170,47 @@ function emergencyMirror(){
 }
 window.addEventListener("beforeunload",emergencyMirror);
 /* Applications (v5.12): programs, professors, recommenders and the statement, one synced preference */
+/* Physics GRE trainer (js/gre.js). Synced: answers, practice-test scores, review
+   cards, your own questions. Kept on this device only: the set in progress. */
+const GRE_AREA_IDS=["cm","em","ow","th","qm","at","sr","lab","sp"];
+const GRE_WHY_IDS=["concept","algebra","misread","time","guess"];
+function normGre(g){
+  g=g&&typeof g==="object"?g:{};
+  const isD=v=>typeof v==="string"&&/^\d{4}-\d\d-\d\d$/.test(v);
+  const str=(v,n)=>String(v==null?"":v).slice(0,n);
+  const out={testDate:isD(g.testDate)?g.testDate:"",target:clamp(30,100,Math.round(+g.target||70)),
+    pace:clamp(30,300,Math.round(+g.pace||103)),lastSid:str(g.lastSid,40)};
+  out.answers=(Array.isArray(g.answers)?g.answers:[]).filter(a=>a&&typeof a==="object"&&typeof a.q==="string"&&GRE_AREA_IDS.includes(a.area))
+    .slice(-1000).map(a=>({sid:str(a.sid,40),q:str(a.q,40),area:a.area,ok:!!a.ok,c:Number.isInteger(a.c)?clamp(-1,4,a.c):-1,
+      sec:clamp(0,7200,Math.round(+a.sec||0)),at:isD(a.at)?a.at:"",mode:["drill","mixed","mock","review"].includes(a.mode)?a.mode:"drill",
+      why:GRE_WHY_IDS.includes(a.why)?a.why:""}));
+  out.mocks=(Array.isArray(g.mocks)?g.mocks:[]).filter(m=>m&&typeof m==="object"&&isD(m.date)).slice(-100).map(m=>{
+    const total=clamp(1,200,Math.round(+m.total||1)),correct=clamp(0,total,Math.round(+m.correct||0));
+    return{id:str(m.id,40)||uid(),date:m.date,correct,total,pct:Math.round(correct/total*100),min:clamp(0,600,Math.round(+m.min||0)),
+      source:m.source==="official"?"official":"habitus",name:str(m.name,80)};});
+  out.cards={};
+  const cards=g.cards&&typeof g.cards==="object"?g.cards:{};
+  for(const k of Object.keys(cards).slice(0,1000)){const c=cards[k];if(!c||typeof c!=="object"||!isD(c.due))continue;
+    out.cards[str(k,40)]={due:c.due,ok:(Array.isArray(c.ok)?c.ok:[]).filter(isD).slice(-2)};}
+  out.custom=(Array.isArray(g.custom)?g.custom:[]).filter(q=>q&&typeof q==="object"&&GRE_AREA_IDS.includes(q.area)&&Array.isArray(q.choices)&&q.choices.length===5)
+    .slice(0,100).map(q=>({id:str(q.id,40)||("c-"+uid()),area:q.area,stem:str(q.stem,1500),choices:q.choices.map(c=>str(c,300)),
+      answer:clamp(0,4,Math.round(+q.answer||0)),explain:str(q.explain,1500),source:str(q.source,120)}));
+  return out;
+}
+/* the set in progress; null when none */
+function normGreSession(s){
+  if(!s||typeof s!=="object"||!["drill","mixed","mock","review"].includes(s.mode)||!Array.isArray(s.qids)||!s.qids.length)return null;
+  const qids=s.qids.filter(q=>typeof q==="string").slice(0,100).map(q=>q.slice(0,40));
+  const isPerm=p=>Array.isArray(p)&&p.length===5&&[0,1,2,3,4].every(i=>p.includes(i));
+  const order={},picks={};
+  for(const q of qids){
+    const o=s.order&&s.order[q];order[q]=isPerm(o)?o.slice():[0,1,2,3,4];
+    const p=s.picks&&s.picks[q];
+    if(p&&typeof p==="object")picks[q]={c:Number.isInteger(p.c)?clamp(-1,4,p.c):-1,sec:clamp(0,7200,Math.round(+p.sec||0)),flag:!!p.flag,done:!!p.done};
+  }
+  return{id:String(s.id||uid()).slice(0,40),mode:s.mode,area:GRE_AREA_IDS.includes(s.area)?s.area:"",qids,order,picks,
+    i:clamp(0,qids.length-1,Math.round(+s.i||0)),startedAt:+s.startedAt||Date.now(),endsAt:+s.endsAt||0,revealed:!!s.revealed};
+}
 function normGrad(g){
   g=g&&typeof g==="object"?g:{};
   const str=(v,n)=>typeof v==="string"?v.slice(0,n):"",day=v=>typeof v==="string"&&/^\d{4}-\d\d-\d\d$/.test(v)?v:"";
@@ -263,6 +304,7 @@ function normalizeState(st){
      longAfter:clamp(30,480,Math.round(+br.longAfter)||90)};
    st.insDismiss=st.insDismiss&&typeof st.insDismiss==="object"?st.insDismiss:{};
    st.grad=normGrad(st.grad);
+   st.gre=normGre(st.gre);st.greSession=normGreSession(st.greSession);
    const hl=st.highlights&&typeof st.highlights==="object"?st.highlights:{};
    st.highlights={};
    for(const k of Object.keys(hl).filter(k=>/^\d{4}-\d\d-\d\d$/.test(k)).sort().slice(-120)){
@@ -537,7 +579,7 @@ function validateFields(k,it){
     case "books":R.push(chk("title",v=>vStr(v,300),true),chk("author",v=>vStr(v,200)),chk("status",v=>["queued","reading","done","paused"].includes(v)),chk("progress",v=>vNum(v,0,100)),
       chk("totalPages",v=>vNum(v,0,100000)),chk("pagesRead",v=>vNum(v,0,100000)),chk("startedOn",vDate),chk("finishedOn",vDate));break;
     case "topics":R.push(chk("name",v=>vStr(v,200),true),chk("subject",v=>vStr(v,80)),chk("parentId",vId),chk("mastery",v=>vNum(v,0,100)),chk("confidence",v=>vNum(v,1,5)),chk("notes",v=>vStr(v,20000)),chk("lastReviewed",vDate),chk("nextReview",vDate),chk("reviewCount",v=>vNum(v,0,100000)),chk("ease",v=>vNum(v,1,10)),chk("prevInterval",v=>vNum(v,0,3650)),chk("stage",v=>["learning","practicing","review","mastered"].includes(v)),chk("formulas",vArr));break;
-    case "problems":R.push(chk("topicId",vId),chk("subject",v=>vStr(v,120)),chk("source",v=>vStr(v,300)),chk("statement",v=>vStr(v,5000)),chk("attempt",v=>vStr(v,10000)),chk("errorCat",v=>vStr(v,60)),chk("lesson",v=>vStr(v,10000)),chk("status",v=>["open","reviewed","mastered"].includes(v)),chk("difficulty",v=>vNum(v,1,5)),chk("date",vDate),chk("lastReviewed",vDate),chk("nextReview",vDate),chk("reviewCount",v=>vNum(v,0,100000)),chk("ease",v=>vNum(v,1,10)),chk("attempts",vArr));break;
+    case "problems":R.push(chk("greArea",v=>v===""||GRE_AREA_IDS.includes(v)),chk("topicId",vId),chk("subject",v=>vStr(v,120)),chk("source",v=>vStr(v,300)),chk("statement",v=>vStr(v,5000)),chk("attempt",v=>vStr(v,10000)),chk("errorCat",v=>vStr(v,60)),chk("lesson",v=>vStr(v,10000)),chk("status",v=>["open","reviewed","mastered"].includes(v)),chk("difficulty",v=>vNum(v,1,5)),chk("date",vDate),chk("lastReviewed",vDate),chk("nextReview",vDate),chk("reviewCount",v=>vNum(v,0,100000)),chk("ease",v=>vNum(v,1,10)),chk("attempts",vArr));break;
     case "calcRuns":R.push(chk("projectId",vId),chk("code",v=>vStr(v,40)),chk("version",v=>vStr(v,40)),chk("structure",v=>vStr(v,200)),chk("method",v=>vStr(v,300)),chk("cutoff",v=>vNum(v,0,100000)),chk("kgrid",v=>vStr(v,40)),chk("convCrit",v=>vStr(v,300)),chk("status",v=>["queued","running","converged","failed"].includes(v)),chk("energy",v=>vNum(v,-1e12,1e12)),chk("outputPath",v=>vStr(v,500)),chk("result",v=>vStr(v,2000)),chk("notes",v=>vStr(v,20000)),chk("date",vDate),chk("wallTime",v=>vStr(v,60)),chk("errorMessage",v=>vStr(v,5000)),chk("machine",v=>vStr(v,200)),chk("xc",v=>vStr(v,120)),chk("pseudo",v=>vStr(v,200)),chk("spin",v=>vStr(v,120)),chk("soc",v=>typeof v==="boolean"));break;
     case "papers":R.push(chk("title",v=>vStr(v,500),true),chk("authors",v=>vStr(v,500)),chk("year",v=>vNum(v,1800,2100)),chk("venue",v=>vStr(v,300)),chk("url",v=>vStr(v,1000)),chk("status",v=>["to-read","reading","read"].includes(v)),chk("rating",v=>vNum(v,0,5)),chk("relevance",v=>vNum(v,1,5)),chk("keyFindings",v=>vStr(v,5000)),chk("projectId",vId),chk("notes",v=>vStr(v,20000)),chk("doi",v=>vStr(v,200)),chk("citationKey",v=>vStr(v,120)),chk("journal",v=>vStr(v,300)),chk("volume",v=>vStr(v,60)),chk("pages",v=>vStr(v,60)),chk("material",v=>vStr(v,300)),chk("method",v=>vStr(v,300)),chk("numericalResult",v=>vStr(v,500)),chk("limitation",v=>vStr(v,5000)),chk("quote",v=>vStr(v,5000)),chk("readDate",vDate));break;
     case "manuscripts":R.push(chk("title",v=>vStr(v,300),true),chk("projectId",vId),chk("stage",v=>["idea","outline","draft","revision","submitted","published"].includes(v)),chk("target",v=>vStr(v,300)),chk("notes",v=>vStr(v,20000)),chk("updated",vDate));break;
@@ -1220,6 +1262,7 @@ async function boot(){
     }else{Persist.soon();}
   }
   try{const h=await DB.getMeta("health");if(h)Object.assign(Health,h);}catch(e){hwarn("durability.boot",e);}
+  if(typeof greRestoreStash==="function")greRestoreStash(); /* a GRE set answered just before a reload */
   applyTheme();applyMotion();
   if(window.Cloud&&Cloud.enabled&&window.__fbApi){
     try{await Cloud.afterLocalBoot();}catch(e){Diag.log("cloud","afterLocalBoot",e.message);}

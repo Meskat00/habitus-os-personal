@@ -33,10 +33,13 @@ const shell = [...shellBlock.matchAll(/"([^"]+)"/g)].map((m) => m[1]);
 if (!shell.length) problems.push("sw.js: could not read APP_SHELL");
 for (const f of shell) if (f !== "./" && !has(f)) problems.push(`sw.js caches a missing file: ${f}`);
 
+/* scripts may also load a file later, when it is first needed (the GRE question bank) */
+const scripts = readdirSync(join(root, "js")).filter((f) => /\.m?js$/.test(f)).map((f) => read(`js/${f}`)).join("\n");
 for (const dir of ["js", "css"]) {
   for (const f of readdirSync(join(root, dir))) {
     const rel = `./${dir}/${f}`;
-    const loaded = index.includes(`"${rel}"`) || index.includes(`"${rel}?`) || read("offline.html").includes(`"${rel}"`) || read("clock.html").includes(`"${rel}?`);
+    const lazy = scripts.includes(`"${rel}"`) || scripts.includes(`"${rel}?`);
+    const loaded = lazy || index.includes(`"${rel}"`) || index.includes(`"${rel}?`) || read("offline.html").includes(`"${rel}"`) || read("clock.html").includes(`"${rel}?`);
     if (!loaded) problems.push(`${rel} is not loaded by any page`);
     if (!shell.includes(rel)) problems.push(`${rel} is not in the service worker's APP_SHELL`);
   }
