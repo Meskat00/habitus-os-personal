@@ -96,7 +96,7 @@ describe("new preferences", () => {
       ev(`(()=>{const st=normalizeState({workHours:{start:-5,end:9999},dayEnd:99999,
       breakPrefs:{between:999,long:-1,longAfter:1},
       highlights:Object.fromEntries(Array.from({length:200},(_,i)=>["2025-01-"+String(i%28+1).padStart(2,"0")+"-"+i,{title:"x"}]))});
-      return [st.workHours,st.dayEnd,st.breaks,Object.keys(st.highlights).length];})()`);
+      return [st.workHours,st.dayEnd,st.breakPrefs,Object.keys(st.highlights).length];})()`);
     expect(out[0]).toEqual({ start: 0, end: 1440 });
     expect(out[1]).toBe(1440);
     expect(out[2].between).toBe(60);
