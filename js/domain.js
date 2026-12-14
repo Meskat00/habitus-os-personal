@@ -72,7 +72,9 @@ function toggleHabit(id){
   Regions.habits();Regions.dashScore();Regions.dashStats();Regions.dashToday();updateMiniScore();
 }
 function countUp(el,target,dec){
-  dec=dec||0;const dur=900,t0=performance.now();
+  dec=dec||0;
+  if(document.documentElement.dataset.motionEffective==="reduced"){el.textContent=(+target||0).toFixed(dec);return;}
+  const dur=900,t0=performance.now();
   function fr(t){const p=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-p,3);
     el.textContent=(target*e).toFixed(dec);
     if(p<1)requestAnimationFrame(fr);}
