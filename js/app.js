@@ -276,7 +276,8 @@ const Actions={
   "toggle-area":(el,ds)=>{const a=ds.v;commit("toggle-area",()=>{const i=S.focusAreas.indexOf(a);i>=0?S.focusAreas.splice(i,1):S.focusAreas.push(a);});const on=S.focusAreas.includes(a);el.classList.toggle("sel",on);el.setAttribute("aria-pressed",String(on));},
   "score-formula":()=>alignmentFormulaModal(),
   "record-open":(el,ds)=>{Modal.close();setTimeout(()=>openRecord(ds.kind,ds.id),60);},
-  "nav-group":(el,ds)=>{const g=ds.g;S.navOpen[g]=!S.navOpen[g];commit("nav-group",()=>{});renderNav();},
+  /* one place open at a time: opening a place closes the others */
+  "nav-group":(el,ds)=>{const g=ds.g,was=!!S.navOpen[g];for(const k of Object.keys(S.navOpen))S.navOpen[k]=false;S.navOpen[g]=!was;commit("nav-group",()=>{});renderNav();},
   "role-add":()=>{const inp=$("#roleNew"),v=(inp.value||"").trim();if(v&&!S.roles.includes(v)){commit("role-add",()=>S.roles.push(v));render();}},
   "area-add":()=>{const inp=$("#areaNew"),v=(inp.value||"").trim();if(v&&!S.focusAreas.includes(v)){commit("area-add",()=>S.focusAreas.push(v));render();}},
   "data-export":()=>exportModal(),
@@ -449,7 +450,7 @@ document.addEventListener("submit",e=>{
     commit("quick-add",()=>{S.tasks.unshift({id:uid(),title,priority:q.priority,due:q.due,top:q.top,done:false,doneDate:"",createdAt:dayKey()});});
     e.target.reset();const hint=$("#quickAddHint");if(hint)hint.textContent="";
     Regions.tasks();Regions.dashStats();Regions.dashScore();updateMiniScore();
-    toast(q.parsed?"Task added · "+quickAddSummary(q):"Task added");
+    toast(q.due===""?"Added to Inbox":q.parsed?"Task added · "+quickAddSummary(q):"Task added");
   }
 });
 document.addEventListener("change",e=>{
@@ -663,13 +664,13 @@ function endFocusSession(finished){
 ================================================================ */
 const Cmdk={
   cmds:[
-    {t:"Today",s:"Go to",i:UI_I.sunrise,run:()=>go("today")},{t:"Focus Mode",s:"Go to",i:UI_I.focus,run:()=>go("focus")},
+    {t:"Today",s:"Go to",i:UI_I.sunrise,run:()=>go("today")},{t:"Focus",s:"Go to",i:UI_I.focus,run:()=>go("focus")},
     {t:"Planner",s:"Go to",i:UI_I.calendar,run:()=>go("planner")},{t:"Tasks",s:"Go to",i:UI_I.check,run:()=>go("tasks")},
-    {t:"Habits",s:"Go to",i:UI_I.focus,run:()=>go("habits")},{t:"Research Workspace",s:"Go to",i:UI_I.atom,run:()=>go("research/projects")},
-    {t:"Concept Notes",s:"Go to",i:UI_I.pen,run:()=>go("notes")},{t:"Daily Journal",s:"Go to",i:UI_I.quote,run:()=>go("journal")},
-    {t:"Weekly Review",s:"Go to",i:UI_I.history,run:()=>go("review")},{t:"Goals",s:"Go to",i:UI_I.target,run:()=>go("goals")},
-    {t:"Resource Hub",s:"Go to",i:UI_I.book,run:()=>go("resources")},{t:"Studio",s:"Go to",i:UI_I.clapper,run:()=>go("studio")},
-    {t:"Learn",s:"Go to",i:UI_I.grad,run:()=>go("learn/topics")},{t:"Lab",s:"Go to",i:UI_I.flask,run:()=>go("lab")},
+    {t:"Habits",s:"Go to",i:UI_I.focus,run:()=>go("habits")},{t:"Projects",s:"Go to",i:UI_I.atom,run:()=>go("research/projects")},
+    {t:"Concept notes",s:"Go to",i:UI_I.pen,run:()=>go("notes")},{t:"Journal",s:"Go to",i:UI_I.quote,run:()=>go("journal")},
+    {t:"Weekly review",s:"Go to",i:UI_I.history,run:()=>go("review")},{t:"Goals",s:"Go to",i:UI_I.target,run:()=>go("goals")},
+    {t:"Resource Hub",s:"Go to",i:UI_I.book,run:()=>go("resources")},{t:"Content Studio",s:"Go to",i:UI_I.clapper,run:()=>go("studio")},
+    {t:"Topics",s:"Go to",i:UI_I.grad,run:()=>go("learn/topics")},{t:"Calculations",s:"Go to",i:UI_I.flask,run:()=>go("lab")},
     {t:"Analytics",s:"Go to",i:UI_I.chart,run:()=>go("analytics")},{t:"Connections",s:"Go to",i:UI_I.sparkle,run:()=>go("connections")},
     {t:"Settings",s:"Go to",i:UI_I.sliders,run:()=>go("settings")},
     {t:"Start review queue",s:"Action",i:UI_I.star,run:()=>{go("learn/topics");setTimeout(()=>{const q=reviewQueue();if(q.length)reviewModal(q[0]);},120);}},
@@ -685,11 +686,11 @@ const Cmdk={
     {t:"Open stopwatch",s:"Action",i:UI_I.timer,run:()=>openClock("stopwatch")},
     {t:"New task",s:"Create",i:UI_I.plus,run:()=>{go("tasks");setTimeout(taskModal,90);}},
     {t:"New habit",s:"Create",i:UI_I.plus,run:()=>{go("habits");setTimeout(habitModal,90);}},
-    {t:"Add timeline block",s:"Create",i:UI_I.plus,run:()=>{go("planner");setTimeout(blockModal,90);}},
+    {t:"New block",s:"Create",i:UI_I.plus,run:()=>{go("planner");setTimeout(blockModal,90);}},
     {t:"New concept note",s:"Create",i:UI_I.plus,run:()=>{go("notes");setTimeout(noteModal,90);}},
     {t:"New goal",s:"Create",i:UI_I.plus,run:()=>{go("goals");setTimeout(goalModal,90);}},
     {t:"Add book",s:"Create",i:UI_I.plus,run:()=>{go("resources");setTimeout(bookModal,90);}},
-    {t:"Open Quantum Computing",s:"Go to",i:UI_I.atom,run:()=>go("learn/quantum")},
+    {t:"Quantum Computing",s:"Go to",i:UI_I.atom,run:()=>go("learn/quantum")},
     {t:"Add Quantum topic",s:"Create",i:UI_I.plus,run:()=>{go("learn/quantum");setTimeout(()=>qTopicModal(null),120);}},
     {t:"Start Quantum Focus",s:"Action",i:UI_I.play,run:()=>{go("learn/quantum");setTimeout(()=>qFocusModal(null),120);}},
     {t:"Open quantum review queue",s:"Action",i:UI_I.repeat,run:()=>{go("learn/quantum");setTimeout(()=>{quantumTab="reviews";QuantumWorkspace.render();},120);}},
@@ -766,7 +767,7 @@ const Onboarding={
     const d=this.data,n=this.steps();
     const bar=Array.from({length:n},(_,i)=>`<i class="${i<=d.step?"on":""}" aria-hidden="true"></i>`).join("");
     let body="";
-    if(d.step===0)body=`<div class="ob-eyebrow">Step 1 of ${n} · Identity</div><h2 class="font-display">Who are <span class="grad">you</span> becoming?</h2><p class="ob-sub">Habits follow identity. Write it as a fact, not a wish.</p><label class="f" for="obId">I am…</label><input class="input" id="obId" value="${esc(d.identity)}" placeholder="e.g. I am a disciplined researcher"/>`;
+    if(d.step===0)body=`<p class="ob-promise font-display">${HABITUS_PROMISE}</p><div class="ob-eyebrow">Step 1 of ${n} · Identity</div><h2 class="font-display">Who are <span class="grad">you</span> becoming?</h2><p class="ob-sub">Habits follow identity. Write it as a fact, not a wish.</p><label class="f" for="obId">I am…</label><input class="input" id="obId" value="${esc(d.identity)}" placeholder="e.g. I am a disciplined researcher"/>`;
     else if(d.step===1)body=`<div class="ob-eyebrow">Step 2 of ${n} · Roles</div><h2 class="font-display">Which <span class="grad">roles</span> matter now?</h2><p class="ob-sub">Pick every hat you wear. These shape your dashboard and focus areas.</p><div class="chips" id="obRoles" role="group" aria-label="Roles">${[...new Set([...OB_ROLES,...S.roles])].map(r=>`<button type="button" class="chip ${d.roles.has(r)?"sel":""}" data-r="${esc(r)}" aria-pressed="${d.roles.has(r)}">${esc(r)}</button>`).join("")}</div><div class="ob-hint">Tap to toggle. Your existing roles are already selected.</div>`;
     else if(d.step===2)body=`<div class="ob-eyebrow">Step 3 of ${n} · Focus areas</div><h2 class="font-display">Where does <span class="grad">attention</span> go?</h2><p class="ob-sub">Your deep-work subjects and planning domains.</p><div class="chips" id="obAreas" role="group" aria-label="Focus areas">${[...new Set([...OB_AREAS,...S.focusAreas])].map(a=>`<button type="button" class="chip ${d.areas.has(a)?"sel":""}" data-a="${esc(a)}" aria-pressed="${d.areas.has(a)}">${esc(a)}</button>`).join("")}</div>`;
     else if(d.step===3)body=`<div class="ob-eyebrow">Step 4 of ${n} · Deep work</div><h2 class="font-display">Daily <span class="grad">deep work</span> target</h2><p class="ob-sub">The non-negotiable minutes of real focus per day.</p><div class="dur-big mono"><span id="obDeepO">${d.deep}</span><small> min / day</small></div><div class="slider-row" style="max-width:420px"><input type="range" id="obDeep" min="15" max="300" step="15" value="${d.deep}" aria-label="Deep work target minutes"/></div>`;

@@ -297,6 +297,13 @@ function gaCountdowns(){
   return gaG().programs.filter(p=>gaOpen(p)&&p.deadline&&gaDays(p.deadline)>=0)
     .map(p=>({id:"ga-"+p.id,title:`${p.school} deadline`,date:p.deadline,app:true}));
 }
+/* Today's hero card: a chip when a deadline is 7 days away or closer ("UC Berkeley in 1 day"). */
+function gaHeroChipHTML(){
+  const p=gaG().programs.filter(p=>gaOpen(p)&&p.deadline&&gaDays(p.deadline)>=0&&gaDays(p.deadline)<=7).sort(gaByDeadline)[0];
+  if(!p)return "";
+  const n=gaDays(p.deadline);
+  return `<button type="button" class="ga-hero-chip" data-route="apps"><span aria-hidden="true">${NAV_ICONS.apps}</span>${esc(p.school)} ${n===0?"due today":`in ${n} day${n===1?"":"s"}`}</button>`;
+}
 function gaTodayHTML(){
   const g=gaG();if(!g.programs.length)return "";
   const due=gaDue().slice(0,3);

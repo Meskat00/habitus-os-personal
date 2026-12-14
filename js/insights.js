@@ -156,7 +156,7 @@ function wkSummary(weekStart){
     domains:top,
     mits:mitList.filter(m=>m.done).length,mitsSet:mitList.length,
     mustWins:S.tasks.filter(t=>t.mustWin&&t.done&&days.includes(t.doneDate)).length,
-    highlights:days.filter(k=>S.highlights&&S.highlights[k]&&S.highlights[k].done).length,
+    highlights:days.filter(k=>oneThingDoneOn(k)).length,
     avgQuality:qs.length?Math.round(insAvg(qs)):null,
     bestDay:perDay.sort((a,b)=>b.min-a.min)[0],
     slipped:slipTop?{domain:slipTop[0],count:slipTop[1]}:null};
@@ -167,8 +167,8 @@ function wkText(w){
   const lines=[`My week in review (${fmtD(w.days[0])} – ${fmtD(w.days[6])}${w.partial?", so far":""})`,
     `Focus: ${(w.focusMin/60).toFixed(1)} hours`+(w.changePct==null?"":` (${w.changePct>=0?"+":""}${w.changePct}% vs ${wkVs(w)})`)];
   if(w.domains.length)lines.push("By area: "+w.domains.map(d=>`${d[0]} ${(d[1]/60).toFixed(1)}h`).join(", "));
-  lines.push((w.mitsSet?`Weekly MITs done: ${w.mits} of ${w.mitsSet}`:`Must-win tasks done: ${w.mustWins}`)+
-    ` · Highlights done: ${w.highlights} of ${wkPlural(w.elapsed,"day")}`);
+  lines.push((w.mitsSet?`This week's top 3: ${w.mits} of ${w.mitsSet} done`:`This week's top 3: not set`)+
+    ` · Today's one thing done on ${w.highlights} of ${wkPlural(w.elapsed,"day")}`);
   if(w.avgQuality!=null)lines.push(`Average focus quality: ${w.avgQuality} (${fqLabel(w.avgQuality)})`);
   if(w.bestDay&&w.bestDay.min)lines.push(`Best day: ${fmtD(w.bestDay.date)} (${(w.bestDay.min/60).toFixed(1)}h)`);
   if(w.slipped)lines.push(`Most slipped: ${w.slipped.domain} (${wkPlural(w.slipped.count,"planned block")} not done)`);
@@ -225,9 +225,9 @@ function wkCardHTML(compact,weekStart){
     <span class="sub">${fmtD(w.days[0])} – ${fmtD(w.days[6])}${w.partial?` · ${wkPlural(w.elapsed,"day")} so far`:""}</span></div>
     <div class="pva-stats ins-stats">
       ${tile("Focus",`${(w.focusMin/60).toFixed(1)}h`,focusSub)}
-      ${w.mitsSet?tile("Weekly MITs",`${w.mits} of ${w.mitsSet}`,"most important things")
-        :tile("Must-wins done",String(w.mustWins),w.partial?"this week so far":"this week")}
-      ${tile("Highlights",`${w.highlights} of ${w.elapsed}`,w.partial?"days so far":"days")}
+      ${w.mitsSet?tile("This week's top 3",`${w.mits} of ${w.mitsSet}`,"done")
+        :tile("This week's top 3","—","not set yet")}
+      ${tile("One thing done",`${w.highlights} of ${w.elapsed}`,w.partial?"days so far":"days")}
       ${tile("Focus quality",w.avgQuality==null?"—":String(w.avgQuality),w.avgQuality==null?"needs a 30+ min day":fqLabel(w.avgQuality)+" on average")}
       ${tile("Best day",best?fmtD(best.date):"—",best?`${(best.min/60).toFixed(1)}h focus`:"no focus yet")}
     </div>

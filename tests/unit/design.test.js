@@ -52,9 +52,31 @@ describe("navigation groups", () => {
     }
   });
 
-  it("keeps the daily screens in the always-open group", () => {
-    expect(ev('navGroupFor("planner").always')).toBe(true);
-    expect(ev('navGroupFor("focus").always')).toBe(true);
+  it("has six places, each with a question, and Focus is a button rather than a place", () => {
+    expect(ev("NAV.map(g=>g.group)")).toEqual(["Today", "Plan", "Study", "Applications", "Create", "Reflect"]);
+    expect(ev("NAV.every(g=>g.q&&g.key)")).toBe(true);
+    expect(ev('navGroupFor("planner").group')).toBe("Plan");
+    expect(ev('navGroupFor("inbox").group')).toBe("Plan");
+    expect(ev('navGroupFor("research/calculations").group')).toBe("Applications");
+    expect(ev('navGroupFor("focus")')).toBeUndefined();
+  });
+
+  it("opens only the current place in the sidebar", () => {
+    ev('S.theme.nav="full";go("learn/topics")');
+    const open = [...win.document.querySelectorAll("#nav .nav-group")]
+      .filter((g) => g.querySelector(".nav-btn") && !g.classList.contains("nav-group-single"))
+      .map((g) => g.dataset.place);
+    expect(open).toEqual(["Study"]);
+    ev('go("today")');
+  });
+
+  it("titles each page exactly as its sidebar label", () => {
+    for (const [r, label] of [["inbox", "Inbox"], ["review", "Weekly review"], ["tasks", "Tasks"], ["apps", "Applications"]]) {
+      ev(`go(${JSON.stringify(r)})`);
+      expect(win.document.querySelector("#view h1").textContent.trim(), r).toBe(label);
+      expect(ev(`navItemFor(${JSON.stringify(r)}).label`)).toBe(label);
+    }
+    ev('go("today")');
   });
 });
 
@@ -91,7 +113,7 @@ describe("every screen renders", () => {
     ev('go("planner")');
     expect(win.document.querySelector('#plPlanMenu [data-action="pd-open-plan"]')).not.toBeNull();
     expect(win.document.querySelector('.tl-card-head [data-action="pl-zoom"][data-v="compact"]').textContent).toBe("Compact");
-    expect(win.document.querySelector("#plIntent summary").textContent).toContain("MITs");
+    expect(win.document.querySelector("#plIntent summary").textContent).toContain("This week's top 3");
   });
 
   it("shows the Insights tabs on all four sections", () => {

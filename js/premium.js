@@ -22,16 +22,17 @@ function qaWeekday(word,anchored){
   if(anchored&&w in QA_SHORT)return QA_SHORT[w];
   return -1;
 }
-function parseQuickAdd(text,today){
+/* opts.inbox: with no date phrase the task has no date (it goes to the Inbox). */
+function parseQuickAdd(text,today,opts){
   const base=today instanceof Date?new Date(today.getFullYear(),today.getMonth(),today.getDate()):new Date(new Date().setHours(0,0,0,0));
   let s=" "+String(text||"").replace(/\s+/g," ").trim()+" ";
-  let priority="med",top=false,due=dayKey(base),dateLabel="";
+  let priority="med",top=false,due=opts&&opts.inbox?"":dayKey(base),dateLabel="";
   const cut=(re,fn)=>{const m=s.match(re);if(!m)return false;fn(m);s=s.replace(re," ").replace(/ {2,}/g," ");return true;};
   /* priority */
   cut(/ !(high|hi|h|1)(?= )/i,()=>{priority="high";})||
   cut(/ !(low|lo|l|3)(?= )/i,()=>{priority="low";})||
   cut(/ !(medium|med|m|2)(?= )/i,()=>{priority="med";});
-  cut(/ (\*|!top)(?= )/i,()=>{top=true;});
+  cut(/ (\*|!top)(?= )/i,()=>{priority="high";}); /* "top priority" is now just high priority */
   /* dates: the first phrase found wins */
   const pre="(?:(?:on|by|due) )?";
   const done=
@@ -262,11 +263,14 @@ function premiumSettingsHTML(){
 
 /* ---------- keyboard shortcuts ---------- */
 const SHORTCUTS=[
-  ["?","Show this list"],["Ctrl/⌘ K","Command palette"],["/","Command palette"],["n","New task"],["q","Jump to quick add"],
-  ["g then t","Today"],["g then f","Focus"],["g then p","Planner"],["g then k","Tasks"],["g then h","Habits"],
-  ["g then n","Notes"],["g then j","Journal"],["g then r","Weekly review"],["g then a","Applications"],["g then o","Analytics"],["g then b","Reading & Focus"],["g then s","Settings"],["g then m","Plan my day"],["g then i","Insights"]
+  ["g then t","Today"],["g then p","Plan (Planner)"],["g then s","Study (Quantum Computing)"],["g then a","Applications"],["g then c","Create (Content Studio)"],["g then r","Reflect (Journal)"],
+  ["f","Start focus on today's one thing"],["n","New item on this page"],["q","Quick add a task"],["m","Plan my day"],["d","Done, in the clock and focus screens"],
+  ["Ctrl/⌘ K","Command palette"],["/","Command palette"],["?","Show this list"],
+  ["g then x","Inbox"],["g then k","Tasks"],["g then h","Habits"],["g then n","Concept notes"],["g then j","Journal"],["g then w","Weekly review"],["g then i","Insights"],["g then o","Analytics"],["g then b","Reading & Focus"],["g then f","Focus"],["g then ,","Settings"]
 ];
-const GO_KEYS={t:"today",f:"focus",p:"planner",k:"tasks",h:"habits",n:"notes",j:"journal",r:"review",a:"apps",o:"analytics",b:"reading",s:"settings",i:"insights"};
+/* G then a place's letter opens that place's first page (js/views.js NAV). */
+const GO_KEYS={t:"today",p:"planner",s:"learn/quantum",a:"apps",c:"studio",r:"journal",
+  x:"inbox",f:"focus",k:"tasks",h:"habits",n:"notes",j:"journal",w:"review",o:"analytics",b:"reading",i:"insights",",":"settings"};
 function shortcutsModal(){
   openModal("Keyboard shortcuts","Work without the mouse.",
     `<div class="kbd-list">${SHORTCUTS.map(([k,v])=>`<div class="kv"><span class="k">${k.split(" then ").map(x=>`<kbd>${esc(x)}</kbd>`).join(" then ")}</span><span>${esc(v)}</span></div>`).join("")}</div>`,
@@ -291,8 +295,10 @@ function onPremiumKey(e){
   if(k==="?"){e.preventDefault();shortcutsModal();}
   else if(k==="/"){e.preventDefault();Cmdk.open();}
   else if(k==="g"){goPending=Date.now();}
-  else if(k==="n"){e.preventDefault();go("tasks");setTimeout(()=>taskModal(),90);}
-  else if(k==="q"){e.preventDefault();if(route!=="today")go("today");setTimeout(()=>{const i=$("#quickAdd input");if(i)i.focus();},90);}
+  else if(k==="n"){e.preventDefault();newOnThisPage();}
+  else if(k==="q"){e.preventDefault();quickAddModal();}
+  else if(k==="f"){e.preventDefault();focusOneThing();}
+  else if(k==="m"&&typeof pdOpen==="function"){e.preventDefault();pdOpen(dayKey());}
 }
 
 /* ---------- wiring (called once from js/boot.js) ---------- */

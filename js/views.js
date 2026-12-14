@@ -4,6 +4,7 @@
 ================================================================ */
 const navIcon=(paths)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
 const NAV_ICONS={
+  inbox:navIcon('<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>'),
   apps:navIcon('<path d="m22 9-10-5L2 9l10 5 10-5z"/><path d="M6 11.2V16c3.5 2.6 8.5 2.6 12 0v-4.8"/><path d="M22 9v6"/>'),
   today:navIcon('<path d="M12 3v3"/><path d="m5.6 5.6 2.2 2.2"/><path d="m18.4 5.6-2.2 2.2"/><path d="M7 18a5 5 0 0 1 10 0"/><path d="M3 18h18"/><path d="M2 22h20"/>'),
   planner:navIcon('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18"/><path d="M8 3v4"/><path d="M16 3v4"/><path d="M7 14h.01"/><path d="M12 14h.01"/><path d="M17 14h.01"/><path d="M7 17.5h.01"/><path d="M12 17.5h.01"/>'),
@@ -27,34 +28,35 @@ const NAV_ICONS={
   analytics:navIcon('<path d="M4 3v18h17"/><path d="M8 17v-5"/><path d="M12.5 17V7"/><path d="M17 17v-8"/>'),
   settings:navIcon('<path d="M4 7h9"/><circle cx="16" cy="7" r="2.4"/><path d="M20.5 7H18.4"/><path d="M4 17h3"/><circle cx="10" cy="17" r="2.4"/><path d="M20.5 17h-8.1"/>')
 };
-/* Daily is always open; the other groups open and close.
-   Settings lives in the sidebar footer, not in this list. */
+/* Settings lives in the sidebar footer, not in this list. */
+/* Six places, each answering one question. A page's title is exactly its label here.
+   Today is a single page; the other places open one at a time (the current one). */
 const NAV=[
-  {group:"Daily",always:true,children:[
-    {id:"today",icon:NAV_ICONS.today,label:"Today"},
+  {group:"Today",key:"t",single:true,q:"What do I do now?",children:[
+    {id:"today",icon:NAV_ICONS.today,label:"Today"}]},
+  {group:"Plan",key:"p",q:"When will I do it?",children:[
     {id:"planner",icon:NAV_ICONS.planner,label:"Planner"},
-    {id:"focus",icon:NAV_ICONS.focus,label:"Focus"},
-    {id:"habits",icon:NAV_ICONS.habits,label:"Habits"},
-    {id:"journal",icon:NAV_ICONS.journal,label:"Journal"}]},
-  {group:"PhD",children:[
-    {id:"apps",icon:NAV_ICONS.apps,label:"Applications"}]},
-  {group:"Work",children:[
+    {id:"inbox",icon:NAV_ICONS.inbox,label:"Inbox"},
     {id:"tasks",icon:NAV_ICONS.tasks,label:"Tasks"},
-    {id:"goals",icon:NAV_ICONS.goals,label:"Goals"}]},
-  {group:"Learn",children:[
+    {id:"goals",icon:NAV_ICONS.goals,label:"Goals"},
+    {id:"habits",icon:NAV_ICONS.habits,label:"Habits"}]},
+  {group:"Study",key:"s",q:"What am I learning?",children:[
     {id:"learn/quantum",icon:NAV_ICONS.quantum,label:"Quantum Computing"},
     {id:"learn/review",icon:NAV_ICONS.review,label:"Spaced review"},
     {id:"learn/topics",icon:NAV_ICONS.topics,label:"Topics"},
     {id:"learn/problems",icon:NAV_ICONS.problems,label:"Problems"},
-    {id:"resources",icon:NAV_ICONS.resources,label:"Resource Hub"},
-    {id:"notes",icon:NAV_ICONS.notes,label:"Concept Notes"}]},
-  {group:"Research & writing",children:[
+    {id:"notes",icon:NAV_ICONS.notes,label:"Concept notes"},
+    {id:"resources",icon:NAV_ICONS.resources,label:"Resource Hub"}]},
+  {group:"Applications",key:"a",q:"Where am I applying?",children:[
+    {id:"apps",icon:NAV_ICONS.apps,label:"Applications"},
     {id:"research/projects",icon:NAV_ICONS.workspace,label:"Projects"},
     {id:"research/calculations",icon:NAV_ICONS.calculations,label:"Calculations"},
-    {id:"research/manuscripts",icon:NAV_ICONS.manuscripts,label:"Manuscripts"},
+    {id:"research/manuscripts",icon:NAV_ICONS.manuscripts,label:"Manuscripts"}]},
+  {group:"Create",key:"c",q:"What am I making?",children:[
     {id:"studio",icon:NAV_ICONS.studio,label:"Content Studio"}]},
-  {group:"Reflect",children:[
-    {id:"review",icon:NAV_ICONS.weekly,label:"Weekly Review"},
+  {group:"Reflect",key:"r",q:"What is working?",children:[
+    {id:"journal",icon:NAV_ICONS.journal,label:"Journal"},
+    {id:"review",icon:NAV_ICONS.weekly,label:"Weekly review"},
     {id:"insights",icon:NAV_ICONS.analytics,label:"Insights",also:["analytics","reading","connections"]}]}
 ];
 /* Analytics, Connections and Reading & Focus are tabs of Insights; their routes still work. */
@@ -74,19 +76,19 @@ function renderNav(){
   const cur=route+(routeParam?"/"+routeParam:"");
   const curItem=navItemFor(cur);
   $("#nav").innerHTML=NAV.map(g=>{
-    const open=g.always||S.theme.nav==="icons"||!!S.navOpen[g.group];
+    const open=g.single||S.theme.nav==="icons"||!!S.navOpen[g.group];
     const items=open?g.children.map(c=>{
       const isActive=c===curItem&&(c.id===cur||!c.id.includes("/"));
-      return `<button class="nav-btn nav-sub ${isActive?"active":""}" data-route="${c.id}" title="${c.label}"${isActive?' aria-current="page"':""}><span class="ico" aria-hidden="true">${c.icon}</span><span class="txt">${c.label}</span></button>`;
+      const n=typeof navBadge==="function"?navBadge(c.id):0;
+      return `<button class="nav-btn nav-sub ${isActive?"active":""}" data-route="${c.id}" title="${c.label}"${isActive?' aria-current="page"':""}><span class="ico" aria-hidden="true">${c.icon}</span><span class="txt">${c.label}</span>${n?`<span class="nav-badge mono" aria-label="${n} waiting">${n}</span>`:""}</button>`;
     }).join(""):"";
-    const head=g.always
-      ?`<div class="nav-group-head nav-group-fixed"><span class="txt">${g.group}</span></div>`
-      :`<button class="nav-group-head ${open?"open":""}" data-action="nav-group" data-g="${g.group}" aria-expanded="${open}"><span class="txt">${g.group}</span><span class="chev" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5.5 9.5 6.5 6.5 6.5-6.5"/></svg></span></button>`;
-    return `<div class="nav-group${g.always?" nav-group-daily":""}">${head}<div class="nav-group-items">${items}</div></div>`;
+    const head=g.single?"":`<button class="nav-group-head ${open?"open":""}" data-action="nav-group" data-g="${g.group}" aria-expanded="${open}" title="${g.q}"><span class="txt">${g.group}</span><span class="chev" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5.5 9.5 6.5 6.5 6.5-6.5"/></svg></span></button>`;
+    return `<div class="nav-group${g.single?" nav-group-single":""}" data-place="${g.group}">${head}<div class="nav-group-items">${items}</div></div>`;
   }).join("");
   const sb=document.getElementById("navSettings");
   if(sb){const on=route==="settings";sb.classList.toggle("active",on);if(on)sb.setAttribute("aria-current","page");else sb.removeAttribute("aria-current");}
   navIndPlace();
+  if(typeof placesRender==="function")placesRender();
 }
 let NAV_IND=null; /* last place of the highlight, so the next one starts there and glides */
 function navIndPlace(){
@@ -151,7 +153,7 @@ function dashWaterHTML(){
 }
 function mustWinHTML(){
   const mw=S.tasks.filter(x=>x.mustWin&&!x.done).slice(0,3);
-  return mw.length?mw.map(taskRow).join(""):`<div class="sub">No must-wins set. <button class="btn btn-ghost btn-xs" data-action="goto" data-v="tasks">Add one →</button></div>`;
+  return mw.length?mw.map(taskRow).join(""):`<div class="sub">No one thing named yet.</div>`;
 }
 function dashHeatHTML(){
   if(!S.habits.length)return emptyHTML(UI_I.focus,"No habits yet.");
@@ -178,45 +180,51 @@ function todaySessHTML(){
   return `<h3>Today's sessions</h3><div class="sub" style="margin-bottom:.6rem">${todaySess.length?todaySess.length+" session(s) · "+todaySess.reduce((a,s)=>a+(+s.minutes||0),0)+" min":"No sessions yet today."}</div>
     <div id="dashSess">${todaySess.map(sessRowHTML).join("")}</div>`;
 }
-/* ---------- Today: decision-focused ---------- */
+/* ---------- Today: decision-focused ----------
+   The hero is today's one thing (js/places.js: oneThing). When it is done, or not
+   named yet, the hero shows the next planned block or the top open task. */
 function mustWinTask(){
-  const open=S.tasks.filter(x=>!x.done);
-  return open.find(x=>x.mustWin)||open.filter(x=>x.due&&x.due<=dayKey()).sort((a,b)=>(a.due||"").localeCompare(b.due||""))[0]||null;
+  const o=oneThing(dayKey());
+  return o&&o.taskId&&!o.done?byId(S.tasks,o.taskId):null;
 }
-function nextActionInfo(){
+function nextActionInfo(skipId){
   const t=dayKey(),nowMin=new Date().getHours()*60+new Date().getMinutes();
-  const mw=mustWinTask();
-  if(mw)return{label:mw.title,detail:"Must-win task"+(mw.due?` · due ${fmtD(mw.due)}`:""),taskId:mw.id};
-  const upcoming=S.timelineBlocks.filter(b=>b.date===t&&!b.done&&!b.logged&&b.start+b.dur>nowMin).sort((a,b)=>a.start-b.start)[0];
-  if(upcoming)return{label:upcoming.title,detail:`Scheduled ${minFmt(upcoming.start)} · ${upcoming.dur} min`,blockId:upcoming.id};
-  const top=S.tasks.filter(x=>!x.done).sort((a,b)=>({high:0,med:1,low:2}[a.priority]-{high:0,med:1,low:2}[b.priority]))[0];
-  if(top)return{label:top.title,detail:"Top open task",taskId:top.id};
-  return{label:"Nothing queued",detail:"Add a task or plan a block — or take a real break."};
+  const upcoming=S.timelineBlocks.filter(b=>b.date===t&&!b.done&&!b.logged&&b.start+b.dur>nowMin&&(!skipId||b.taskId!==skipId)).sort((a,b)=>a.start-b.start)[0];
+  if(upcoming)return{label:upcoming.title,detail:`${upcoming.start<=nowMin?"Now":"Next"} · ${minFmt(upcoming.start)}–${minFmt(upcoming.start+upcoming.dur)}`,blockId:upcoming.id,blockTask:upcoming.taskId||null};
+  /* dated work (due today or overdue) comes before Inbox items; then priority */
+  const top=S.tasks.filter(x=>!x.done&&x.id!==skipId&&(!x.due||x.due<=t)).sort((a,b)=>(a.due?0:1)-(b.due?0:1)||({high:0,med:1,low:2}[a.priority]-{high:0,med:1,low:2}[b.priority])||(a.due||"9").localeCompare(b.due||"9"))[0];
+  if(top)return{label:top.title,detail:top.due&&top.due<t?`Overdue since ${fmtD(top.due)}`:top.due===t?"Due today":"Top open task",taskId:top.id};
+  return{label:"Nothing queued",detail:"Add a task or plan a block, or take a real break."};
 }
-/* The next thing after today's must-win: a planned block, else the top open task. */
-function thenAfterInfo(mw){
-  const t=dayKey(),nowMin=new Date().getHours()*60+new Date().getMinutes();
-  const upcoming=S.timelineBlocks.filter(b=>b.date===t&&!b.done&&!b.logged&&b.start+b.dur>nowMin&&(!mw||b.taskId!==mw.id)).sort((a,b)=>a.start-b.start)[0];
-  if(upcoming)return{label:upcoming.title,detail:minFmt(upcoming.start)};
-  const top=S.tasks.filter(x=>!x.done&&(!mw||x.id!==mw.id)).sort((a,b)=>({high:0,med:1,low:2}[a.priority]-{high:0,med:1,low:2}[b.priority]))[0];
-  return top?{label:top.title,detail:""}:null;
+/* The next thing after today's one thing: a planned block, else the top open task. */
+function thenAfterInfo(skipId){
+  const n=nextActionInfo(skipId);
+  return n.blockId||n.taskId?{label:n.label,detail:n.blockId?minFmt(byId(S.timelineBlocks,n.blockId).start):""}:null;
 }
 function oneThingHTML(){
-  const mw=mustWinTask(),na=nextActionInfo();
-  const then=mw?thenAfterInfo(mw):null;
-  const title=mw?mw.title:na.label;
-  const start=mw?`data-action="f-start-task" data-id="${mw.id}"`:na.taskId?`data-action="f-start-task" data-id="${na.taskId}"`:na.blockId?`data-action="f-start-block" data-id="${na.blockId}"`:"";
-  const hasTarget=!!start;
-  return `<div class="card hero-card one-thing">
-    <div class="eyebrow">${UI_I.target} Today's one thing${mw?" · must-win":""}</div>
+  const one=oneThing(dayKey());
+  const live=one&&!one.done;
+  const na=live?null:nextActionInfo(one&&one.taskId);
+  const title=live?one.title:na.label;
+  const startAttr=live?(one.taskId?`data-action="f-start-task" data-id="${one.taskId}"`:`data-action="one-focus"`)
+    :na.taskId?`data-action="f-start-task" data-id="${na.taskId}"`:na.blockId?`data-action="f-start-block" data-id="${na.blockId}"`:"";
+  const then=live?thenAfterInfo(one.taskId):null;
+  const eyebrow=live?`${UI_I.target} Today's one thing`:one?`${UI_I.check} Today's one thing is done · next`:na.blockId||na.taskId?`${UI_I.target} Next up`:`${UI_I.target} Today's one thing`;
+  const doneBtn=live?`<button class="btn btn-ghost btn-sm" data-action="one-done">Mark done</button>`
+    :na.taskId?`<button class="btn btn-ghost btn-sm" data-action="toggle-task" data-id="${na.taskId}">Mark done</button>`:"";
+  const detailsId=live?one.taskId:na&&na.taskId;
+  return `<div class="card hero-card one-thing${one&&one.done?" is-done":""}">
+    <div class="eyebrow">${eyebrow}</div>
     <h2 class="font-display">${esc(title)}</h2>
-    ${!mw&&hasTarget?`<p class="then">${esc(na.detail)}</p>`:""}
+    ${!live&&startAttr?`<p class="then">${esc(na.detail)}</p>`:""}
+    ${live&&one.due&&one.due!==dayKey()?`<p class="then">${one.due<dayKey()?"Overdue since":"Due"} ${fmtD(one.due)}</p>`:""}
     ${then&&then.label!==title?`<p class="then">Then: ${esc(then.label)}${then.detail?` · ${esc(then.detail)}`:""}</p>`:""}
-    <div class="head-actions">${hasTarget
-      ?`<button class="btn btn-primary" ${start}>${UI_I.play} Start focus on this</button>
-        ${mw||na.taskId?`<button class="btn btn-ghost btn-sm" data-action="toggle-task" data-id="${mw?mw.id:na.taskId}">Mark done</button>
-        <button class="btn btn-ghost btn-sm" data-action="record-open" data-kind="tasks" data-id="${mw?mw.id:na.taskId}">Details</button>`:`<button class="btn btn-ghost btn-sm" data-route="planner">Open planner</button>`}`
-      :`<button class="btn btn-primary" data-action="add-task">${UI_I.plus} Name today's one thing</button>`}</div></div>`;
+    ${typeof gaHeroChipHTML==="function"?gaHeroChipHTML():""}
+    <div class="head-actions">${startAttr
+      ?`<button class="btn btn-primary" ${startAttr}>${UI_I.play} Start focus</button>${doneBtn}
+        ${detailsId?`<button class="btn btn-ghost btn-sm" data-action="record-open" data-kind="tasks" data-id="${detailsId}">Details</button>`:""}
+        <button class="btn btn-ghost btn-sm" data-action="one-set" data-d="${dayKey()}">${live?"Change":"Name today's one thing"}</button>`
+      :`<button class="btn btn-primary" data-action="one-set" data-d="${dayKey()}">${UI_I.plus} Name today's one thing</button>`}</div></div>`;
 }
 function alignMiniHTML(){
   const al=alignmentScore(new Date());
@@ -273,8 +281,8 @@ function atRiskHTML(){
 function tomorrowPreviewHTML(){
   const tm=dayKey(addDays(new Date(),1));
   const blocks=todayBlocksSorted(tm);
-  const mw=S.tasks.filter(x=>!x.done&&x.due===tm&&x.mustWin);
-  return `${mw.length?mw.map(t=>`<div class="row-item"><div class="t"><b>${UI_I.target} ${esc(t.title)}</b><small>must-win tomorrow</small></div></div>`).join(""):""}
+  const one=oneThing(tm);
+  return `${one?`<div class="row-item"><div class="t"><b>${UI_I.target} ${esc(one.title)}</b><small>tomorrow's one thing</small></div></div>`:""}
   ${blocks.length?blocks.map(b=>`<div class="row-item"><div class="t"><b>${esc(b.title)}</b><small class="mono">${minFmt(b.start)} · ${b.dur}m</small></div></div>`).join(""):emptyHTML(UI_I.sunrise,"Nothing scheduled tomorrow yet.")}`;
 }
 function shutdownHTML(){
@@ -283,8 +291,8 @@ function shutdownHTML(){
   const hasJournal=journalOn(dayKey());
   return `<div class="card" style="margin-top:1rem;border-color:color-mix(in srgb,var(--accent) 40%,var(--border))">
     <div class="plan-col-head"><h3>${UI_I.moon} Shutdown review</h3><span class="sub">close the day cleanly</span></div>
-    <p class="sub" style="margin:.4rem 0 .8rem;line-height:1.6">Capture what happened, name tomorrow's must-win, then stop. ${hasJournal?"Journal done ✓":"Journal not written yet."}</p>
-    <div class="head-actions"><button class="btn btn-sm" data-route="journal">Write journal</button><button class="btn btn-sm" data-route="planner">Plan tomorrow</button></div></div>`;
+    <p class="sub" style="margin:.4rem 0 .8rem;line-height:1.6">Write what happened, name tomorrow's one thing, then stop. ${hasJournal?"Journal written ✓":"Journal not written yet."}</p>
+    <div class="head-actions"><button class="btn btn-sm" data-route="journal">Write journal</button><button class="btn btn-sm" data-action="one-set" data-d="${dayKey(addDays(new Date(),1))}">${oneThing(dayKey(addDays(new Date(),1)))?"Change tomorrow's one thing":"Name tomorrow's one thing"}</button><button class="btn btn-ghost btn-sm" data-route="planner">Plan tomorrow</button></div></div>`;
 }
 function alignmentSparkHTML(){
   const vals=Array.from({length:7},(_,i)=>{const r=alignmentScore(addDays(new Date(),-6+i));return r.total==null?null:Math.round(r.total);});
@@ -561,14 +569,14 @@ function intentionCardsHTML(){
     <div class="card intention-card">
       <div class="intention-head">
         <div><div class="eyebrow accent">${UI_I.sparkle} This week</div>
-        <h3 class="font-display" style="margin:.2rem 0">Weekly MITs</h3>
+        <h3 class="font-display" style="margin:.2rem 0">This week's top 3</h3>
         <div class="sub">${weekRangeLabel()} · ${mitDone}/3 complete</div></div>
       </div>
       <div class="mit-list">
         ${wp.mits.map((m,i)=>`
         <div class="mit-row ${m.done?"done":""}">
-          <button class="mit-check" data-action="mit-toggle" data-v="${i}" aria-label="Toggle MIT ${i+1}">${m.done?UI_I.check:""}</button>
-          <input class="input mit-input" data-mit="${i}" value="${esc(m.text)}" placeholder="Most important task ${i+1}…" aria-label="Weekly MIT ${i+1}">
+          <button class="mit-check" data-action="mit-toggle" data-v="${i}" aria-label="Mark top ${i+1} done">${m.done?UI_I.check:""}</button>
+          <input class="input mit-input" data-mit="${i}" value="${esc(m.text)}" placeholder="Top ${i+1} this week…" aria-label="This week's top ${i+1}">
         </div>`).join("")}
       </div>
       <div class="intention-field">
@@ -623,7 +631,7 @@ function weekLineHTML(){
   const mitDone=wp.mits.filter(m=>m.done&&m.text).length;
   const focus=(wp.intention||"").trim()||(mp.theme||"").trim();
   return `<details class="card pl-intent-line" id="plIntent"${plIntentOpen?" open":""}>
-    <summary><span class="pl-intent-txt"><b>Week:</b> ${mitDone}/3 MITs${focus?` · ${esc(focus)}`:` · <span class="faint">no intention set</span>`}</span><span class="pl-intent-edit">Edit</span></summary>
+    <summary><span class="pl-intent-txt"><b>This week's top 3:</b> ${mitDone} of 3 done${focus?` · ${esc(focus)}`:` · <span class="faint">no intention set</span>`}</span><span class="pl-intent-edit">Edit</span></summary>
     <div class="pl-intent-body">${intentionCardsHTML()}</div>
   </details>`;
 }
@@ -681,7 +689,7 @@ function viewPlanner(){
     </div>
   </div>
   ${gaPlannerHTML(blocks)}
-  ${(()=>{const hl=pdHighlight(blocks);return hl&&hl.title?`<div class="card" style="margin-top:1rem"><span class="sub">Highlight</span> <b>${esc(hl.title)}</b>${hl.done?" ✓":""}</div>`:"";})()}
+  ${(()=>{const o=oneThing(blocks);return o?`<div class="card pl-one" style="margin-top:1rem"><span class="sub">${blocks===t?"Today's one thing":"One thing for "+fmtD(blocks)}</span> <b>${esc(o.title)}</b>${o.done?" ✓":""}<button class="btn btn-ghost btn-xs" data-action="one-set" data-d="${blocks}">Change</button></div>`:`<div class="card pl-one" style="margin-top:1rem"><span class="sub">${blocks===t?"Today's one thing":"One thing for "+fmtD(blocks)}</span> <span class="faint">not named yet</span><button class="btn btn-ghost btn-xs" data-action="one-set" data-d="${blocks}">Name it</button></div>`;})()}
   <div class="plan-grid" style="margin-top:1rem">
     <div>${main}</div>
     <div id="execCol" style="display:flex;flex-direction:column;gap:1rem">${execColHTML()}</div>
@@ -791,12 +799,13 @@ function viewReview(){
   const ws=mondayOf();
   const r=S.weeklyReviews.find(x=>x.weekStart===ws)||{wentWell:"",improve:"",nextWeek:""};
   setHTML("#view",`
-  ${viewHead(`Weekly Review`,`Week starting (Monday) · ${fmtD(ws)}`)}
+  ${viewHead(`Weekly review`,`Week starting (Monday) · ${fmtD(ws)}`)}
+  ${wrStepsHTML()}
   <div class="grid g2">
     <div class="card"><h3>This week's review</h3>
       <label class="f" for="rWell">What went well?</label><textarea class="input" id="rWell" rows="3">${esc(r.wentWell)}</textarea>
       <label class="f" for="rImp">What to improve?</label><textarea class="input" id="rImp" rows="3">${esc(r.improve)}</textarea>
-      <label class="f" for="rNext">Next week plan</label><textarea class="input" id="rNext" rows="4" placeholder="Top 3 outcomes for next week…">${esc(r.nextWeek)}</textarea>
+      <label class="f" for="rNext">Next week plan</label><textarea class="input" id="rNext" rows="4" placeholder="What should next week's top 3 be?">${esc(r.nextWeek)}</textarea>
       <button class="btn btn-primary" data-action="save-review" style="margin-top:1rem">Save review</button>
     </div>
     <div class="card q-card"><h3>${UI_I.atom} Quantum prompts</h3>
@@ -1012,7 +1021,8 @@ function dangerZoneHTML(){
 }
 /* ---------- modal form builders ---------- */
 function taskModal(x){
-  const isNew=!x||!x.id;x=Object.assign({title:"",priority:"med",due:"",estimated:"",top:false,mustWin:false},x||{});
+  const isNew=!x||!x.id,orig=isNew?null:x;x=Object.assign({title:"",priority:"med",due:"",estimated:"",top:false,mustWin:false},x||{});
+  const wasOne=!!orig&&isOneThingTask(orig);
   openModal(isNew?"New task":"Edit task","Capture it, then execute.",
     field("Title","title",x.title,"e.g. Shankar Ch. 4 problems")+
     `<div class="field-row"><div><label class="f">Priority</label><div class="seg" id="prioSeg" role="group" aria-label="Priority" style="margin-top:.32rem">${[["high",UI_I.zap+" High"],["med","Medium"],["low","Low"]].map(([v,l])=>`<button type="button" data-p="${v}" class="${x.priority===v?"sel":""}" aria-pressed="${x.priority===v}">${l}</button>`).join("")}</div><input type="hidden" name="priority" id="prioVal" value="${x.priority}"/></div>
@@ -1022,11 +1032,13 @@ function taskModal(x){
     <div><label class="f" for="mTGoal">Goal</label><select class="input" id="mTGoal" name="goalId" style="margin-top:.32rem"><option value="">—</option>${S.goals.map(g=>`<option value="${g.id}"${x.goalId===g.id?" selected":""}>${esc(g.title)}</option>`).join("")}</select></div></div>`+
     `<div class="field-row"><div><label class="f">Energy needed</label><div class="seg" id="eSeg" role="group" aria-label="Energy needed" style="margin-top:.32rem">${[["low","Low"],["med","Med"],["high","High"]].map(([vv,ll])=>`<button type="button" data-e="${vv}" class="${(x.energy||"med")===vv?"sel":""}" aria-pressed="${(x.energy||"med")===vv}">${ll}</button>`).join("")}</div><input type="hidden" name="energy" id="eVal" value="${x.energy||"med"}"/></div>
     <div>${field("Actual minutes","actualMin",x.actualMin??"","","number")}</div></div>`+
-    `<label class="checkline"><input type="checkbox" name="top" ${x.top?"checked":""}/> Top priority</label>
-     <label class="checkline"><input type="checkbox" name="mustWin" ${x.mustWin?"checked":""}/> Tomorrow's must-win</label>`,
-    v=>{const obj={title:String(v.title||"").trim()||"Untitled task",priority:v.priority,due:v.due,estimated:v.estimated,top:!!v.top,mustWin:!!v.mustWin,
+    `<label class="checkline"><input type="checkbox" name="oneThing" ${wasOne?"checked":""}/> Make this today's one thing</label>`,
+    v=>{const obj={title:String(v.title||"").trim()||"Untitled task",priority:v.priority,due:v.due,estimated:v.estimated,top:false,
       projectId:v.projectId||null,goalId:v.goalId||null,energy:v.energy||"med",actualMin:v.actualMin===""||v.actualMin==null?null:clamp(0,10080,+v.actualMin||0)};
-      commit(isNew?"add-task":"edit-task",()=>{if(isNew)S.tasks.unshift(Object.assign({id:uid(),done:false,doneDate:"",createdAt:dayKey()},obj));else Object.assign(x,obj);});
+      let id=orig?orig.id:uid();
+      commit(isNew?"add-task":"edit-task",()=>{if(isNew)S.tasks.unshift(Object.assign({id,done:false,doneDate:"",createdAt:dayKey(),mustWin:false},obj));else Object.assign(orig,obj);
+        if(v.oneThing&&!wasOne)oneThingSet(dayKey(),{taskId:id});
+        else if(!v.oneThing&&wasOne)oneThingClear(dayKey());});
       Regions.tasks();Regions.dashToday();Regions.dashStats();Regions.dashScore();updateMiniScore();toast(isNew?"Task added":"Task updated");},
     isNew?"Add task":"Save changes",UI_I.check);
   const pseg=$("#prioSeg");

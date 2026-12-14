@@ -69,8 +69,7 @@ function cnRows(days){
     const planned=S.timelineBlocks.filter(b=>b.date===r.date&&!b.logged&&!b.buffer);
     r.planDone=planned.length?planned.filter(b=>b.done).length/planned.length:null;
     r.deepMin=sess.filter(s=>(+s.minutes||0)>=50).reduce((a,s)=>a+(+s.minutes||0),0);
-    const hl=S.highlights&&S.highlights[r.date];
-    r.progress=!!(S.tasks.some(t=>t.mustWin&&t.done&&t.doneDate===r.date)||(hl&&hl.done));
+    r.progress=oneThingDoneOn(r.date);
   }
   return rows;
 }
@@ -291,13 +290,13 @@ function cnMapHTML(rows,links){
 }
 function cnProgressHTML(rows){
   const p=cnProgressMood(rows);
-  if(!p.ready)return cnEmpty(`Needs a mood on 5+ days when you finished a must-win or highlight, and 5+ days when you didn't (now ${p.nWith} and ${p.nWithout}).`);
+  if(!p.ready)return cnEmpty(`Needs a mood on 5+ days when you finished today's one thing, and 5+ days when you didn't (now ${p.nWith} and ${p.nWithout}).`);
   const diff=p.with-p.without;
   return `<div class="cn-big"><b class="mono" data-count="${Math.abs(diff).toFixed(1)}" data-dec="1">${Math.abs(diff).toFixed(1)}</b>
       <span>${Math.abs(diff)<0.2?"points: about the same mood either way":`mood points ${diff>0?"higher":"lower"} on progress days`}</span></div>
     ${cnBar("Progress days",p.with,5,p.with.toFixed(1)+" / 5",{i:0,tone:diff>=0.2?"best":""})}
     ${cnBar("Other days",p.without,5,p.without.toFixed(1)+" / 5",{i:1,tone:"muted"})}
-    <p class="cn-note">A progress day is one where you finished a must-win task or your daily highlight. ${p.nWith} vs ${p.nWithout} days.</p>`;
+    <p class="cn-note">A progress day is one where you finished that day's one thing. ${p.nWith} vs ${p.nWithout} days.</p>`;
 }
 function cnInterruptHTML(){
   const g=cnInterruptions(90);

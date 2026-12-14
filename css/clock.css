@@ -216,6 +216,8 @@ details.cardi summary{cursor:pointer;font-weight:600;font-size:18px;min-height:3
 .bc i{font-style:normal;display:block;-webkit-backface-visibility:hidden;backface-visibility:hidden;white-space:pre}
 #chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 10px}
 #chips:empty{display:none}
+/* a short embedded clock (Focus page) has no room for the countdown chips */
+@media(max-height:759px){body.embed #chips{display:none}}
 .chip2{display:inline-flex;align-items:baseline;gap:7px;padding:6px 13px;border-radius:999px;background:var(--ui);border:1px solid var(--uib);font-size:clamp(13px,calc(var(--ch)*.055),16px)}
 .chip2 b{font-weight:600;font-variant-numeric:tabular-nums}
 .chip2 small{opacity:.6;font-size:.85em}

@@ -195,7 +195,7 @@ function pdCandidates(date){
   const open=S.tasks.filter(t=>!t.done);
   const seen=new Set(),out=[];
   const add=(t,why)=>{if(t&&!seen.has(t.id)){seen.add(t.id);out.push({task:t,why});}};
-  open.filter(t=>t.mustWin).forEach(t=>add(t,"must-win"));
+  open.filter(t=>isOneThingTask(t,date)).forEach(t=>add(t,"one thing"));
   open.filter(t=>t.due===date).forEach(t=>add(t,"due today"));
   open.filter(t=>t.due&&t.due<date).forEach(t=>add(t,"overdue"));
   open.filter(t=>t.priority==="high").forEach(t=>add(t,"high priority"));
@@ -255,7 +255,7 @@ function pdStepHTML(){
       const pr=t=>({high:0,med:1,low:2}[(byId(S.tasks,t.id)||{}).priority||"med"]);
       return pr(b)-pr(a);})[0]:null;
     const mits=(S.weeklyPlan&&S.weeklyPlan.mits||[]).filter(m=>m.text&&!m.done);
-    return `${mits.length?`<p class="sub" style="margin-bottom:.6rem">This week's most important: ${mits.map(m=>esc(m.text)).join(" · ")}</p>`:""}
+    return `${mits.length?`<p class="sub" style="margin-bottom:.6rem">This week's top 3: ${mits.map(m=>esc(m.text)).join(", ")}</p>`:""}
     <div class="pd-cap ${pct>100?"bad":pct>85?"warn":""}"><b class="mono">${pvaDur(total)} chosen</b> of ${pvaDur(free)} free
       <div class="bar" role="progressbar" aria-valuenow="${Math.min(100,pct)}" aria-valuemin="0" aria-valuemax="100" aria-label="Chosen work against free time"><i style="width:${Math.min(100,pct)}%"></i></div>
       ${pct>100&&dropHint?`<span>That is more than the day holds. Consider dropping <b>${esc(dropHint.title)}</b>. <button class="btn btn-ghost btn-xs" data-action="pd-drop-item" data-id="${dropHint.id}">Drop it</button></span>`:""}</div>
@@ -272,14 +272,14 @@ function pdStepHTML(){
   }
   if(st.step===3){
     const chosen=pdChosen();
-    return `<p class="sub" style="margin-bottom:.7rem">One highlight makes the day a win, even if the rest slips.</p>
-    <div class="pd-list" role="radiogroup" aria-label="Today's highlight">${chosen.map(i=>`
+    return `<p class="sub" style="margin-bottom:.7rem">Get one thing done and the day is a win, even if the rest slips.</p>
+    <div class="pd-list" role="radiogroup" aria-label="Today's one thing">${chosen.map(i=>`
       <button type="button" role="radio" aria-checked="${st.highlightId===i.id}" class="pd-radio ${st.highlightId===i.id?"sel":""}" data-action="pd-highlight" data-id="${i.id}">${esc(i.title)} <small class="sub">${pvaDur(i.mins)}</small></button>`).join("")}</div>
     <label class="f" style="margin-top:.8rem">Or type your own<input class="input" id="pdHlTitle" value="${esc(st.highlightTitle)}" placeholder="e.g. Finish the WKB problem set" style="margin-top:.32rem"></label>`;
   }
   const placed=st.placed||[],unfit=st.unfit||[];
   return `<div class="pd-list">${placed.map((x,i)=>`<div class="pd-row pd-slot">
-      <span class="pd-slot-main"><span class="mono pd-slot-time">${pvaRange(x.start,x.end)}</span><span class="pd-row-t">${esc(x.title)}${x.highlight?' <span class="pva-chip accent">highlight</span>':""}</span></span>
+      <span class="pd-slot-main"><span class="mono pd-slot-time">${pvaRange(x.start,x.end)}</span><span class="pd-row-t">${esc(x.title)}${x.highlight?' <span class="pva-chip accent">one thing</span>':""}</span></span>
       <span class="pd-slot-act"><button class="btn btn-ghost btn-xs" data-action="pd-nudge" data-i="${i}" data-v="-15" aria-label="Move ${esc(x.title)} 15 minutes earlier">−15</button>
       <button class="btn btn-ghost btn-xs" data-action="pd-nudge" data-i="${i}" data-v="15" aria-label="Move ${esc(x.title)} 15 minutes later">+15</button>
       <button class="icon-btn" data-action="pd-remove" data-i="${i}" aria-label="Remove ${esc(x.title)}">${UI_I.x}</button></span></div>`).join("")
@@ -291,7 +291,7 @@ function pdStepHTML(){
 function pdRender(){
   pdClose();
   const st=pdState;
-  const titles={1:"Yesterday, briefly",2:"Pick today's work",3:"Choose your highlight",4:"Your day, time-boxed"};
+  const titles={1:"Yesterday, briefly",2:"Pick today's work",3:"Choose today's one thing",4:"Your day, time-boxed"};
   document.body.insertAdjacentHTML("beforeend",`<div class="ob-back" id="pdBack">
     <div class="ob-card pd-card" role="dialog" aria-modal="true" aria-label="Plan my day">
       <div class="plan-col-head"><h3 class="font-display">${titles[st.step]}</h3><span class="sub">Step ${st.step} of 4</span></div>
@@ -351,18 +351,11 @@ function pdCommit(){
 }
 function pdTodayCardHTML(){
   const t=dayKey(),hl=pdHighlight(t),hour=new Date().getHours();
-  if(hl&&hl.planned){
-    return `<div class="card pd-today"><div class="plan-col-head">
-      <h3>${UI_I.target} Today's highlight</h3>
-      <button class="btn btn-ghost btn-sm" data-action="rp-open">Replan</button></div>
-      <label class="checkline" style="margin-top:.4rem"><input type="checkbox" data-action-change="pd-hl-done" ${hl.done?"checked":""}>
-      <span style="${hl.done?"text-decoration:line-through;opacity:.65":""}">${esc(hl.title||"Your highlight")}</span></label></div>
-      ${rpNudgeHTML()}`;
-  }
+  if(hl&&hl.planned)return rpNudgeHTML(); /* the one thing itself sits in the hero above */
   if(hour>=14)return rpNudgeHTML();
   return `<div class="card pd-today"><div class="plan-col-head">
     <h3>${UI_I.sunrise} Plan your day</h3><span class="sub">about 3 minutes</span></div>
-    <p class="sub" style="margin:.35rem 0 .7rem">Yesterday, today's work, one highlight, then a realistic time-boxed plan.</p>
+    <p class="sub" style="margin:.35rem 0 .7rem">Yesterday, today's work, one thing, then a realistic plan in blocks.</p>
     <button class="btn btn-sm" data-action="pd-open">Plan my day</button></div>${rpNudgeHTML()}`;
 }
 function pdSettingsHTML(){

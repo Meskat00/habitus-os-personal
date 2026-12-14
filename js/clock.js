@@ -210,7 +210,7 @@ function fit(){
  const cwK=pair?1.18:.74,dgK=.055,ggK=pair?.13:.2;
  let wk=pair?nG*cwK+(nG-1)*ggK:nG*(2*cwK+dgK)+(nG-1)*ggK;
  if(mode==='stopwatch')wk+=.42;
- const extra=(S.board!=='off'?Math.min(110,innerHeight*.12):0)+((S.world.length&&mode==='clock')||(E&&EXTCD?EXTCD.length:S.countdowns.length)?46:0);
+ const extra=(S.board!=='off'?Math.min(110,innerHeight*.12):0)+(!(E&&innerHeight<760)&&((S.world.length&&mode==='clock')||(E&&EXTCD?EXTCD.length:S.countdowns.length))?46:0);
  let ch=Math.min((innerWidth-32)*.95/wk,(innerHeight-tb-cb-110-extra)/1.34)*S.size/100;
  ch=Math.max(48,Math.floor(ch));
  const cw=Math.round(ch*cwK),fs=Math.min(ch*.6/f.h,pair?cw*.86/(2*f.w):cw*.8/f.w);
