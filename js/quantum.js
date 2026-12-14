@@ -520,7 +520,7 @@ function qExportPortable(){
 }
 
 /* ---------- 19.8 Quantum workspace shell ---------- */
-let quantumTab="overview";
+let quantumTab="path";
 const QUANTUM_TABS=[["overview","Overview"],["roadmap","Roadmap"],["topics","Topics"],["practice","Practice"],
  ["lab","Qiskit Lab"],["projects","Projects"],["papers","Papers"],["resources","Resources"],["reviews","Reviews"],["insights","Insights"]];
 function qStageName(n){const s=Q_ROADMAP.find(x=>x.n===n);return s?`Stage ${n} · ${s.name}`:`Stage ${n}`;}
@@ -571,36 +571,33 @@ function qWeeklyStats(){
     papers:papers.length,milestones:0};
 }
 const QuantumWorkspace=(()=>{
-  function tabStrip(){
-    return `<div class="q-tabs" role="tablist" aria-label="Quantum Computing" style="display:flex;gap:.35rem;overflow-x:auto;padding-bottom:.4rem;margin-bottom:1rem">
-      ${QUANTUM_TABS.map(([id,label])=>`<button role="tab" aria-selected="${quantumTab===id}" class="chip ${quantumTab===id?"sel":""}" data-action="q-tab" data-v="${id}" style="white-space:nowrap;min-height:44px">${label}</button>`).join("")}
-    </div>`;
-  }
+  /* four tabs (Path, Practice, Build, Papers); each holds two or three views */
   function render(){
     seedQuantum();
-    const heads={overview:["Quantum <span class='grad'>Computing</span>","Learn, build, and research — with evidence, not vibes."],
-      roadmap:["Quantum <span class='grad'>Roadmap</span>","Stages 0–10 · prerequisites · three views."],
-      topics:["Quantum <span class='grad'>Topics</span>","Every topic with evidence and status."],
-      practice:["Quantum <span class='grad'>Practice</span>","Exercises, error log, retry queue."],
-      lab:["Qiskit <span class='grad'>Lab</span>","Reproducible experiments."],
-      projects:["Quantum <span class='grad'>Projects</span>","Build the portfolio."],
-      papers:["Quantum <span class='grad'>Papers</span>","Reading workflow + literature matrix."],
-      resources:["Quantum <span class='grad'>Resources</span>","Curated, stage-linked."],
-      reviews:["Quantum <span class='grad'>Reviews</span>","Spaced review queue."],
-      insights:["Quantum <span class='grad'>Insights</span>","Explainable metrics only."]};
-    const[title,sub]=heads[quantumTab]||heads.overview;
-    const bodies={overview:qOverviewHTML,roadmap:qRoadmapHTML,topics:qTopicsHTML,practice:qPracticeHTML,
-      lab:qLabHTML,projects:qProjectsHTML,papers:qPapersHTML,resources:qResourcesHTML,reviews:qReviewsHTML,insights:qInsightsHTML};
-    const acts=quantumTab==="overview"
-      ?`<button class="btn btn-primary btn-sm" data-action="q-topic-add">${UI_I.plus} Topic</button><button class="btn btn-sm" data-action="q-focus">${UI_I.play} Quantum Focus</button>`
-      :quantumTab==="topics"?`<button class="btn btn-primary btn-sm" data-action="q-topic-add">${UI_I.plus} Topic</button>`
-      :quantumTab==="practice"?`<button class="btn btn-primary btn-sm" data-action="q-exercise-add">${UI_I.plus} Exercise</button>`
-      :quantumTab==="lab"?`<button class="btn btn-primary btn-sm" data-action="q-experiment-add">${UI_I.plus} Experiment</button>`
-      :quantumTab==="projects"?`<button class="btn btn-primary btn-sm" data-action="q-project-templates">${UI_I.plus} From template</button><button class="btn btn-sm" data-action="q-project-add">${UI_I.plus} Blank</button>`
-      :quantumTab==="papers"?`<button class="btn btn-primary btn-sm" data-action="add-paper">${UI_I.plus} Paper</button><button class="btn btn-sm" data-action="q-papers-csv">${UI_I.download} CSV</button>`
-      :quantumTab==="resources"?`<button class="btn btn-primary btn-sm" data-action="add-resource">${UI_I.plus} Resource</button>`
-      :quantumTab==="reviews"?`<button class="btn btn-primary btn-sm" data-action="q-review-start">${UI_I.play} Start review queue</button>`:"";
-    setHTML("#view",`${viewHead(title,sub,acts)}<div class="q-wrap">${tabStrip()}${(bodies[quantumTab]||qOverviewHTML)()}</div>`);
+    const sub=QP_LEGACY[quantumTab]||quantumTab;
+    const subs={path:"Six stages. Each ends with a passed checkpoint, a build and an explainer.",
+      topics:"The roadmap and every topic, with evidence and status.",
+      insights:"Where your time went this week. Explainable numbers only.",
+      practice:"Exercises, the error log and the retry queue.",
+      reviews:"Spaced review for quantum topics.",
+      projects:"Builds and projects, each linked to a stage.",
+      lab:"Reproducible Qiskit experiments.",
+      papers:"Reading notes and the literature matrix.",
+      resources:"Courses, books and notebooks, by stage."};
+    const bodies={path:qpPathHTML,topics:()=>qRoadmapHTML()+`<div class="q-gap"></div>`+qTopicsHTML(),
+      insights:()=>qOverviewHTML()+`<div class="q-gap"></div>`+qInsightsHTML(),
+      practice:qPracticeHTML,reviews:qReviewsHTML,projects:()=>qpBuildsHTML()+`<div class="q-gap"></div>`+qProjectsHTML(),
+      lab:qLabHTML,papers:()=>qpNotesHTML()+`<div class="q-gap"></div>`+qPapersHTML(),resources:qResourcesHTML};
+    const body=bodies[sub]?sub:"path";
+    const acts=body==="topics"?`<button class="btn btn-primary btn-sm" data-action="q-topic-add">${UI_I.plus} Topic</button>`
+      :body==="insights"?`<button class="btn btn-sm" data-action="q-topic-add">${UI_I.plus} Topic</button>`
+      :body==="practice"?`<button class="btn btn-primary btn-sm" data-action="q-exercise-add">${UI_I.plus} Exercise</button>`
+      :body==="lab"?`<button class="btn btn-primary btn-sm" data-action="q-experiment-add">${UI_I.plus} Experiment</button>`
+      :body==="projects"?`<button class="btn btn-primary btn-sm" data-action="q-project-templates">${UI_I.plus} From template</button><button class="btn btn-sm" data-action="q-project-add">${UI_I.plus} Blank</button>`
+      :body==="papers"?`<button class="btn btn-primary btn-sm" data-action="qp-note">${UI_I.plus} Note from arXiv</button><button class="btn btn-sm" data-action="add-paper">${UI_I.plus} Full paper</button>`
+      :body==="resources"?`<button class="btn btn-primary btn-sm" data-action="add-resource">${UI_I.plus} Resource</button>`
+      :body==="reviews"?`<button class="btn btn-primary btn-sm" data-action="q-review-start">${UI_I.play} Start review queue</button>`:"";
+    setHTML("#view",`${viewHead("Quantum <span class='grad'>computing</span>",subs[body],acts)}<div class="q-wrap">${qpTabsHTML(body)}${bodies[body]()}</div>`);
   }
   return{render};
 })();
@@ -944,7 +941,8 @@ function qPapersHTML(){
     <p class="sub" style="margin-bottom:.5rem">Unified library — quantum papers are filtered here, never duplicated. ${list.length} shown.</p>
     <div class="table-wrap"><table class="tbl"><thead><tr><th>Paper</th><th>Year</th><th>Category</th><th>Main result</th><th>Claim</th><th>Limitation</th><th>Stage</th><th></th></tr></thead><tbody>
     ${m.map(r=>{const p=S.papers.find(x=>x.id===r[0]);
-      return `<tr><td><b>${esc(r[1])}</b><br/><small style="color:var(--faint)">${esc(p.authors||"")}</small></td>
+      const pr=p.profId?qpProfs().find(x=>x.id===p.profId):null;
+      return `<tr><td><b>${esc(r[1])}</b><br/><small style="color:var(--faint)">${esc(p.authors||"")}</small>${pr?`<br/><span class="pva-chip accent qp-prof">${UI_I.grad} ${esc(pr.name)}</span>`:""}</td>
       <td class="mono">${r[2]}</td><td><small>${r[3]}</small></td><td><small>${esc((r[5]||"").slice(0,80))||esc((p.mainResult||"").slice(0,80))}</small></td>
       <td><small>${esc((p.claimedAdvantage||"").slice(0,60))}</small></td><td><small>${esc((p.limitation||"").slice(0,60))}</small></td>
       <td><span class="pill">${p.readingStage||"inbox"}</span></td>

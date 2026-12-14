@@ -140,6 +140,8 @@ function pfCvText(projects) {
         `• ${o.title}. ${PF_KIND_LABEL[o.kind]}${o.date ? ", " + pfMonth(o.date) : ""}.${o.contribution ? " " + pfSentence(o.contribution) : ""}${o.link ? " " + o.link : ""}`,
       );
   }
+  const ol = typeof stOutreachText === "function" ? stOutreachText() : "";
+  if (ol) lines.push("", ol.trim());
   return lines.join("\n").trim() + "\n";
 }
 const pfTex = (s) =>
@@ -190,6 +192,8 @@ function pfCvLatex(projects) {
       );
     out.push("\\end{itemize}");
   }
+  const ol = typeof stOutreachLatex === "function" ? stOutreachLatex() : "";
+  if (ol) out.push(ol.trim());
   return out.join("\n") + "\n";
 }
 /* a statement-of-purpose paragraph: question, method, result, next step, the bridge to quantum, the labs */
@@ -563,8 +567,8 @@ function pfFigModal(f) {
         .catch(() => toast("Couldn't read that image"));
     });
 }
-/* read an image file, scaled to at most 1600 px wide, as a data URL */
-function pfImageData(file) {
+/* read an image file, scaled to at most 1600 px wide (or max), as a data URL */
+function pfImageData(file, max) {
   return new Promise((res, rej) => {
     const fr = new FileReader();
     fr.onerror = rej;
@@ -572,7 +576,7 @@ function pfImageData(file) {
       const img = new Image();
       img.onerror = rej;
       img.onload = () => {
-        const k = Math.min(1, 1600 / img.width);
+        const k = Math.min(1, (max || 1600) / img.width);
         const c = document.createElement("canvas");
         c.width = Math.round(img.width * k);
         c.height = Math.round(img.height * k);

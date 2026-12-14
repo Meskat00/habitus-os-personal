@@ -157,7 +157,7 @@ function gaProfsHTML(){
     `<button class="btn btn-primary btn-sm" data-action="ga-prof-add">${UI_I.plus} Add a professor</button>`)}</div>`;
   return head+schools.map(s=>`<section class="ga-school"><h4 class="sec-h">${esc(s)} <span class="lx-count">${bySchool[s].length}</span></h4>
     ${bySchool[s].sort((a,b)=>(b.match||0)-(a.match||0)).map(pr=>`<div class="row-item ga-prof">
-      <div class="t"><b>${esc(pr.name)}</b><small>${pr.lab?esc(pr.lab)+" · ":""}<span class="ga-match" aria-label="Match ${pr.match||0} of 5">${"●".repeat(pr.match||0)}${"○".repeat(5-(pr.match||0))}</span>${pr.emailed?` · emailed ${esc(fmtD(pr.emailed))}`:""}${pr.next?` · next: ${esc(pr.next)}`:""}</small>
+      <div class="t"><b>${esc(pr.name)}</b><small>${pr.lab?esc(pr.lab)+" · ":""}<span class="ga-match" aria-label="Match ${pr.match||0} of 5">${"●".repeat(pr.match||0)}${"○".repeat(5-(pr.match||0))}</span>${pr.emailed?` · emailed ${esc(fmtD(pr.emailed))}`:""}${pr.next?` · next: ${esc(pr.next)}`:""}${typeof qpProfPapers==="function"&&qpProfPapers(pr.id)?` · <span class="ga-pn">${qpProfPapers(pr.id)} paper note${qpProfPapers(pr.id)===1?"":"s"}</span>`:""}</small>
         ${pr.papers?`<small class="ga-papers">${esc(pr.papers)}</small>`:""}</div>
       <span class="pva-chip ${pr.reply==="positive"?"good":pr.reply==="no"?"bad":pr.reply==="neutral"?"warn":"muted"}">${esc(gaLabel(GA_REPLY,pr.reply||"none"))}</span>
       <button class="btn btn-ghost btn-xs" data-action="ga-prof-edit" data-id="${esc(pr.id)}">Edit</button></div>`).join("")}</section>`).join("");

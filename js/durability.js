@@ -8,7 +8,7 @@ const ENTITY_KINDS=["habits","tasks","projects","notes","focusSessions","timelin
   "breaks","presentations","quantumPaths","quantumTopics","quantumSkills","quantumExercises","quantumProjects","quantumExperiments","quantumReviews","trash"];
 function idbReq(rq){return new Promise((res,rej)=>{rq.onsuccess=()=>res(rq.result);rq.onerror=()=>rej(rq.error||new Error("indexeddb"));});}
 const DB_KINDS=ENTITY_KINDS.filter(k=>k!=="trash");
-const PREF_KEYS=["theme","scoreWeights","identity","roles","focusAreas","preferredStudy","deepWorkTarget","studyTarget","waterTarget","showScore","onboarded","water","blocksDate","trash","retention","lastExternalBackup","lastVerified","motion","navOpen","clock","quantum","schemaVersion","weeklyPlan","monthlyPlan","reading","restDays","countdowns","workHours","dayEnd","breakPrefs","highlights","insDismiss","grad","gre","greSession","portfolio","figImages"];
+const PREF_KEYS=["theme","scoreWeights","identity","roles","focusAreas","preferredStudy","deepWorkTarget","studyTarget","waterTarget","showScore","onboarded","water","blocksDate","trash","retention","lastExternalBackup","lastVerified","motion","navOpen","clock","quantum","schemaVersion","weeklyPlan","monthlyPlan","reading","restDays","countdowns","workHours","dayEnd","breakPrefs","highlights","insDismiss","grad","gre","greSession","portfolio","figImages","qpath","manimScenes"];
 const DB={
   db:null,available:false,NAME:"habitus-os",VER:3, /* v3: quantum + breaks + presentations stores */
   kstore:k=>"k_"+k,
@@ -234,8 +234,48 @@ function normPortfolio(p){
 function normFigImages(m){
   const out={};
   if(!m||typeof m!=="object")return out;
-  for(const k of Object.keys(m).slice(0,200)){const v=m[k];if(typeof v==="string"&&/^data:image\/(png|jpeg|webp);base64,/.test(v)&&v.length<3e6)out[String(k).slice(0,40)]=v;}
+  for(const k of Object.keys(m).slice(0,400)){const v=m[k];if(typeof v==="string"&&/^data:image\/(png|jpeg|webp);base64,/.test(v)&&v.length<3e6)out[String(k).slice(0,40)]=v;}
   return out;
+}
+/* Quantum path (6 stages) and the Manim scene library */
+const QP_IDS=["s1","s2","s3","s4","s5","s6"];
+const QP_BUILD_ST=["planned","building","done"];
+function normQpath(q){
+  q=q&&typeof q==="object"?q:{};
+  const src=q.stages&&typeof q.stages==="object"?q.stages:{},out={stages:{}};
+  const str=(v,n)=>typeof v==="string"?v.slice(0,n):"",num=(v,lo,hi)=>typeof v==="number"&&isFinite(v)?Math.min(hi,Math.max(lo,Math.round(v))):0;
+  for(const id of QP_IDS){
+    const s=src[id]&&typeof src[id]==="object"?src[id]:{},b=s.build&&typeof s.build==="object"?s.build:{},c=s.cp&&typeof s.cp==="object"?s.cp:{};
+    out.stages[id]={read:(Array.isArray(s.read)?s.read:[]).slice(0,12).map(x=>x===true),
+      build:{title:str(b.title,200),url:/^https?:\/\//i.test(b.url||"")?str(b.url,500):"",status:QP_BUILD_ST.includes(b.status)?b.status:"planned",
+        projectId:str(b.projectId,40),pfId:str(b.pfId,40)},
+      cp:{best:num(c.best,0,100),last:num(c.last,0,100),n:num(c.n,0,10000),at:typeof c.at==="string"&&/^\d{4}-\d\d-\d\d$/.test(c.at)?c.at:""}};
+  }
+  return out;
+}
+function normManim(list){
+  const str=(v,n)=>typeof v==="string"?v.slice(0,n):"";
+  return (Array.isArray(list)?list:[]).filter(x=>x&&typeof x==="object"&&str(x.cls,120).trim()).slice(0,300).map(x=>({
+    id:str(x.id,40)||uid(),cls:str(x.cls,120).trim(),code:str(x.code,30000),
+    tags:(Array.isArray(x.tags)?x.tags:[]).map(t=>str(t,40).trim()).filter(Boolean).slice(0,12),
+    preview:/^https?:\/\//i.test(x.preview||"")?str(x.preview,500):"",note:str(x.note,1000),
+    updated:typeof x.updated==="string"&&/^\d{4}-\d\d-\d\d$/.test(x.updated)?x.updated:""}));
+}
+/* the work inside a Studio piece: brief, script, storyboard, publishing and numbers */
+const ST_CHECK_IDS=["hook","one","visual","eq","sources"];
+function normStudioPiece(x){
+  const str=(v,n)=>typeof v==="string"?v.slice(0,n):"",nn=v=>typeof v==="number"&&isFinite(v)&&v>=0?Math.round(v):null;
+  x.takeaway=str(x.takeaway,1000);x.qStage=QP_IDS.includes(x.qStage)?x.qStage:"";
+  x.greArea=GRE_AREA_IDS.includes(x.greArea)?x.greArea:"";x.script=str(x.script,60000);
+  x.frames=(Array.isArray(x.frames)?x.frames:[]).filter(f=>f&&typeof f==="object"&&typeof f.key==="string").slice(0,60).map(f=>({
+    id:str(f.id,40)||uid(),key:str(f.key,120),visual:str(f.visual,500),src:["manim","vlab","footage"].includes(f.src)?f.src:"",ref:str(f.ref,300)}));
+  const t=Array.isArray(x.titleOpts)?x.titleOpts:[];x.titleOpts=[0,1,2].map(i=>str(t[i],200));
+  x.desc=str(x.desc,5000);
+  x.links=(Array.isArray(x.links)?x.links:[]).filter(l=>l&&typeof l==="object"&&/^https?:\/\//i.test(l.url||"")).slice(0,8).map(l=>({label:str(l.label,60),url:str(l.url,500)}));
+  const c=x.checks&&typeof x.checks==="object"?x.checks:{};x.checks={};for(const k of ST_CHECK_IDS)x.checks[k]=c[k]===true;
+  for(const k of ["m7","m28"]){const m=x[k]&&typeof x[k]==="object"?x[k]:{};x[k]={views:nn(m.views),avd:nn(m.avd),comments:nn(m.comments)};}
+  x.parentId=typeof x.parentId==="string"&&x.parentId.length<=64?x.parentId:"";
+  return x;
 }
 function normGrad(g){
   g=g&&typeof g==="object"?g:{};
@@ -332,6 +372,7 @@ function normalizeState(st){
    st.grad=normGrad(st.grad);
    st.gre=normGre(st.gre);st.greSession=normGreSession(st.greSession);
    st.portfolio=normPortfolio(st.portfolio);st.figImages=normFigImages(st.figImages);
+   st.qpath=normQpath(st.qpath);st.manimScenes=normManim(st.manimScenes);
    const hl=st.highlights&&typeof st.highlights==="object"?st.highlights:{};
    st.highlights={};
    for(const k of Object.keys(hl).filter(k=>/^\d{4}-\d\d-\d\d$/.test(k)).sort().slice(-120)){
@@ -378,10 +419,12 @@ function normalizeState(st){
     if(!["book","paper","reading","watching"].includes(x.kind))x.kind="reading";}
   for(const x of st.notes){if(!["concept","research","literature","derivation","content","quantum"].includes(x.type))x.type="concept";x.tags=Array.isArray(x.tags)?x.tags:[];x.updated=x.updated||dayKey();}
   for(const x of st.studioItems){x.kind=x.kind||"video";x.stage=mapStudioStage(x.stage);x.goalId=x.goalId||null;x.notes=x.notes||"";x.updated=x.updated||dayKey();
-    x.audience=x.audience||"";x.objective=x.objective||"";x.hook=x.hook||"";x.manimClass=x.manimClass||"";x.renderStatus=x.renderStatus||"";x.publishDate=x.publishDate||"";x.lessons=x.lessons||"";}
+    x.audience=x.audience||"";x.objective=x.objective||"";x.hook=x.hook||"";x.manimClass=x.manimClass||"";x.renderStatus=x.renderStatus||"";x.publishDate=x.publishDate||"";x.lessons=x.lessons||"";normStudioPiece(x);}
   for(const x of st.papers){x.doi=x.doi||"";x.citationKey=x.citationKey||"";x.journal=x.journal||"";x.volume=x.volume||"";x.pages=x.pages||"";
     x.material=x.material||"";x.method=x.method||"";x.numericalResult=x.numericalResult||"";x.limitation=x.limitation||"";x.quote=x.quote||"";x.readDate=x.readDate||"";
     x.quantumCategory=x.quantumCategory||"";x.readingStage=x.readingStage||"inbox";
+    x.arxiv=typeof x.arxiv==="string"?x.arxiv.slice(0,40):"";x.claim=typeof x.claim==="string"?x.claim.slice(0,500):"";x.openQ=typeof x.openQ==="string"?x.openQ.slice(0,500):"";
+    x.profId=typeof x.profId==="string"?x.profId.slice(0,40):"";x.qStage=QP_IDS.includes(x.qStage)?x.qStage:"";
     x.researchQuestion=x.researchQuestion||"";x.mainResult=x.mainResult||"";x.claimedAdvantage=x.claimedAdvantage||"";
     if(!Array.isArray(x.linkedTopicIds))x.linkedTopicIds=[];if(!Array.isArray(x.linkedQuantumProjectIds))x.linkedQuantumProjectIds=[];}
   for(const x of st.calcRuns){x.wallTime=x.wallTime||"";x.errorMessage=x.errorMessage||"";x.machine=x.machine||"";
@@ -608,10 +651,13 @@ function validateFields(k,it){
     case "topics":R.push(chk("name",v=>vStr(v,200),true),chk("subject",v=>vStr(v,80)),chk("parentId",vId),chk("mastery",v=>vNum(v,0,100)),chk("confidence",v=>vNum(v,1,5)),chk("notes",v=>vStr(v,20000)),chk("lastReviewed",vDate),chk("nextReview",vDate),chk("reviewCount",v=>vNum(v,0,100000)),chk("ease",v=>vNum(v,1,10)),chk("prevInterval",v=>vNum(v,0,3650)),chk("stage",v=>["learning","practicing","review","mastered"].includes(v)),chk("formulas",vArr));break;
     case "problems":R.push(chk("greArea",v=>v===""||GRE_AREA_IDS.includes(v)),chk("topicId",vId),chk("subject",v=>vStr(v,120)),chk("source",v=>vStr(v,300)),chk("statement",v=>vStr(v,5000)),chk("attempt",v=>vStr(v,10000)),chk("errorCat",v=>vStr(v,60)),chk("lesson",v=>vStr(v,10000)),chk("status",v=>["open","reviewed","mastered"].includes(v)),chk("difficulty",v=>vNum(v,1,5)),chk("date",vDate),chk("lastReviewed",vDate),chk("nextReview",vDate),chk("reviewCount",v=>vNum(v,0,100000)),chk("ease",v=>vNum(v,1,10)),chk("attempts",vArr));break;
     case "calcRuns":R.push(chk("projectId",vId),chk("code",v=>vStr(v,40)),chk("version",v=>vStr(v,40)),chk("structure",v=>vStr(v,200)),chk("method",v=>vStr(v,300)),chk("cutoff",v=>vNum(v,0,100000)),chk("kgrid",v=>vStr(v,40)),chk("convCrit",v=>vStr(v,300)),chk("status",v=>["queued","running","converged","failed"].includes(v)),chk("energy",v=>vNum(v,-1e12,1e12)),chk("outputPath",v=>vStr(v,500)),chk("result",v=>vStr(v,2000)),chk("notes",v=>vStr(v,20000)),chk("date",vDate),chk("wallTime",v=>vStr(v,60)),chk("errorMessage",v=>vStr(v,5000)),chk("machine",v=>vStr(v,200)),chk("xc",v=>vStr(v,120)),chk("pseudo",v=>vStr(v,200)),chk("spin",v=>vStr(v,120)),chk("soc",v=>typeof v==="boolean"));break;
-    case "papers":R.push(chk("title",v=>vStr(v,500),true),chk("authors",v=>vStr(v,500)),chk("year",v=>vNum(v,1800,2100)),chk("venue",v=>vStr(v,300)),chk("url",v=>vStr(v,1000)),chk("status",v=>["to-read","reading","read"].includes(v)),chk("rating",v=>vNum(v,0,5)),chk("relevance",v=>vNum(v,1,5)),chk("keyFindings",v=>vStr(v,5000)),chk("projectId",vId),chk("notes",v=>vStr(v,20000)),chk("doi",v=>vStr(v,200)),chk("citationKey",v=>vStr(v,120)),chk("journal",v=>vStr(v,300)),chk("volume",v=>vStr(v,60)),chk("pages",v=>vStr(v,60)),chk("material",v=>vStr(v,300)),chk("method",v=>vStr(v,300)),chk("numericalResult",v=>vStr(v,500)),chk("limitation",v=>vStr(v,5000)),chk("quote",v=>vStr(v,5000)),chk("readDate",vDate));break;
+    case "papers":R.push(chk("title",v=>vStr(v,500),true),chk("authors",v=>vStr(v,500)),chk("year",v=>vNum(v,1800,2100)),chk("venue",v=>vStr(v,300)),chk("url",v=>vStr(v,1000)),chk("status",v=>["to-read","reading","read"].includes(v)),chk("rating",v=>vNum(v,0,5)),chk("relevance",v=>vNum(v,1,5)),chk("keyFindings",v=>vStr(v,5000)),chk("projectId",vId),chk("notes",v=>vStr(v,20000)),chk("doi",v=>vStr(v,200)),chk("citationKey",v=>vStr(v,120)),chk("journal",v=>vStr(v,300)),chk("volume",v=>vStr(v,60)),chk("pages",v=>vStr(v,60)),chk("material",v=>vStr(v,300)),chk("method",v=>vStr(v,300)),chk("numericalResult",v=>vStr(v,500)),chk("limitation",v=>vStr(v,5000)),chk("quote",v=>vStr(v,5000)),chk("readDate",vDate),
+      chk("arxiv",v=>vStr(v,40)),chk("claim",v=>vStr(v,500)),chk("openQ",v=>vStr(v,500)),chk("profId",v=>vStr(v,40)),chk("qStage",v=>v===""||QP_IDS.includes(v)));break;
     case "manuscripts":R.push(chk("title",v=>vStr(v,300),true),chk("projectId",vId),chk("stage",v=>["idea","outline","draft","revision","submitted","published"].includes(v)),chk("target",v=>vStr(v,300)),chk("notes",v=>vStr(v,20000)),chk("updated",vDate));break;
     case "resources":R.push(chk("title",v=>vStr(v,300),true),chk("url",v=>vStr(v,1000)),chk("kind",v=>["reading","watching","book","paper"].includes(v)),chk("topicId",vId),chk("status",v=>["to-do","doing","done"].includes(v)),chk("rating",v=>vNum(v,0,5)),chk("notes",v=>vStr(v,5000)));break;
-    case "studioItems":R.push(chk("title",v=>vStr(v,300),true),chk("kind",v=>vStr(v,40)),chk("stage",v=>ST_STAGES.includes(v)),chk("goalId",vId),chk("notes",v=>vStr(v,20000)),chk("updated",vDate),chk("audience",v=>vStr(v,300)),chk("objective",v=>vStr(v,1000)),chk("hook",v=>vStr(v,1000)),chk("manimClass",v=>vStr(v,200)),chk("renderStatus",v=>vStr(v,200)),chk("publishDate",vDate),chk("lessons",v=>vStr(v,10000)));break;
+    case "studioItems":R.push(chk("title",v=>vStr(v,300),true),chk("kind",v=>vStr(v,40)),chk("stage",v=>ST_STAGES.includes(v)),chk("goalId",vId),chk("notes",v=>vStr(v,20000)),chk("updated",vDate),chk("audience",v=>vStr(v,300)),chk("objective",v=>vStr(v,1000)),chk("hook",v=>vStr(v,1000)),chk("manimClass",v=>vStr(v,200)),chk("renderStatus",v=>vStr(v,200)),chk("publishDate",vDate),chk("lessons",v=>vStr(v,10000)),
+      chk("script",v=>vStr(v,60000)),chk("takeaway",v=>vStr(v,1000)),chk("qStage",v=>v===""||QP_IDS.includes(v)),chk("greArea",v=>v===""||GRE_AREA_IDS.includes(v)),
+      chk("frames",vArr),chk("titleOpts",vArr),chk("links",vArr),chk("desc",v=>vStr(v,5000)),chk("parentId",v=>v===""||vId(v)));break;
     case "trash":R.push(chk("tid",vId,true),chk("kind",v=>vStr(v,40),true),chk("item",v=>typeof v==="object"&&v!==null,true),chk("deletedAt",v=>vNum(v,0,1e15)));break;
     case "breaks":R.push(chk("type",v=>["short","long"].includes(v)),chk("plannedSeconds",v=>vNum(v,1,86400)),chk("actualSeconds",v=>vNum(v,0,86400)),chk("status",v=>["running","completed","skipped","interrupted"].includes(v)),chk("linkedFocusSessionId",vId),chk("startedAt",v=>vNum(v,0,1e15)),chk("endedAt",v=>vNum(v,0,1e15)));break;
     case "presentations":R.push(chk("title",v=>vStr(v,300),true),chk("direction",v=>["up","down"].includes(v)),chk("plannedSeconds",v=>vNum(v,1,86400)),chk("actualSeconds",v=>vNum(v,0,86400)),chk("status",v=>vStr(v,40)),chk("linkedProjectId",vId),chk("linkedStudioItemId",vId));break;
