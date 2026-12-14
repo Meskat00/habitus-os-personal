@@ -1,5 +1,5 @@
 "use strict";
-const BUILD="5.8.0"; /* bump every release; shown in Settings + DB dialog */
+const BUILD="5.9.0"; /* bump every release; shown in Settings + DB dialog */
 const uiIco=(paths,size)=>`<svg class="ui-ico" width="${size||16}" height="${size||16}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
 const iconLabel=(s)=>{s=String(s||"");const i=s.indexOf("</svg>");return s.startsWith("<svg")&&i>=0?s.slice(0,i+6)+esc(s.slice(i+6)):esc(s);};
 const UI_I={
@@ -64,6 +64,10 @@ const UI_I={
   maximize:uiIco('<path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M16 3h3a2 2 0 0 1 2 2v3"/><path d="M8 21H5a2 2 0 0 1-2-2v-3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/>'),
   history:uiIco('<path d="M3 12a9 9 0 1 0 2.6-6.4L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3.2 2"/>'),
   swap:uiIco('<path d="m7 4-3.5 3.5L7 11"/><path d="M3.5 7.5H17"/><path d="m17 13 3.5 3.5L17 20"/><path d="M20.5 16.5H7"/>'),
+  more:uiIco('<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>'),
+  gear:uiIco('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'),
+  info:uiIco('<circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/>'),
+  wrench:uiIco('<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.8-3.8a6 6 0 0 1-7.9 7.9l-6.9 6.9a2.1 2.1 0 0 1-3-3l6.9-6.9a6 6 0 0 1 7.9-7.9z"/>'),
   contrast:uiIco('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" stroke="none"/>'),
 };
 /* ---------- application namespace (single public surface) ---------- */
@@ -262,12 +266,34 @@ function resolvedDensity(){
   }catch(e){hwarn("core.resolvedDensity",e);}
   return "comfortable";
 }
+/* Primary buttons carry white text, so their gradient is darkened until white
+   reads at 4.5:1 or better on both ends, whatever the theme or accent. */
+function hexRgb(h){
+  h=String(h||"").trim().replace(/^#/,"");
+  if(h.length===3)h=h.split("").map(c=>c+c).join("");
+  if(!/^[0-9a-f]{6}$/i.test(h))return null;
+  const n=parseInt(h,16);return [n>>16&255,n>>8&255,n&255];
+}
+function relLum(rgb){const f=c=>{c/=255;return c<=.03928?c/12.92:Math.pow((c+.055)/1.055,2.4);};return .2126*f(rgb[0])+.7152*f(rgb[1])+.0722*f(rgb[2]);}
+function contrastOnWhite(rgb){return 1.05/(relLum(rgb)+.05);}
+function readableForWhite(hex,min){
+  const rgb=hexRgb(hex);if(!rgb)return null;
+  min=min||4.5;let c=rgb;
+  for(let k=0;k<1&&contrastOnWhite(c)<min;k+=.02)c=rgb.map(v=>Math.round(v*(1-k)));
+  return "#"+c.map(v=>v.toString(16).padStart(2,"0")).join("");
+}
 function applyTheme(){
   const t=S.theme;
   document.documentElement.dataset.theme=t.preset;
   document.body.dataset.bgfx=t.bgfx;
   const r=document.documentElement.style;
   r.setProperty("--accent",t.accent);
+  try{
+    const a2=getComputedStyle(document.documentElement).getPropertyValue("--accent2").trim();
+    const from=readableForWhite(t.accent),to=readableForWhite(a2);
+    if(from)r.setProperty("--btn-from",from);else r.removeProperty("--btn-from");
+    if(to)r.setProperty("--btn-to",to);else r.removeProperty("--btn-to");
+  }catch(e){hwarn("core.btnColors",e);}
   r.setProperty("--radius",t.radius+"px");
   r.setProperty("--font-scale",(t.fontScale/100).toFixed(2));
   document.body.classList.toggle("density-compact",resolvedDensity()==="compact");
@@ -304,30 +330,65 @@ function updateMiniScore(){
 /* ================================================================
    LAYER 3 — Toast + Modal (focus-trapped dialog)
 ================================================================ */
+/* One toast for the whole app: info (default), success, warn and error.
+   Errors stay until dismissed; the rest fade on their own. Messages that read
+   as a failure are shown as errors even when the caller didn't say so. */
+const TOAST_ERR_RE=/\b(fail(ed|s)?|error|couldn['’]t|could not|can['’]t|cannot|blocked|wrong passphrase|not valid|didn['’]t work)\b/i;
 const Toast={
-  show(msg,ms){
-    const d=document.createElement("div");d.className="toast";
-    d.innerHTML=`<span aria-hidden="true">${UI_I.sparkle}</span><span></span>`;
-    d.lastChild.textContent=msg;
-    $("#toastRoot").appendChild(d);
-    setTimeout(()=>{d.style.transition="opacity .4s";d.style.opacity="0";setTimeout(()=>d.remove(),400);},ms||2600);
+  kindOf(msg){return TOAST_ERR_RE.test(String(msg||""))?"error":"info";},
+  make(msg,kind){
+    const d=document.createElement("div");d.className="toast toast-"+kind;
+    d.setAttribute("role",kind==="error"?"alert":"status");
+    const ic={success:UI_I.check,warn:UI_I.warn,error:UI_I.warn}[kind]||UI_I.sparkle;
+    d.innerHTML=`<span class="toast-ic" aria-hidden="true">${ic}</span><span class="toast-msg"></span>`;
+    d.querySelector(".toast-msg").textContent=msg;
+    return d;
+  },
+  fade(d,ms){setTimeout(()=>{if(!d.isConnected)return;d.style.transition="opacity .4s";d.style.opacity="0";setTimeout(()=>d.remove(),400);},ms);},
+  addClose(d){
+    const x=document.createElement("button");x.type="button";x.className="icon-btn toast-x";
+    x.setAttribute("aria-label","Dismiss");x.innerHTML=UI_I.x;x.onclick=()=>d.remove();d.appendChild(x);
+  },
+  show(msg,ms,kind){
+    kind=kind||Toast.kindOf(msg);
+    const d=Toast.make(msg,kind);
+    const root=$("#toastRoot");if(!root)return d;
+    root.appendChild(d);
+    if(kind==="error")Toast.addClose(d);
+    else Toast.fade(d,ms||(kind==="warn"?4200:2600));
+    return d;
+  },
+  /* A toast with one action button, e.g. Undo. */
+  action(msg,btnLabel,fn,ms){
+    const d=Toast.make(msg,"info");
+    const b=document.createElement("button");b.type="button";b.className="btn btn-sm";b.textContent=btnLabel;
+    b.onclick=()=>{try{fn();}finally{d.remove();}};d.appendChild(b);
+    const root=$("#toastRoot");if(!root)return d;
+    root.appendChild(d);Toast.fade(d,ms||6500);return d;
   }
 };
 const toast=(m,ms)=>Toast.show(m,ms);
+const toastOk=(m,ms)=>Toast.show(m,ms,"success");
+const toastWarn=(m,ms)=>Toast.show(m,ms,"warn");
+const toastError=m=>Toast.show(m,0,"error");
 const Modal={
-  onSubmit:null,opener:null,
-  open({icon,title,sub,body,onSubmit,submitLabel,closeLabel}){
-    this.opener=document.activeElement;this.onSubmit=onSubmit;
+  onSubmit:null,opener:null,onClose:null,
+  open({icon,title,sub,body,onSubmit,submitLabel,closeLabel,danger,onClose}){
+    if(this.onClose){const f=this.onClose;this.onClose=null;try{f();}catch(e){hwarn("core.modalOnClose",e);}}
+    this.opener=document.activeElement;this.onSubmit=onSubmit;this.onClose=onClose||null;
     const root=$("#modalRoot");
     root.innerHTML=
-    `<div class="modal-back"><div class="modal" role="dialog" aria-modal="true" aria-label="${esc(title)}">
+    `<div class="modal-back"><div class="modal${danger?" modal-danger":""}" role="${danger?"alertdialog":"dialog"}" aria-modal="true" aria-label="${esc(title)}">
       <div class="modal-head"><div class="modal-icon" aria-hidden="true">${icon&&String(icon).startsWith("<svg")?icon:esc(icon||"")||UI_I.sparkle}</div>
         <div><h2 class="font-display">${esc(title)}</h2>${sub?`<div class="m-sub">${esc(sub)}</div>`:""}</div>
         <button type="button" class="icon-btn" data-action="m-close" title="Close (Esc)" aria-label="Close dialog">${UI_I.x}</button></div>
       <form id="mForm"><div class="modal-body">${body}</div>
         <div class="modal-foot">${onSubmit
-          ?`<button type="button" class="btn btn-ghost" data-action="m-close">Cancel</button>
-          <button type="submit" class="btn btn-primary">${esc(submitLabel||"Save")} →</button>`
+          ?(danger
+            ?`<button type="button" class="btn btn-ghost" data-action="m-close" id="mCancel">Cancel</button>
+          <button type="submit" class="btn btn-danger-solid">${esc(submitLabel||"Delete")}</button>`
+            :`<button type="button" class="btn btn-ghost" data-action="m-close">Cancel</button>
+          <button type="submit" class="btn btn-primary">${esc(submitLabel||"Save")} →</button>`)
           /* no submit handler: the choices live in the body, so offer only a way out */
           :`<button type="button" class="btn btn-ghost" data-action="m-close">${esc(closeLabel||"Close")}</button>`}
         </div>
@@ -335,7 +396,7 @@ const Modal={
     const back=$(".modal-back",root);
     back.addEventListener("click",e=>{if(e.target===back)this.close();});
     document.addEventListener("keydown",this.onKey);
-    const f=$("#mForm .input",root);if(f)f.focus();
+    const f=danger?$("#mCancel",root):$("#mForm .input",root);if(f)f.focus();
   },
   onKey(e){
     const root=$("#modalRoot");if(!root.firstChild)return;
@@ -351,17 +412,88 @@ const Modal={
   close(){
     document.removeEventListener("keydown",this.onKey);
     const m=$("#modalRoot .modal");
-    const done=()=>{$("#modalRoot").innerHTML="";this.onSubmit=null;if(this.opener&&this.opener.focus)this.opener.focus();};
+    const cb=this.onClose;this.onClose=null;
+    const done=()=>{$("#modalRoot").innerHTML="";this.onSubmit=null;if(this.opener&&this.opener.focus)this.opener.focus();if(cb)cb();};
     if(m&&document.documentElement.dataset.motionEffective!=="reduced"){m.classList.add("closing");setTimeout(done,160);}
     else done();
   },
   submit(){
     const fd=new FormData($("#mForm"));const v={};fd.forEach((val,k)=>{v[k]=val;});
-    const fn=this.onSubmit;this.close();if(fn)fn(v);
+    const fn=this.onSubmit,cb=this.onClose;this.onClose=null;this.close();if(fn)fn(v);if(cb)cb();
   }
 };
 function openModal(title,sub,bodyHTML,onSubmit,submitLabel,icon,closeLabel){
   Modal.open({icon,title,sub,body:bodyHTML,onSubmit,submitLabel,closeLabel});
+}
+/* ---------- Menus: one small dropdown used by Tools, Plan ▾ and the row "⋯" buttons.
+   The button has data-menu; the menu is the element its aria-controls names, or the
+   button's next sibling. Items keep their own data-action / data-route, so the
+   global click handler still runs them. */
+const Menu={
+  el:null,btn:null,home:null,
+  menuFor(btn){const id=btn.getAttribute("aria-controls");return (id&&document.getElementById(id))||btn.nextElementSibling;},
+  items(){return this.el?[...this.el.querySelectorAll('[role="menuitem"]')].filter(x=>!x.disabled):[];},
+  /* The open menu moves to <body> so no card, table or scroll box can clip or cover it. */
+  open(btn){
+    const m=this.menuFor(btn);if(!m||!m.classList.contains("menu"))return;
+    this.close();
+    this.home={parent:m.parentNode,next:m.nextSibling};
+    document.body.appendChild(m);
+    m.hidden=false;m.classList.add("menu-floating");btn.setAttribute("aria-expanded","true");
+    this.el=m;this.btn=btn;this.place();
+    const f=this.items()[0];if(f)f.focus();
+  },
+  place(){
+    const m=this.el,b=this.btn;if(!m||!b)return;
+    const r=b.getBoundingClientRect(),mw=m.offsetWidth,mh=m.offsetHeight;
+    let left=Math.min(r.right-mw,innerWidth-mw-8);left=Math.max(8,left);
+    let top=r.bottom+4;if(top+mh>innerHeight-8&&r.top-mh-4>8)top=r.top-mh-4;
+    m.style.left=left+"px";m.style.top=top+"px";
+  },
+  close(refocus){
+    const m=this.el;if(!m)return;
+    m.hidden=true;m.classList.remove("menu-floating");m.style.left=m.style.top="";
+    const h=this.home;
+    if(h&&h.parent&&h.parent.isConnected)h.parent.insertBefore(m,h.next&&h.next.parentNode===h.parent?h.next:null);
+    else m.remove();
+    if(this.btn){this.btn.setAttribute("aria-expanded","false");if(refocus&&this.btn.isConnected)this.btn.focus();}
+    this.el=null;this.btn=null;this.home=null;
+  },
+  toggle(btn){if(this.btn===btn&&this.el)this.close();else this.open(btn);}
+};
+addEventListener("resize",()=>Menu.close());
+addEventListener("scroll",e=>{if(Menu.el&&!Menu.el.contains(e.target))Menu.close();},true);
+document.addEventListener("click",e=>{
+  const b=e.target.closest&&e.target.closest("[data-menu]");
+  if(b){e.preventDefault();Menu.toggle(b);return;}
+  if(!Menu.el)return;
+  /* a picked item still runs (the app's own click handler comes after this one) */
+  if(!Menu.el.contains(e.target)||e.target.closest('[role="menuitem"]'))Menu.close();
+});
+document.addEventListener("keydown",e=>{
+  if(!Menu.el)return;
+  if(e.key==="Escape"){e.stopPropagation();Menu.close(true);return;}
+  if(e.key==="ArrowDown"||e.key==="ArrowUp"){
+    e.preventDefault();const it=Menu.items();if(!it.length)return;
+    const i=it.indexOf(document.activeElement);
+    it[(i+(e.key==="ArrowDown"?1:-1)+it.length)%it.length].focus();
+  }
+  if(e.key==="Tab")Menu.close();
+},true);
+/* Row menu markup: a "⋯" button and its items. Each item is [label, attrs, danger?].
+   Delete goes last and is the only red item. */
+function rowMenuHTML(label,items){
+  return `<span class="menu-wrap"><button type="button" class="icon-btn" data-menu aria-haspopup="menu" aria-expanded="false" aria-label="More actions for ${esc(label)}" title="More">${UI_I.more}</button>
+    <div class="menu" role="menu" hidden>${items.map(([l,attrs,danger])=>`<button type="button" class="menu-item${danger?" danger":""}" role="menuitem" ${attrs}>${l}</button>`).join("")}</div></span>`;
+}
+/* Danger confirm: names the action on its button, Cancel has focus.
+   Resolves true only when the person presses the named button. */
+function confirmDanger({title,body,verb}){
+  return new Promise(resolve=>{
+    let ok=false;
+    Modal.open({icon:UI_I.warn,title,body:`<p class="danger-body">${esc(body||"")}</p>`,
+      onSubmit:()=>{ok=true;},submitLabel:verb||"Delete",danger:true,onClose:()=>resolve(ok)});
+  });
 }
 const field=(label,name,val,ph,type)=>`<label class="f">${esc(label)}<input class="input" style="margin-top:.32rem" name="${esc(name)}" type="${type||"text"}" value="${esc(val??"")}" placeholder="${esc(ph||"")}"/></label>`;
 

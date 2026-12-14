@@ -82,8 +82,8 @@ test("Plan vs Actual: tracks line up, sessions show at their times, variance is 
   await startLocal(page);
   await seedDay(page);
   // hour rows and blocks use the same scale at every zoom
-  for (const z of ["C", "N", "D"]) {
-    await page.locator('[data-action="pl-zoom"]', { hasText: z }).click();
+  for (const z of ["compact", "normal", "detailed"]) {
+    await page.locator(`[data-action="pl-zoom"][data-v="${z}"]`).click();
     const [rowH, h, top] = await page.evaluate(() => [
       document.querySelector(".tl-hour").getBoundingClientRect().height,
       HOUR_H,

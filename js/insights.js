@@ -228,6 +228,7 @@ function viewInsights(){
   else body=pats.map(p=>`<div class="card ins-pat"><p><b>You focus about ${Math.abs(Math.round(p.rel*100))}% ${p.rel>0?"more":"less"} ${esc(p.label)}</b> than ${esc(p.other)}.</p>
     ${insBars(p)}<p class="sub">${p.na} days vs ${p.nb} days, last 90 days. A pattern, not a cause.</p></div>`).join("");
   setHTML("#view",`${viewHead("Insights","What seems to help your focus — patterns from your own days.")}
+    ${typeof insTabsHTML==="function"?insTabsHTML():""}
     ${wkCardHTML(false)}
     <h3 class="ins-h">What affects your focus</h3>${body}
     ${missing.map(m=>`<p class="sub">${esc(m[0])} <button class="btn btn-ghost btn-xs" data-action="ins-go" data-route="${m[1]}">Open</button></p>`).join("")}

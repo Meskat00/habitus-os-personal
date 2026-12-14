@@ -16,7 +16,6 @@ function cloudAccountHTML(){
     <div class="kv"><span class="k">Owner verified</span><span>${c.uid?UI_I.check:"—"}</span></div>
     <div class="head-actions" style="margin-top:.8rem;flex-wrap:wrap">
       <button class="btn btn-sm" data-action="cloud-signout">Sign out</button>
-      <button class="btn btn-sm btn-danger" data-action="cloud-signout-wipe">Sign out and remove local data</button>
     </div></div>`;
 }
 function cloudSyncHTML(){
@@ -48,7 +47,6 @@ function cloudDeviceHTML(){
     <div class="kv"><span class="k">App version</span><span class="mono">${typeof BUILD!=="undefined"?BUILD:"—"}</span></div>
     <div class="head-actions" style="margin-top:.8rem;flex-wrap:wrap">
       <button class="btn btn-sm" data-action="cloud-trusted-toggle" ${on?"":"disabled"}>${on&&c.trusted?"Make untrusted":"Make trusted"}</button>
-      <button class="btn btn-sm btn-danger" data-action="cloud-remove-local">Remove local offline data</button>
     </div>
     <p class="hint">Changing trust restarts the app to reinitialize storage.</p></div>`;
 }
@@ -157,7 +155,7 @@ Object.assign(Actions,{
         render();toast("Device renamed");},"Save →","");},
   "cloud-remove-local":async()=>{
     if(!window.Cloud)return;
-    const ok=await Cloud.confirmAsync("Remove local offline data (IndexedDB + caches) from this device? The cloud copy is untouched. The app will restart.");
+    const ok=await Cloud.confirmAsync("The offline database and caches on this device are removed and the app restarts. Your cloud copy is not touched.",{title:"Remove local offline data?",verb:"Remove local data"});
     if(!ok)return;
     try{const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)));}catch(e){hwarn("pwa.removeLocal",e);}
     try{if(window.DB&&DB.clearAll)await DB.clearAll();}catch(e){hwarn("pwa.removeLocal",e);}

@@ -125,7 +125,7 @@ function habitYearHTML(){
   for(let w=0;w<53;w++){const d=parseD(cells[w*7].key);const m=d.getMonth();
     months.push(m!==lastM&&d.getDate()<=7?d.toLocaleDateString(undefined,{month:"short"}):"");if(d.getDate()<=7)lastM=m;}
   const label=sel?`${esc(sel.name)}: ${active} days in the last year`:`All habits: ${active} active days in the last year`;
-  return `<div class="card hy-card" style="margin-bottom:1rem">
+  return `<div class="card hy-card">
     <div class="plan-col-head"><h3>Year in habits</h3>
       <label class="sub" for="hySel">Show <select class="input" id="hySel" data-hy-sel style="width:auto;display:inline-block;padding:.3rem .6rem">
         <option value="all"${heatHabit==="all"?" selected":""}>All habits</option>
@@ -327,7 +327,7 @@ function premiumInit(){
   });
   document.addEventListener("change",e=>{
     const t=e.target;if(!t)return;
-    if(t.matches&&t.matches("[data-hy-sel]")){heatHabit=t.value;const c=$(".hy-card");if(c)c.outerHTML=habitYearHTML();}
+    if(t.matches&&t.matches("[data-hy-sel]")){heatHabit=t.value;const c=$(".hy-card");if(c)c.outerHTML=habitYearHTML();if(typeof hyScrollToNewest==="function")hyScrollToNewest();}
     if(t.matches&&t.matches("[data-rem-lead]")){
       try{localStorage.setItem(REMIND_KEY,String(Number(t.value)||0));}catch(err){hwarn("premium.remLead",err);}
       toast(Number(t.value)?`Reminders on: ${t.value} min before each block`:"Reminders off");

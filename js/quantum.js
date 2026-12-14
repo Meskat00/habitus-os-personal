@@ -396,14 +396,14 @@ function quantumTodayHTML(){
   const ms=(proj?.milestones||[]).filter(m=>!m.done)[0];
   const qBlocks=S.timelineBlocks.filter(b=>b.date===dayKey()&&(b.quantumTopicId||b.quantumProjectId||b.domain==="Quantum Computing")&&!b.done);
   if(!rec&&!due&&!proj&&!qBlocks.length)return "";
-  return `<div class="card q-card" style="margin-bottom:1rem"><div class="plan-col-head"><h3>${UI_I.atom} Quantum today</h3>
+  return `<div class="card q-card"><div class="plan-col-head"><h3>${UI_I.atom} Quantum today</h3>
     <button class="btn btn-ghost btn-xs" data-route="learn/quantum">Workspace →</button></div>
     <div class="grid g3">
       <div>${rec?`<p class="sub" style="margin-bottom:.2rem">Next action</p><b>${esc(rec.title)}</b><p class="sub">${esc(rec.reason)}</p>`:'<p class="sub">No recommendation.</p>'}</div>
       <div>${due?`<p class="sub" style="margin-bottom:.2rem">Review due</p><b class="mono">${due} topic${due>1?"s":""}</b>`:'<p class="sub">Reviews clear.</p>'}
         ${proj&&ms?`<p class="sub" style="margin:.4rem 0 .2rem">Milestone</p><b>${esc(ms.title)}</b><p class="sub">${esc(proj.title)}</p>`:""}</div>
       <div>${qBlocks.length?`<p class="sub" style="margin-bottom:.2rem">Planned</p>${qBlocks.slice(0,3).map(b=>`<div class="kv"><span class="k mono">${minFmt(b.start)}</span><span>${esc(b.title)}</span></div>`).join("")}`:'<p class="sub">No quantum blocks planned.</p>'}
-        <div style="margin-top:.5rem"><button class="btn btn-sm btn-primary" data-action="q-focus">${UI_I.play} Quantum Focus</button></div></div>
+        <div style="margin-top:.5rem"><button class="btn btn-sm" data-action="q-focus">${UI_I.play} Quantum Focus</button></div></div>
     </div></div>`;
 }
 const Q_WEEKLY_PROMPTS=["What did I understand this week?","What can I now implement?",
@@ -1169,7 +1169,7 @@ const Q_ACTIONS={
   "q-topic-review":(el,ds)=>{const t=qTopicById(ds.v);if(t)qReviewModal(t);},
   "q-topic-note":(el,ds)=>{const t=qTopicById(ds.v);if(t)qNoteModal({kind:"topic",title:"Note: "+t.title,quantumTopicId:t.id});},
   "q-topic-prereq-review":(el,ds)=>{const t=qTopicById(ds.v);if(t)qReviewModal(t);},
-  "q-topic-del":(el,ds)=>{if(confirm("Delete this topic? Linked exercises keep a text label.")){Repos.remove("quantumTopics",ds.v,"q-topic-del");QuantumWorkspace.render();}},
+  "q-topic-del":async(el,ds)=>{if(await confirmDanger({title:"Delete this topic?",body:"Linked exercises keep a text label.",verb:"Delete topic"})){Repos.remove("quantumTopics",ds.v,"q-topic-del");QuantumWorkspace.render();}},
   "q-rec-go":(el,ds)=>{const t=qTopicById(ds.v);if(!t)return;
     if(qReviewDue(t))qReviewModal(t);else qFocusModal({title:t.title,quantumTopicId:t.id});},
   "q-focus":()=>qFocusModal(null),
@@ -1180,14 +1180,14 @@ const Q_ACTIONS={
   "q-exercise-add":()=>qExerciseModal(null),
   "q-exercise-edit":(el,ds)=>{const e=S.quantumExercises.find(x=>x.id===ds.v);if(e)qExerciseModal(e);},
   "q-exercise-attempt":(el,ds)=>{const e=S.quantumExercises.find(x=>x.id===ds.v);if(e)qExerciseAttemptModal(e);},
-  "q-exercise-del":(el,ds)=>{if(confirm("Delete this exercise?")){Repos.remove("quantumExercises",ds.v,"q-exercise-del");QuantumWorkspace.render();}},
+  "q-exercise-del":async(el,ds)=>{if(await confirmDanger({title:"Delete this exercise?",body:"This can\u2019t be undone.",verb:"Delete exercise"})){Repos.remove("quantumExercises",ds.v,"q-exercise-del");QuantumWorkspace.render();}},
   "q-experiment-add":()=>qExperimentModal(null),
   "q-experiment-edit":(el,ds)=>{const x=S.quantumExperiments.find(e=>e.id===ds.v);if(x)qExperimentModal(x);},
   "q-experiment-open":(el,ds)=>{const x=S.quantumExperiments.find(e=>e.id===ds.v);if(x)qExperimentDrawer(x);},
   "q-experiment-save-interp":(el,ds)=>{const v=(document.getElementById("qxInterp")||{}).value||"";
     Repos.update("quantumExperiments",ds.v,{interpretation:String(v).trim()},"q-exp-interp");toast("Interpretation saved");},
   "q-experiment-compare":(el,ds)=>{const x=S.quantumExperiments.find(e=>e.id===ds.v);if(x)qCompareModal(x);},
-  "q-experiment-del":(el,ds)=>{if(confirm("Delete this experiment?")){Repos.remove("quantumExperiments",ds.v,"q-exp-del");QuantumWorkspace.render();}},
+  "q-experiment-del":async(el,ds)=>{if(await confirmDanger({title:"Delete this experiment?",body:"This can\u2019t be undone.",verb:"Delete experiment"})){Repos.remove("quantumExperiments",ds.v,"q-exp-del");QuantumWorkspace.render();}},
   "q-skill-add":()=>qSkillModal(null),
   "q-project-add":()=>qProjectModal(null),
   "q-project-templates":()=>qProjectTemplateModal(),
@@ -1198,7 +1198,7 @@ const Q_ACTIONS={
   "q-project-open":(el,ds)=>{const p=S.quantumProjects.find(x=>x.id===ds.v);if(p)qProjectDrawer(p);},
   "q-project-plan":(el,ds)=>{const p=S.quantumProjects.find(x=>x.id===ds.v);if(p)qPlanModal({title:"Work: "+p.title,quantumProjectId:p.id});},
   "q-project-note":(el,ds)=>{const p=S.quantumProjects.find(x=>x.id===ds.v);if(p)qNoteModal({kind:"project",title:"Note: "+p.title,quantumProjectId:p.id});},
-  "q-project-del":(el,ds)=>{if(confirm("Delete this project? Experiments keep their records.")){Repos.remove("quantumProjects",ds.v,"q-project-del");QuantumWorkspace.render();}},
+  "q-project-del":async(el,ds)=>{if(await confirmDanger({title:"Delete this project?",body:"Experiments keep their records.",verb:"Delete project"})){Repos.remove("quantumProjects",ds.v,"q-project-del");QuantumWorkspace.render();}},
   "q-papers-csv":()=>qPapersCSV(),
   "q-inbox-done":(el,ds)=>{Repos.remove("quantumReviews",ds.v,"q-inbox-done");QuantumWorkspace.render();toast("Triaged");},
   "q-inbox-convert":(el,ds)=>{const r=S.quantumReviews.find(x=>x.id===ds.v);if(!r)return;const k=ds.k,text=r.text||"";

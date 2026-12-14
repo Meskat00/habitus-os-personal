@@ -486,17 +486,17 @@ function openClock(mode){
   S.clock.mode=mode||S.clock.mode||"clock";fcPanelMode=S.clock.mode;
   const root=document.createElement("div");
   root.className="fc-overlay";root.id="fcOverlay";
-  root.innerHTML=`<div class="fc-panel fc-panel-clock" role="dialog" aria-modal="true" aria-label="Habitus Clock">
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:.8rem;flex-wrap:wrap;position:relative">
+  root.innerHTML=`<div class="fc-panel fc-panel-clock fc-panel-tool" role="dialog" aria-modal="true" aria-label="Habitus Clock">
+    <div class="fc-tool-head">
       <div style="display:flex;align-items:center;gap:.55rem;flex-wrap:wrap">
         <input class="input" id="fcTrackSubject" placeholder="What are you working on?" aria-label="Session subject" style="max-width:230px" value="${esc(fcTrack.subject)}">
         <select class="input" id="fcTrackType" aria-label="Session type" style="max-width:150px">${FOCUS_TYPES.map(t=>`<option${t===fcTrack.type?" selected":""}>${t}</option>`).join("")}</select>
         <button class="fc-btn" id="fcTrackDist" title="Log a distraction">${UI_I.zap} Distraction</button>
       </div>
       <span><a class="fc-btn" href="./clock.html" target="_blank" rel="noopener" title="Open clock full page">${FC_I.maximize} Full page</a>
-      <button class="fc-btn" data-action="fc-close" title="Close (Esc)" aria-label="Close clock">${FC_I.x}</button></span>
+      <button class="fc-btn fc-close" data-action="fc-close" title="Close (Esc)" aria-label="Close clock">${FC_I.x}</button></span>
     </div>
-    <iframe id="fcMyClock" class="fc-clock-frame" title="My flip clock timer" src="./clock.html?embed=1&mode=${m}" style="width:100%;height:min(72vh,640px);border:none;border-radius:20px;margin-top:.9rem;background:#07080b"></iframe>
+    <iframe id="fcMyClock" class="fc-clock-frame fc-tool-frame" title="My flip clock timer" src="./clock.html?embed=1&mode=${m}"></iframe>
     <div class="fc-sub" style="margin-top:.7rem">Linked to Habitus tracking — finished Focus and Timer sessions, and stopwatch runs over 30s, are logged automatically. Pick the book you are reading in the clock’s Focus mode and its time and pages go to Reading &amp; Focus.</div>
   </div>`;
   root.addEventListener("click",e=>{if(e.target===root)closeClock();});
@@ -515,13 +515,13 @@ function openCalculator(){
   closeClock();
   const root=document.createElement("div");
   root.className="fc-overlay";root.id="fcOverlay";
-  root.innerHTML=`<div class="fc-panel fc-panel-clock" role="dialog" aria-modal="true" aria-label="Scientific calculator">
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:.8rem;flex-wrap:wrap;position:relative">
+  root.innerHTML=`<div class="fc-panel fc-panel-calc fc-panel-tool" role="dialog" aria-modal="true" aria-label="Scientific calculator">
+    <div class="fc-tool-head">
       <b>Scientific Calculator</b>
       <span><a class="fc-btn" href="./calculator/index.html" target="_blank" rel="noopener" title="Open calculator full page">${FC_I.maximize} Full page</a>
-      <button class="fc-btn" data-action="fc-close" title="Close (Esc)" aria-label="Close calculator">${FC_I.x}</button></span>
+      <button class="fc-btn fc-close" data-action="fc-close" title="Close (Esc)" aria-label="Close calculator">${FC_I.x}</button></span>
     </div>
-    <iframe title="Scientific calculator" src="./calculator/index.html" style="width:100%;height:min(78vh,720px);border:none;border-radius:20px;margin-top:.9rem;background:#1f2228"></iframe>
+    <iframe class="fc-tool-frame fc-calc-frame" title="Scientific calculator" src="./calculator/index.html"></iframe>
   </div>`;
   root.addEventListener("click",e=>{if(e.target===root)closeClock();});
   document.body.appendChild(root);

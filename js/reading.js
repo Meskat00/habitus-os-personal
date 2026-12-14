@@ -42,11 +42,13 @@ function upcomingCountdowns(){
 }
 function countdownsTodayHTML(){
   const list=upcomingCountdowns();
-  return `<div class="card rd-cd-card" style="margin-bottom:1rem">
+  const form=`<form class="rd-cd-form" id="rdCdForm"><input class="input" id="rdCdTitle" maxlength="60" placeholder="e.g. GRE Physics" aria-label="Countdown name"><input class="input" type="date" id="rdCdDate" aria-label="Countdown date"><button class="btn btn-sm" type="submit">${UI_I.plus} Add</button></form>`;
+  /* With nothing to count down, Today shows one closed line instead of a whole card. */
+  if(!list.length)return `<details class="card rd-cd-card cd-empty"><summary>${UI_I.clock} Countdowns · add an exam, deadline or trip</summary>${form}</details>`;
+  return `<div class="card rd-cd-card">
     <div class="plan-col-head"><h3>Countdowns</h3><span class="sub">Shown on My Clock too</span></div>
-    ${list.length?`<div class="rd-cds">${list.map(c=>{const n=cdDaysLeft(c.date);return `<div class="rd-cd"><b class="mono">${n===0?"Today":n}</b><span>${n===0?"":n===1?"day":"days"}</span><div class="rd-cd-t">${esc(c.title)}</div><div class="sub">${esc(fmtD(c.date))}</div><button class="icon-btn" data-action="cd-del" data-id="${esc(c.id)}" aria-label="Remove ${esc(c.title)}">${UI_I.x}</button></div>`;}).join("")}</div>`
-      :`<p class="sub">Add an exam, deadline or trip and see the days left at a glance.</p>`}
-    <form class="rd-cd-form" id="rdCdForm"><input class="input" id="rdCdTitle" maxlength="60" placeholder="e.g. GRE Physics" aria-label="Countdown name"><input class="input" type="date" id="rdCdDate" aria-label="Countdown date"><button class="btn btn-sm" type="submit">${UI_I.plus} Add</button></form>
+    <div class="rd-cds">${list.map(c=>{const n=cdDaysLeft(c.date);return `<div class="rd-cd"><b class="mono">${n===0?"Today":n}</b><span>${n===0?"":n===1?"day":"days"}</span><div class="rd-cd-t">${esc(c.title)}</div><div class="sub">${esc(fmtD(c.date))}</div><button class="icon-btn danger" data-action="cd-del" data-id="${esc(c.id)}" aria-label="Delete countdown ${esc(c.title)}" title="Delete">${UI_I.trash}</button></div>`;}).join("")}</div>
+    ${form}
   </div>`;
 }
 function countdownAdd(title,date){
@@ -441,6 +443,7 @@ const RDV=(()=>{
     setHTML("#view",`<div class="rd-page">
     ${viewHead(`Reading <span class="grad">&amp; Focus</span>`,`Every session from My Clock and Focus Mode, with what you were reading. Showing ${what} sessions.`,
       seg([["reading","Reading"],["all","All focus"]],r.filter,"rd-filter")+`<button class="btn btn-sm" data-action="fc-open" data-v="countdown">${UI_I.clock} My Clock</button>`)}
+    ${typeof insTabsHTML==="function"?insTabsHTML():""}
     <div class="grid g4" style="margin-bottom:1rem">
       ${tile("Current streak",sk.cur+(sk.cur===1?" day":" days"),`Days with ${r.streakMin} min or more${restToday?" · rest day today":""}`)}
       ${tile("Longest streak",sk.best+(sk.best===1?" day":" days"),"Rest days don't break a streak")}

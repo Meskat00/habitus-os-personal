@@ -272,7 +272,7 @@ const Actions={
   "area-add":()=>{const inp=$("#areaNew"),v=(inp.value||"").trim();if(v&&!S.focusAreas.includes(v)){commit("area-add",()=>S.focusAreas.push(v));render();}},
   "data-export":()=>exportModal(),
   "data-import":()=>$("#importFile").click(),
-  "data-reset":()=>{if(!confirm("Reset ALL data to the starter workspace? A pre-reset snapshot is saved first."))return;
+  "data-reset":async()=>{if(!await confirmDanger({title:"Reset all data?",body:"Everything goes back to the starter workspace. A snapshot of your current data is saved first, so you can restore it from Snapshots.",verb:"Reset all data"}))return;
     Snapshots.take("pre-reset").catch(()=>null).then(()=>{
       commit("reset",()=>{const th=S.theme;const fresh=seedState();for(const k of Object.keys(S))delete S[k];Object.assign(S,fresh);S.theme=th;S.onboarded=true;normalizeState(S);});
       applyTheme();render();toast("Workspace reset — snapshot kept");});},
@@ -284,7 +284,7 @@ const Actions={
     }catch(e){toast("Request failed");}fillDataCards();},
   "snap-now":async()=>{const id=await Snapshots.take("manual");toast(id?"Snapshot saved":"Snapshots unavailable");fillDataCards();},
   "snap-restore":(el,ds)=>Snapshots.restore(ds.id),
-  "snap-del":async(el,ds)=>{if(!confirm("Delete this snapshot?"))return;await DB.delSnap(ds.id);fillDataCards();toast("Snapshot deleted");},
+  "snap-del":async(el,ds)=>{if(!await confirmDanger({title:"Delete this snapshot?",body:"This snapshot can't be restored after it's deleted.",verb:"Delete snapshot"}))return;await DB.delSnap(ds.id);fillDataCards();toast("Snapshot deleted");},
   "db-verify":()=>verifyBackup(),
   "db-scan":()=>scanIntegrity(),
   "db-retry":async()=>{
@@ -317,7 +317,7 @@ const Actions={
     else prompt("Copy diagnostics:",txt);
   },
   "db-reset":async()=>{
-    if(!confirm("Reset the local database?\n\nYour current data will first be saved to the local backup, then the database is rebuilt and your data restored. Continue?"))return;
+    if(!await confirmDanger({title:"Reset the local database?",body:"Your current data is saved to the local backup first, then the database is rebuilt and your data restored.",verb:"Reset database"}))return;
     try{Persist.now&&Persist.now();}catch(e){hwarn("app.done",e);}
     await new Promise(r=>setTimeout(r,700));
     try{await new Promise((res,rej)=>{const rq=indexedDB.deleteDatabase(DB.NAME);rq.onsuccess=()=>res();rq.onerror=()=>rej(rq.error||new Error("delete-failed"));rq.onblocked=()=>rej(new Error("blocked"));});}
@@ -328,14 +328,15 @@ const Actions={
   "an-range":(el,ds)=>{analyticsRange=+ds.v;segSelect(el);viewAnalytics();},
   "an-csv":()=>analyticsCSV(),
   "trash-restore":(el,ds)=>{if(trashRestore(ds.tid)){commit("trash-restore",()=>{});render();toast("Restored from Trash");}},
-  "trash-purge":(el,ds)=>{
+  "trash-purge":async(el,ds)=>{
     const t=S.trash.find(x=>x.tid===ds.tid);if(!t)return;
     const kids=t.kind?linkedChildren(t.kind,t.item.id):[];
-    const impact=kids.length?`\n\nLinked records that will be KEPT but unlinked: ${kids.map(k=>k.n+" "+k.kind).join(", ")}.`:"";
-    if(!confirm(`Delete "${(t.item.title||t.item.name||t.kind)}" forever? This cannot be undone.${impact}`))return;
+    const impact=kids.length?` Linked records are kept but unlinked: ${kids.map(k=>k.n+" "+k.kind).join(", ")}.`:"";
+    if(!await confirmDanger({title:"Delete forever?",body:`“${(t.item.title||t.item.name||t.kind)}” will be gone for good and can't be restored.${impact}`,verb:"Delete forever"}))return;
+    if(!S.trash.some(x=>x.tid===ds.tid))return;
     commit("trash-purge",()=>{unlinkChildren(t.kind,t.item.id);S.trash=S.trash.filter(x=>x.tid!==ds.tid);});render();toast("Deleted forever — links unlinked, children kept");},
-  "trash-empty":()=>{if(!S.trash.length){toast("Trash is already empty");return;}
-    if(!confirm(`Permanently delete ${S.trash.length} trashed item(s)? This cannot be undone.`))return;
+  "trash-empty":async()=>{if(!S.trash.length){toast("Trash is already empty");return;}
+    if(!await confirmDanger({title:"Empty the trash?",body:`${S.trash.length} item${S.trash.length>1?"s":""} will be deleted for good and can't be restored.`,verb:"Empty trash"}))return;
     commit("trash-empty",()=>{S.trash=[];});render();toast("Trash emptied");},
   "f-start-block":(el,ds)=>{const b=byId(S.timelineBlocks,ds.id);if(!b)return;
     go("focus");setTimeout(()=>startFocusSession("Deep Work",b.domain||"General",b.dur,{blockId:b.id,projectId:b.projectId||null}),160);},
@@ -808,6 +809,22 @@ function tick(){
   }
 }
 $("#menuFab").addEventListener("click",()=>document.body.classList.toggle("menu-open"));
+/* One table pattern on phones: wide data tables become stacked cards, each cell labelled with its column. */
+function stackTables(root){
+  (root||document).querySelectorAll("table.tbl,table.dtable,table.pd-table,table.pva-t").forEach(t=>{
+    if(t.dataset.stacked===String(t.rows.length))return;
+    const head=t.tHead&&t.tHead.rows[0];if(!head)return;
+    if(t.querySelector("[colspan],[rowspan]"))return;
+    const labels=[...head.cells].map(c=>c.textContent.trim());
+    t.classList.add("stack-t");
+    [...t.tBodies].forEach(b=>[...b.rows].forEach(r=>[...r.cells].forEach((c,i)=>{if(!c.hasAttribute("data-l"))c.setAttribute("data-l",labels[i]||"");})));
+    t.dataset.stacked=String(t.rows.length);
+  });
+}
+{const v=document.getElementById("view");if(v&&"MutationObserver" in window){let q=0;
+  new MutationObserver(()=>{if(q)return;q=requestAnimationFrame(()=>{q=0;stackTables(v);});}).observe(v,{childList:true,subtree:true});}}
+/* Show the search shortcut the way this keyboard writes it (touch screens hide it in CSS). */
+{const k=document.getElementById("cmdkKey");if(k){const mac=/Mac|iPhone|iPad/i.test((navigator.userAgentData&&navigator.userAgentData.platform)||navigator.platform||"");k.textContent=mac?"⌘K":"Ctrl K";}}
 $("#scrim").addEventListener("click",()=>document.body.classList.remove("menu-open"));
 $("#importFile").addEventListener("change",e=>{
   const f=e.target.files[0];if(!f)return;

@@ -207,7 +207,8 @@ function viewLearn(){
       <aside class="lx-side"><div class="card"><div class="plan-col-head"><h3>Where mistakes come from</h3></div><div id="errorCats">${errorCatsHTML()}</div></div>
         <div class="card"><div class="plan-col-head"><h3>Needs attention</h3><span class="sub">Low mastery or accuracy</span></div><div id="weakTopics">${weakTopicsHTML()}</div></div></aside></div>`;
   }
-  setHTML("#view",`${viewHead(title,sub,acts)}${learnTabsHTML()}${learnStatsHTML()}${body}`);
+  /* The sidebar lists each Learn section, so the page has no second tab strip. */
+  setHTML("#view",`${viewHead(title,sub,acts)}${learnStatsHTML()}${body}`);
 }
 /* ---------- topic modal ---------- */
 const TOPIC_STAGES=["learning","practicing","review","mastered"];

@@ -1,6 +1,6 @@
 <!doctype html>
 <!-- ============================================================
-     HABITUS OS PRO 5.8.0 — Research Command Center
+     HABITUS OS PRO 5.9.0 — Research Command Center
      This file holds the page markup only. Styles live in css/,
      code in js/ (loaded in order below; each file is one or more
      LAYERs), and the Firebase SDK is self-hosted in vendor/.
@@ -13,7 +13,7 @@
 <!-- Content security policy: only this site's own scripts run. Google sign-in needs
      apis.google.com and the Firebase auth domain; data goes to *.googleapis.com. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleusercontent.com; connect-src 'self' https://*.googleapis.com https://apis.google.com; frame-src 'self' https://habitus-os-personal.firebaseapp.com https://accounts.google.com https://apis.google.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"/>
-<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
 <title>Habitus OS — Research Command Center</title>
 <link rel="manifest" href="./manifest.webmanifest"/>
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png"/>
@@ -32,11 +32,11 @@
 <meta property="og:url" content="https://meskat00.github.io/habitus-os-personal/"/>
 <meta property="og:image" content="https://meskat00.github.io/habitus-os-personal/icons/icon-512.png"/>
 <meta name="twitter:card" content="summary"/>
-<script src="./js/config.js?v=5.8.0"></script>
+<script src="./js/config.js?v=5.9.0"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet"/>
-<link rel="stylesheet" href="./css/app.css?v=5.8.0"/>
+<link rel="stylesheet" href="./css/app.css?v=5.9.0"/>
 </head>
 <body data-bgfx="aurora">
 <div id="bootSkeleton" aria-hidden="true"><div class="sk-wrap"><div class="sk-col"><div class="sk sk-eyebrow"></div><div class="sk sk-title"></div><div class="sk sk-title short"></div><div class="sk sk-copy"></div><div class="sk sk-mock"></div><div class="sk-feats"><div class="sk sk-feat"></div><div class="sk sk-feat"></div><div class="sk sk-feat"></div><div class="sk sk-feat"></div></div></div><div class="sk sk-card"></div></div><p class="sk-note">Starting Habitus OS…</p></div>
@@ -111,6 +111,7 @@
       <div><div class="brand-name font-display">Habitus <span class="grad">OS</span></div><div class="brand-sub">Research Command</div></div></div>
     <nav class="nav" id="nav" aria-label="Sections"></nav>
     <div class="side-foot">
+      <button class="nav-btn" id="navSettings" data-route="settings" title="Settings"><span class="ico" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></span><span class="txt">Settings</span></button>
       <button class="nav-btn" id="navCollapse" data-action="nav-collapse" title="Collapse sidebar"><span class="ico" id="navCollapseIco" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.5 5.5-6.5 6.5 6.5 6.5"/></svg></span><span class="txt">Collapse</span></button>
       <div class="score-mini"><svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="16" fill="none" stroke="var(--surface2)" stroke-width="5"/><circle id="miniRing" cx="20" cy="20" r="16" fill="none" stroke="url(#mg)" stroke-width="5" stroke-linecap="round" stroke-dasharray="100.5" stroke-dashoffset="100.5" transform="rotate(-90 20 20)"/><defs><linearGradient id="mg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--accent)"/><stop offset="1" stop-color="var(--accent2)"/></linearGradient></defs></svg>
         <div><b class="mono" id="miniScore">–</b><br/><small>Today's alignment</small></div></div>
@@ -123,11 +124,16 @@
       <div><div class="clock mono" id="clock">--:--</div><div class="date" id="dateLine"></div></div>
       <div class="spacer"></div>
       <button class="btn btn-sm" id="syncPill" data-action="goto-sync" title="Sync status — Settings → Synchronization"><span style="color:var(--faint)">●</span> Local</button>
-      <button class="btn btn-sm" id="cmdkBtn" data-action="cmdk-open" title="Jump anywhere (Ctrl+K)">⌘K <span style="color:var(--faint);font-weight:400">Jump to…</span></button>
-      <button class="btn btn-sm" data-action="quick-focus" title="Start a focus session"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 2v3"/><path d="M12 19v3"/><path d="M2 12h3"/><path d="M19 12h3"/><circle cx="12" cy="12" r="1.6"/></svg> Focus</button>
-      <button class="btn btn-sm" data-action="fc-open" data-v="clock" title="Flip clock (all modes)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/></svg> Clock</button>
-      <button class="btn btn-sm" data-action="calc-open" title="Scientific calculator"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M8.5 6.5h7"/><path d="M8.5 11h.01"/><path d="M12 11h.01"/><path d="M15.5 11h.01"/><path d="M8.5 14.5h.01"/><path d="M12 14.5h.01"/><path d="M15.5 14.5h.01"/><path d="M8.5 18h.01"/><path d="M12 18h.01"/><path d="M15.5 18h.01"/></svg> Calculator</button>
-      <button class="btn btn-primary btn-sm" data-action="goto" data-v="settings"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9"/><circle cx="16" cy="7" r="2.4"/><path d="M20.5 7H18.4"/><path d="M4 17h3"/><circle cx="10" cy="17" r="2.4"/><path d="M20.5 17h-8.1"/></svg> Customize</button>
+      <button class="btn btn-sm" id="cmdkBtn" data-action="cmdk-open" title="Jump anywhere (Ctrl+K)" aria-label="Search and jump"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="tb-txt">Search</span> <kbd class="kbd" id="cmdkKey">Ctrl K</kbd></button>
+      <button class="btn btn-sm" data-action="quick-focus" title="Start a focus session" aria-label="Focus"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 2v3"/><path d="M12 19v3"/><path d="M2 12h3"/><path d="M19 12h3"/><circle cx="12" cy="12" r="1.6"/></svg><span class="tb-txt">Focus</span></button>
+      <span class="menu-wrap">
+        <button class="btn btn-sm" id="toolsBtn" data-menu aria-haspopup="menu" aria-expanded="false" aria-controls="toolsMenu" title="Clock and calculator" aria-label="Tools"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span class="tb-txt">Tools</span></button>
+        <div class="menu" id="toolsMenu" role="menu" aria-label="Tools" hidden>
+          <button class="menu-item" role="menuitem" data-action="fc-open" data-v="clock"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/></svg> Clock</button>
+          <button class="menu-item" role="menuitem" data-action="calc-open"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M8.5 6.5h7"/><path d="M8.5 11h.01"/><path d="M12 11h.01"/><path d="M15.5 11h.01"/><path d="M8.5 14.5h.01"/><path d="M12 14.5h.01"/><path d="M15.5 14.5h.01"/><path d="M8.5 18h.01"/><path d="M12 18h.01"/><path d="M15.5 18h.01"/></svg> Calculator</button>
+        </div>
+      </span>
+      <button class="icon-btn tb-gear" data-action="goto" data-v="settings" title="Customize" aria-label="Customize"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
     </header>
     <main class="view" id="view" aria-live="polite"></main>
   </div>
@@ -137,33 +143,34 @@
 <div class="toast-root" id="toastRoot" aria-live="polite"></div>
 <input type="file" id="importFile" accept="application/json" style="display:none" aria-hidden="true"/>
 
-<script src="./js/core.js?v=5.8.0"></script>
-<script src="./js/domain.js?v=5.8.0"></script>
-<script src="./js/views.js?v=5.8.0"></script>
-<link rel="stylesheet" href="./css/quote.css?v=5.8.0"/>
-<script src="./js/app.js?v=5.8.0"></script>
-<script src="./js/durability.js?v=5.8.0"></script>
-<script src="./js/plan-actual.js?v=5.8.0"></script>
-<script src="./js/learn.js?v=5.8.0"></script>
-<script src="./js/lab.js?v=5.8.0"></script>
-<link rel="stylesheet" href="./css/flipclock.css?v=5.8.0"/>
-<link rel="stylesheet" href="./css/premium.css?v=5.8.0"/>
-<script src="./js/flipclock.js?v=5.8.0"></script>
-<script src="./js/quantum.js?v=5.8.0"></script>
+<script src="./js/core.js?v=5.9.0"></script>
+<script src="./js/domain.js?v=5.9.0"></script>
+<script src="./js/views.js?v=5.9.0"></script>
+<link rel="stylesheet" href="./css/quote.css?v=5.9.0"/>
+<script src="./js/app.js?v=5.9.0"></script>
+<script src="./js/durability.js?v=5.9.0"></script>
+<script src="./js/plan-actual.js?v=5.9.0"></script>
+<script src="./js/learn.js?v=5.9.0"></script>
+<script src="./js/lab.js?v=5.9.0"></script>
+<link rel="stylesheet" href="./css/flipclock.css?v=5.9.0"/>
+<link rel="stylesheet" href="./css/premium.css?v=5.9.0"/>
+<script src="./js/flipclock.js?v=5.9.0"></script>
+<script src="./js/quantum.js?v=5.9.0"></script>
 
-<script src="./js/sync.js?v=5.8.0"></script>
-<script src="./js/premium.js?v=5.8.0"></script>
-<script src="./js/plan-day.js?v=5.8.0"></script>
-<link rel="stylesheet" href="./css/reading.css?v=5.8.0"/>
-<link rel="stylesheet" href="./css/learn.css?v=5.8.0"/>
-<script src="./js/reading.js?v=5.8.0"></script>
-<link rel="stylesheet" href="./css/insights.css?v=5.8.0"/>
-<script src="./js/insights.js?v=5.8.0"></script>
+<script src="./js/sync.js?v=5.9.0"></script>
+<script src="./js/premium.js?v=5.9.0"></script>
+<script src="./js/plan-day.js?v=5.9.0"></script>
+<link rel="stylesheet" href="./css/reading.css?v=5.9.0"/>
+<link rel="stylesheet" href="./css/learn.css?v=5.9.0"/>
+<script src="./js/reading.js?v=5.9.0"></script>
+<link rel="stylesheet" href="./css/insights.css?v=5.9.0"/>
+<script src="./js/insights.js?v=5.9.0"></script>
+<link rel="stylesheet" href="./css/design.css?v=5.9.0"/>
 
-<script type="module" src="./js/cloud-boot.mjs?v=5.8.0"></script>
+<script type="module" src="./js/cloud-boot.mjs?v=5.9.0"></script>
 
-<script src="./js/pwa.js?v=5.8.0"></script>
+<script src="./js/pwa.js?v=5.9.0"></script>
 
-<script src="./js/boot.js?v=5.8.0"></script>
+<script src="./js/boot.js?v=5.9.0"></script>
 </body>
 </html>

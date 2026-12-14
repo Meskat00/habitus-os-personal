@@ -63,7 +63,8 @@ test("plan my day: pick, highlight, timebox, blocks appear, undo removes them", 
   await startLocal(page);
   await seedTasks(page);
   await page.evaluate(() => Habitus.router.go("planner"));
-  await page.locator('[data-action="pd-open-plan"]').click();
+  await page.locator("#plPlanBtn").click();
+  await page.locator('[role="menu"] [data-action="pd-open-plan"]').click();
   await expect(page.locator("#pdBack")).toContainText("Pick today's work");
   await expect(page.locator("#pdBack")).toContainText("GRE Physics set 4");
   await page.locator('[data-action="pd-next"]').click();
@@ -121,7 +122,8 @@ test("replan preview, apply and undo restores exact times", async ({
     return start;
   });
   await page.evaluate(() => Habitus.router.go("planner"));
-  await page.locator('[data-action="rp-open"]').click();
+  await page.locator("#plPlanBtn").click();
+  await page.locator('[role="menu"] [data-action="rp-open"]').click();
   await expect(page.locator("#modalRoot")).toContainText("Slipped block");
   await page.locator('#modalRoot button[type="submit"]').click();
   const moved = await page.evaluate(

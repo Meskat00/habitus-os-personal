@@ -65,7 +65,7 @@ function habitPct(h,days){
   for(let i=0;i<days;i++)if(h.history&&h.history[dayKey(addDays(new Date(),-i))])n++;
   return Math.round(n/days*100);
 }
-function greeting(){const h=new Date().getHours();return h<5?"Good night":h<12?"Good morning":h<17?"Good afternoon":"Good evening";}
+function greeting(){const h=new Date().getHours();return h<5?"Late night":h<12?"Good morning":h<17?"Good afternoon":"Good evening";}
 function toggleHabit(id){
   const h=byId(S.habits,id);if(!h)return;
   commit("toggle-habit",()=>{h.history=h.history||{};const k=dayKey();if(h.history[k])delete h.history[k];else h.history[k]=true;});
@@ -101,9 +101,7 @@ function taskRow(x){
     <button class="check ${x.done?"on":""}" role="checkbox" aria-checked="${!!x.done}" aria-label="Toggle task: ${esc(x.title)}" data-action="toggle-task" data-id="${x.id}">${x.done?UI_I.check:""}</button>
     <div class="t"><b>${x.top?UI_I.zap+" ":""}${x.mustWin?UI_I.target+" ":""}${esc(x.title)}</b><small>${x.due?("Due "+fmtD(x.due)):"No due date"}${x.estimated?` · ~${esc(x.estimated)} min`:""}${x.projectId&&byId(S.projects,x.projectId)?` · ${UI_I.atom} ${esc(byId(S.projects,x.projectId).title)}`:""}</small></div>
     <span class="pill ${x.due&&x.due<dayKey()&&!x.done?"pri-overdue":x.priority==="high"?"pri-high":esc(x.priority)}">${esc(x.priority)}${x.due&&x.due<dayKey()&&!x.done?" · overdue":""}</span>
-    <button class="icon-btn" data-action="record-open" data-kind="tasks" data-id="${x.id}" title="Linked records" aria-label="Linked records">${UI_I.link}</button>
-    <button class="icon-btn good" data-action="edit-task" data-id="${x.id}" title="Edit" aria-label="Edit task">${UI_I.pen}</button>
-    <button class="icon-btn" data-action="del-task" data-id="${x.id}" title="Delete" aria-label="Delete task">${UI_I.x}</button></div>`;
+    ${rowMenuHTML(x.title,[[UI_I.pen+" Edit",`data-action="edit-task" data-id="${x.id}"`],[UI_I.link+" Linked records",`data-action="record-open" data-kind="tasks" data-id="${x.id}"`],[UI_I.trash+" Delete",`data-action="del-task" data-id="${x.id}"`,true]])}</div>`;
 }
 function tasksListHTML(){
   const list=S.tasks.filter(x=>taskFilter==="all"?true:taskFilter==="done"?x.done:!x.done);
@@ -125,8 +123,7 @@ function habitCardHTML(h){
     <button class="check ${on?"on":""}" role="checkbox" aria-checked="${!!on}" aria-label="Toggle habit today: ${esc(h.name)}" style="width:30px;height:30px;font-size:.9rem" data-action="toggle-habit" data-id="${h.id}">${on?UI_I.check:""}</button>
     <div class="habit-dot" aria-hidden="true">${esc(h.icon||"◎")}</div>
     <div class="t" style="flex:1"><b style="font-size:1rem">${esc(h.name)}</b><div class="sub"><span class="streak">${UI_I.flame} ${habitStreak(h)} day streak</span> · ${habitPct(h)}% this week</div></div>
-    <button class="icon-btn good" data-action="edit-habit" data-id="${h.id}" aria-label="Edit habit">${UI_I.pen}</button>
-    <button class="icon-btn" data-action="del-habit" data-id="${h.id}" aria-label="Delete habit">${UI_I.x}</button></div>
+    ${rowMenuHTML(h.name,[[UI_I.pen+" Edit",`data-action="edit-habit" data-id="${h.id}"`],[UI_I.trash+" Delete",`data-action="del-habit" data-id="${h.id}"`,true]])}</div>
     <div class="heat" role="img" aria-label="Last 7 days consistency">${habitCells(h,7)}</div>
     <div class="sub" style="margin-top:.35rem;font-size:.74rem">Last 7 days · toggle today to check in</div></div>`;
 }
@@ -142,7 +139,7 @@ function noteCardHTML(n){
   const type=n.type||"concept";
   return `<article class="card lift note-card nt-${esc(type)}" data-search="${esc(noteSearchBlob(n))}" data-ntype="${esc(type)}">
     <div class="note-top"><span class="note-type">${esc(type[0].toUpperCase()+type.slice(1))}</span>
-      <span class="lx-acts">${`<button type="button" class="icon-btn" data-action="edit-note" data-id="${n.id}" title="Edit" aria-label="Edit ${esc(n.title)}">${UI_I.pen}</button><button type="button" class="icon-btn" data-action="del-note" data-id="${n.id}" title="Delete" aria-label="Delete ${esc(n.title)}">${UI_I.trash}</button>`}</span></div>
+      <span class="lx-acts">${rowMenuHTML(n.title,[[UI_I.pen+" Edit",`data-action="edit-note" data-id="${n.id}"`],[UI_I.trash+" Delete",`data-action="del-note" data-id="${n.id}"`,true]])}</span></div>
     <h3 class="font-display"><button type="button" class="lx-name" data-action="edit-note" data-id="${n.id}">${esc(n.title)}</button></h3>
     <div class="note-body">${esc(n.body||"")}</div>
     ${(n.tags||[]).length?`<div class="note-tags">${n.tags.map(t=>`<span>#${esc(t)}</span>`).join("")}</div>`:""}
@@ -162,7 +159,7 @@ function filterNotes(){
 /* ---- projects / goals / books ---- */
 function projectCardHTML(p){
   return `<div class="card lift"><div style="display:flex;justify-content:space-between;gap:.5rem;align-items:flex-start"><h3 class="font-display">${esc(p.title)}</h3>
-    <span><button class="icon-btn" data-action="record-open" data-kind="projects" data-id="${p.id}" aria-label="Linked records">${UI_I.link}</button><button class="icon-btn good" data-action="edit-project" data-id="${p.id}" aria-label="Edit project">${UI_I.pen}</button><button class="icon-btn" data-action="del-project" data-id="${p.id}" aria-label="Delete project">${UI_I.x}</button></span></div>
+    ${rowMenuHTML(p.title,[[UI_I.pen+" Edit",`data-action="edit-project" data-id="${p.id}"`],[UI_I.link+" Linked records",`data-action="record-open" data-kind="projects" data-id="${p.id}"`],[UI_I.trash+" Delete",`data-action="del-project" data-id="${p.id}"`,true]])}</div>
     <div class="sub" style="margin:.4rem 0 .7rem;line-height:1.55">${esc(p.desc||"")}</div>
     ${p.next?`<div class="sub" style="margin-bottom:.6rem">${UI_I.arrow} <b style="color:var(--text)">Next:</b> ${esc(p.next)}</div>`:""}
     ${p.goalId&&byId(S.goals,p.goalId)?`<div class="sub" style="margin-bottom:.5rem">${UI_I.target} <b style="color:var(--text)">Goal:</b> ${esc(byId(S.goals,p.goalId).title)}</div>`:""}
@@ -174,7 +171,7 @@ function projectCardHTML(p){
 function goalCardHTML(g){
   return `<div class="card lift"><div style="display:flex;justify-content:space-between;gap:.5rem;align-items:flex-start">
     <h3 class="font-display">${g.done?UI_I.check+" ":""}${esc(g.title)}</h3>
-    <span><button class="icon-btn" data-action="record-open" data-kind="goals" data-id="${g.id}" aria-label="Linked records">${UI_I.link}</button><button class="icon-btn good" data-action="edit-goal" data-id="${g.id}" aria-label="Edit goal">${UI_I.pen}</button><button class="icon-btn" data-action="del-goal" data-id="${g.id}" aria-label="Delete goal">${UI_I.x}</button></span></div>
+    ${rowMenuHTML(g.title,[[UI_I.pen+" Edit",`data-action="edit-goal" data-id="${g.id}"`],[UI_I.link+" Linked records",`data-action="record-open" data-kind="goals" data-id="${g.id}"`],[UI_I.trash+" Delete",`data-action="del-goal" data-id="${g.id}"`,true]])}</div>
     <div class="sub" style="margin:.35rem 0">${UI_I.target} Target date: <b class="mono" style="color:var(--text)">${fmtD(g.targetDate)}</b></div>
     ${g.metric?`<div class="sub" style="margin-bottom:.35rem">${UI_I.chart} ${esc(g.metric)}: <b class="mono">${esc(g.baseline||"—")}</b> → <b class="mono" style="color:var(--accent)">${esc(g.target||"—")}</b></div>`:""}
     ${g.nextAction?`<div class="sub" style="margin-bottom:.5rem">${UI_I.arrow} <b style="color:var(--text)">Next action:</b> ${esc(g.nextAction)}</div>`:""}
@@ -185,7 +182,7 @@ function goalCardHTML(g){
 }
 function bookCardHTML(b){
   return `<div class="card lift"><div style="display:flex;justify-content:space-between;gap:.5rem;align-items:flex-start"><h3 class="font-display">${esc(b.title)}</h3>
-    <span><button class="icon-btn good" data-action="edit-book" data-id="${b.id}" aria-label="Edit book">${UI_I.pen}</button><button class="icon-btn" data-action="del-book" data-id="${b.id}" aria-label="Delete book">${UI_I.x}</button></span></div>
+    ${rowMenuHTML(b.title,[[UI_I.pen+" Edit",`data-action="edit-book" data-id="${b.id}"`],[UI_I.trash+" Delete",`data-action="del-book" data-id="${b.id}"`,true]])}</div>
     <div class="sub" style="margin:.3rem 0 .6rem">${esc(b.author||"")}</div>
     <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill ${b.status==="done"?"low":b.status==="reading"?"info":"neutral"}">${esc(b.status)}</span><b class="mono">${b.progress}%</b></div>
     <div class="bar" role="progressbar" aria-valuenow="${b.progress}" aria-valuemin="0" aria-valuemax="100"><i style="width:${b.progress}%"></i></div>
@@ -226,7 +223,7 @@ function blockHTML(b,i,date,acts){
   const chip=`<span class="pva-chip ${stC}">${stL}${vt&&st!=="now"?" · "+vt:""}</span>`;
   return `<div class="tl-block st-${st} ${b.done?"done":""}" data-bl="${b.id}" role="listitem" style="left:${mob?"48px":"64px"};right:${mob?"36%":"44%"};top:${b.start/60*HOUR_H}px;height:${h}px;background:${bg};border-color:${bd}66;border-left:3px solid ${bd};--d:${(i||0)*70}ms" aria-label="${esc(b.title)}, planned ${minFmt(b.start)} for ${b.dur} minutes, ${stL}${w?`, ran ${minFmt(w.start)} to ${minFmt(w.end)}`:""}">
     <div style="display:flex;justify-content:space-between;gap:.4rem;align-items:center"><button type="button" class="tt bl-edit" data-action="bl-edit" data-id="${b.id}" title="Edit block">${esc(b.title)}</button>${compact?chip:""}
-    <span style="flex-shrink:0"><button class="icon-btn good" data-action="bl-done" data-id="${b.id}" title="${b.done?"Reopen block":"Close block and record what happened"}" style="font-size:.75rem" aria-label="${b.done?"Reopen block":"Close block"}">${b.done?UI_I.check:"○"}</button><button class="icon-btn" data-action="bl-del" data-id="${b.id}" title="Delete" style="font-size:.75rem" aria-label="Delete block">${UI_I.x}</button></span></div>
+    <span style="flex-shrink:0"><button class="icon-btn good" data-action="bl-done" data-id="${b.id}" title="${b.done?"Reopen block":"Close block and record what happened"}" style="font-size:.75rem" aria-label="${b.done?"Reopen block":"Close block"}">${b.done?UI_I.check:"○"}</button><button class="icon-btn danger" data-action="bl-del" data-id="${b.id}" title="Delete block" aria-label="Delete block">${UI_I.trash}</button></span></div>
     ${compact?"":`<div class="tm mono">${pvaRange(b.start,b.start+b.dur)} · ${b.dur}m${chip}</div>`}</div>`;
 }
 function tlConnectorsHTML(blocks,acts){
@@ -243,7 +240,7 @@ function execChecklistHTML(bl){
 }
 function sessRowHTML(s){
   const linked=s.blockId||s.taskId||s.projectId;
-  return `<div class="row-item"><div class="habit-dot" aria-hidden="true">${UI_I.focus}</div><div class="t"><b>${esc(s.type)} · ${esc(s.subject||"General")}</b><small>${s.minutes} min · ${+s.distractions||0} distraction${(+s.distractions||0)===1?"":"s"}${+s.quality?` · quality ${s.quality}/5`:""}${linked?` · <span class="tag">${UI_I.link} linked</span>`:""}</small>${s.outcome?`<small style="white-space:normal">“${esc(s.outcome)}”</small>`:""}</div><button class="icon-btn" data-action="del-sess" data-id="${s.id}" aria-label="Delete session">${UI_I.x}</button></div>`;
+  return `<div class="row-item"><div class="habit-dot" aria-hidden="true">${UI_I.focus}</div><div class="t"><b>${esc(s.type)} · ${esc(s.subject||"General")}</b><small>${s.minutes} min · ${+s.distractions||0} distraction${(+s.distractions||0)===1?"":"s"}${+s.quality?` · quality ${s.quality}/5`:""}${linked?` · <span class="tag">${UI_I.link} linked</span>`:""}</small>${s.outcome?`<small style="white-space:normal">“${esc(s.outcome)}”</small>`:""}</div><button class="icon-btn danger" data-action="del-sess" data-id="${s.id}" title="Delete session" aria-label="Delete session">${UI_I.trash}</button></div>`;
 }
 /* ---- region patchers: surgical updates, never a full wipe ---- */
 const Regions={
@@ -259,7 +256,7 @@ const Regions={
   dashScore(){setHTML("#dashScore",dashScoreHTML());},
   dashStats(){setHTML("#dashStats",dashStatsHTML());},
   dashWater(){setHTML("#dashWater",dashWaterHTML());},
-  dashToday(){const qa=$("#quickAdd input"),val=qa?qa.value:"",had=!!(qa&&document.activeElement===qa);setHTML("#dashToday",dashTodayHTML());const nq=$("#quickAdd input");if(nq){if(val)nq.value=val;if(had)nq.focus();}},
+  dashToday(){setHTML("#dashToday",dashTodayHTML());setHTML("#todaySess",todaySessHTML());},
   journalPast(){setHTML("#journalPast",journalPastHTML());},
   reviewPast(){setHTML("#reviewPast",reviewPastHTML());},
   learnQueue(){if(route==="learn"){viewLearn();return;}setHTML("#learnQueue",learnQueueHTML());},
