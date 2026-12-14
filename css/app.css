@@ -724,11 +724,15 @@ button.tl-actual{font:inherit;color:inherit;text-align:left;cursor:pointer}
 @media(max-width:640px){.pva-t tr.is-logged td:first-child{border-left:0}}
 
 /* Plan my day / replan / calibration (v5.7) */
-.pd-card{max-width:640px;width:100%}
+.pd-card{max-width:640px;width:100%;min-width:0}
 .pd-body{margin-top:.8rem;max-height:62vh;overflow-y:auto}
 .pd-list{display:flex;flex-direction:column;gap:.45rem;margin-top:.6rem}
 .pd-row{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;min-width:0}
-.pd-row-t{flex:1;min-width:0;overflow-wrap:anywhere}
+.pd-row-t{flex:1 1 9rem;min-width:0;overflow-wrap:break-word}
+.pd-slot{flex-wrap:nowrap;align-items:center;padding:.5rem .65rem;border:1px solid var(--border);border-radius:12px;background:var(--surface2)}
+.pd-slot-main{flex:1;min-width:0;display:flex;align-items:baseline;gap:.7rem}
+.pd-slot-time{white-space:nowrap;color:var(--muted);font-size:.85rem}
+.pd-slot-act{display:flex;align-items:center;gap:.3rem;flex-shrink:0}
 .pd-mins{width:74px;padding:.35rem .5rem}
 .pd-time{width:auto;padding:.35rem .5rem}
 .pd-cap{border:1px solid var(--border);border-radius:12px;padding:.7rem .85rem;margin-bottom:.8rem}
@@ -741,5 +745,9 @@ button.tl-actual{font:inherit;color:inherit;text-align:left;cursor:pointer}
 .pd-table th,.pd-table td{text-align:left;padding:.45rem .6rem;border-bottom:1px solid var(--border);white-space:nowrap}
 .pd-table td:first-child{white-space:normal}
 .bf-cal{margin-top:.45rem;font-size:.85rem;color:var(--muted)}
-@media (max-width:560px){.pd-body{max-height:70vh}.pd-row .seg{flex-wrap:wrap}}
+@media (max-width:560px){.pd-body{max-height:70vh}.pd-row .seg{flex-wrap:wrap}
+  .pd-slot-main{flex-direction:column;align-items:flex-start;gap:.1rem}
+  .pd-card{padding:1.3rem 1rem;min-width:0}.pd-card .ob-foot{gap:.5rem;margin-top:1.3rem}
+  .pd-card .ob-foot .btn{padding:.65rem .75rem;font-size:.88rem}.pd-card .ob-foot .btn-primary{flex:0 1 auto}
+  .pd-slot-main .pd-row-t{flex:none}}
 @media (prefers-reduced-motion:reduce){.pd-radio{transition:none}}

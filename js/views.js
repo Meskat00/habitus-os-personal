@@ -150,7 +150,7 @@ function nextActionInfo(){
   if(top)return{label:top.title,detail:"Top open task",taskId:top.id};
   return{label:"Nothing queued",detail:"Add a task or plan a block — or take a real break."};
 }
-function todayBlocksSorted(d){return S.timelineBlocks.filter(b=>b.date===(d||dayKey())).sort((a,b)=>a.start-b.start);}
+function todayBlocksSorted(d){return S.timelineBlocks.filter(b=>b.date===(d||dayKey())&&!b.logged).sort((a,b)=>a.start-b.start);}
 function todayPlanActualHTML(){
   const t=dayKey();
   const blocks=todayBlocksSorted(t);
@@ -291,7 +291,7 @@ function viewToday(){
     `<button class="btn btn-primary" data-action="quick-focus">${UI_I.focus} Start focus</button><button class="btn" data-action="add-task">${UI_I.plus} New task</button>`)}
   ${physQuoteHTML()}
   ${pdTodayCardHTML()}
-  ${fqTodayHTML()}
+  ${fqTodayNotesHTML()}
   <div class="grid g2" style="margin-bottom:1rem">
     <div class="card hero-card"><div class="sub" style="margin-bottom:.3rem">${UI_I.target} Must-win outcome</div>
       ${mw?`<h2 class="font-display" style="font-size:1.35rem;line-height:1.35;margin-bottom:.5rem">${esc(mw.title)}</h2>
@@ -307,7 +307,8 @@ function viewToday(){
   <div class="grid g3" style="margin-bottom:1rem">
     <div class="card" style="grid-column:span 2"><div class="plan-col-head"><h3>Plan vs Actual · today</h3><button class="btn btn-ghost btn-xs" data-route="planner">Full planner →</button></div>
       <div id="todayPA">${todayPlanActualHTML()}</div></div>
-    <div class="card"><div class="plan-col-head"><h3>Capacity</h3><span class="sub">working hours</span></div><div id="todayCap">${capacityHTML()}</div></div>
+    <div class="today-side"><div class="card"><div class="plan-col-head"><h3>Capacity</h3><span class="sub">working hours</span></div><div id="todayCap">${capacityHTML()}</div></div>
+      ${fqTodayHTML()}</div>
   </div>
   <div class="grid g3" style="margin-bottom:1rem">
     <div class="card"><div class="plan-col-head"><h3>At risk</h3></div><div id="todayRisk">${atRiskHTML()}</div></div>
