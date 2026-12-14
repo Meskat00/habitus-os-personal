@@ -26,8 +26,15 @@ test("a drill starts from Today in one press and records every answer", async ({
   await page.locator('.gre-today [data-action="gre-start"]').click();
   await expect(page.locator(".gre-session")).toBeVisible();
   await expect(page.locator(".gre-top-n")).toHaveText(/^1 \/ \d+$/);
-  // maths is typeset by KaTeX once it loads
-  await expect(page.locator(".gre-q .katex").first()).toBeVisible();
+  // maths is typeset by KaTeX once it loads (questions are shuffled, so the
+  // first one may have no maths; then only check that KaTeX is there)
+  await page.waitForFunction(() => !!window.katex);
+  const hasMath = await page.evaluate(() => {
+    const q = greQ(S.greSession.qids[0]);
+    return /\$/.test(q.stem + q.choices.join(""));
+  });
+  if (hasMath)
+    await expect(page.locator(".gre-session .katex").first()).toBeVisible();
 
   const n = await page.evaluate(() => S.greSession.qids.length);
   for (let i = 0; i < n; i++) {
