@@ -8,7 +8,7 @@ const ENTITY_KINDS=["habits","tasks","projects","notes","focusSessions","timelin
   "breaks","presentations","quantumPaths","quantumTopics","quantumSkills","quantumExercises","quantumProjects","quantumExperiments","quantumReviews","trash"];
 function idbReq(rq){return new Promise((res,rej)=>{rq.onsuccess=()=>res(rq.result);rq.onerror=()=>rej(rq.error||new Error("indexeddb"));});}
 const DB_KINDS=ENTITY_KINDS.filter(k=>k!=="trash");
-const PREF_KEYS=["theme","scoreWeights","identity","roles","focusAreas","preferredStudy","deepWorkTarget","studyTarget","waterTarget","showScore","onboarded","water","blocksDate","trash","retention","lastExternalBackup","lastVerified","motion","navOpen","clock","quantum","schemaVersion","weeklyPlan","monthlyPlan","reading","restDays","countdowns","workHours","dayEnd","breakPrefs","highlights","insDismiss","grad","gre","greSession"];
+const PREF_KEYS=["theme","scoreWeights","identity","roles","focusAreas","preferredStudy","deepWorkTarget","studyTarget","waterTarget","showScore","onboarded","water","blocksDate","trash","retention","lastExternalBackup","lastVerified","motion","navOpen","clock","quantum","schemaVersion","weeklyPlan","monthlyPlan","reading","restDays","countdowns","workHours","dayEnd","breakPrefs","highlights","insDismiss","grad","gre","greSession","portfolio","figImages"];
 const DB={
   db:null,available:false,NAME:"habitus-os",VER:3, /* v3: quantum + breaks + presentations stores */
   kstore:k=>"k_"+k,
@@ -211,6 +211,32 @@ function normGreSession(s){
   return{id:String(s.id||uid()).slice(0,40),mode:s.mode,area:GRE_AREA_IDS.includes(s.area)?s.area:"",qids,order,picks,
     i:clamp(0,qids.length-1,Math.round(+s.i||0)),startedAt:+s.startedAt||Date.now(),endsAt:+s.endsAt||0,revealed:!!s.revealed};
 }
+/* Research portfolio (js/portfolio.js). Synced: who you are, figures (no image data)
+   and outputs. Figure images stay on this device (figImages). */
+const PF_FIG_KINDS=["band","convergence","lab","manim","plot","other"];
+const PF_OUT_KINDS=["paper","preprint","poster","talk","code","dataset"];
+function normPortfolio(p){
+  p=p&&typeof p==="object"?p:{};
+  const isD=v=>typeof v==="string"&&/^\d{4}-(0[1-9]|1[0-2])(-(0[1-9]|[12]\d|3[01]))?$/.test(v);
+  const str=(v,n)=>String(v==null?"":v).slice(0,n);
+  const url=v=>{const s=str(v,600).trim();return /^https?:\/\//i.test(s)?s:"";};
+  const me=p.me&&typeof p.me==="object"?p.me:{};
+  return{
+    me:{name:str(me.name,120),email:str(me.email,160),school:str(me.school,160),field:str(me.field,160),web:url(me.web)},
+    figures:(Array.isArray(p.figures)?p.figures:[]).filter(f=>f&&typeof f==="object").slice(0,200).map(f=>({id:str(f.id,40)||uid(),
+      title:str(f.title,200),caption:str(f.caption,1200),kind:PF_FIG_KINDS.includes(f.kind)?f.kind:"other",projectId:str(f.projectId,40),
+      runId:str(f.runId,40),code:url(f.code),date:isD(f.date)?f.date:""})),
+    outputs:(Array.isArray(p.outputs)?p.outputs:[]).filter(o=>o&&typeof o==="object").slice(0,300).map(o=>({id:str(o.id,40)||uid(),
+      kind:PF_OUT_KINDS.includes(o.kind)?o.kind:"paper",title:str(o.title,300),link:url(o.link),date:isD(o.date)?o.date:"",
+      contribution:str(o.contribution,300),projectId:str(o.projectId,40)}))
+  };
+}
+function normFigImages(m){
+  const out={};
+  if(!m||typeof m!=="object")return out;
+  for(const k of Object.keys(m).slice(0,200)){const v=m[k];if(typeof v==="string"&&/^data:image\/(png|jpeg|webp);base64,/.test(v)&&v.length<3e6)out[String(k).slice(0,40)]=v;}
+  return out;
+}
 function normGrad(g){
   g=g&&typeof g==="object"?g:{};
   const str=(v,n)=>typeof v==="string"?v.slice(0,n):"",day=v=>typeof v==="string"&&/^\d{4}-\d\d-\d\d$/.test(v)?v:"";
@@ -305,6 +331,7 @@ function normalizeState(st){
    st.insDismiss=st.insDismiss&&typeof st.insDismiss==="object"?st.insDismiss:{};
    st.grad=normGrad(st.grad);
    st.gre=normGre(st.gre);st.greSession=normGreSession(st.greSession);
+   st.portfolio=normPortfolio(st.portfolio);st.figImages=normFigImages(st.figImages);
    const hl=st.highlights&&typeof st.highlights==="object"?st.highlights:{};
    st.highlights={};
    for(const k of Object.keys(hl).filter(k=>/^\d{4}-\d\d-\d\d$/.test(k)).sort().slice(-120)){
