@@ -84,7 +84,7 @@ function planFromTasksModal(){
     },"Create blocks",UI_I.calendar);
 }
 function varianceInsightsHTML(){
-  const done=S.timelineBlocks.filter(b=>b.date>=dayKey(addDays(new Date(),-30))&&b.done&&b.actualStart!=null&&b.actualEnd!=null);
+  const done=S.timelineBlocks.filter(b=>b.date>=dayKey(addDays(new Date(),-30))&&b.done&&!b.logged&&b.actualStart!=null&&b.actualEnd!=null);
   if(!done.length)return `<p class="sub">Complete blocks with actual times to see variance insights.</p>`;
   const svs=done.map(b=>b.actualStart-b.start);
   const avgSv=Math.round(svs.reduce((a,x)=>a+x,0)/svs.length);
@@ -156,6 +156,8 @@ function pvaActuals(date){
   }
   for(const b of bl)if(b.actualStart!=null&&b.actualEnd!=null&&!out.some(x=>x.b===b))
     out.push({kind:"manual",b,start:b.actualStart,end:Math.max(b.actualStart+1,b.actualEnd),mins:Math.max(0,b.actualEnd-b.actualStart),title:b.title});
+  for(const b of loggedBlocks(date))
+    out.push({kind:"logged",b,start:b.actualStart??b.start,end:Math.max((b.actualStart??b.start)+1,b.actualEnd??b.start+b.dur),mins:+b.dur||0,title:b.title});
   if(typeof FOCUS!=="undefined"&&FOCUS&&FOCUS.startedAt&&date===dayKey()){
     const st=pvaMin(FOCUS.startedAt,d0),en=Math.max(st+1,pvaMin(Date.now(),d0));
     const lb=FOCUS.link&&FOCUS.link.blockId&&ids.has(FOCUS.link.blockId)?byId(S.timelineBlocks,FOCUS.link.blockId):null;
@@ -180,7 +182,7 @@ function pvaStatus(b,date,acts){
 function pvaSummary(date){
   const bl=plannerBlocks(date).filter(b=>!b.buffer),acts=pvaActuals(date);
   const planned=bl.reduce((a,b)=>a+(+b.dur||0),0);
-  const onPlan=acts.filter(x=>x.b&&!x.b.buffer&&x.kind!=="live").reduce((a,x)=>a+x.mins,0);
+  const onPlan=acts.filter(x=>x.b&&!x.b.buffer&&!x.b.logged&&x.kind!=="live").reduce((a,x)=>a+x.mins,0);
   const ids=new Set(plannerBlocks(date).map(b=>b.id));
   const untimed=S.focusSessions.filter(s=>s.date===date&&isFocusSession(s)&&!(+s.startedAt>0)&&!(s.blockId&&ids.has(s.blockId))).reduce((a,s)=>a+(+s.minutes||0),0);
   const unplanned=acts.filter(x=>x.kind==="unplanned").reduce((a,x)=>a+x.mins,0)+untimed;
@@ -206,6 +208,7 @@ function pvaSummaryHTML(date){
 }
 function pvaReviewHTML(date){
   const P=pvaSummary(date),all=plannerBlocks(date);
+  if(!all.length&&!P.acts.length)return emptyHTML(UI_I.clock,"Nothing planned or tracked on this day yet.");
   const rng=pvaRange;
   const chip=st=>`<span class="pva-chip ${PVA_ST[st][1]}">${PVA_ST[st][0]}</span>`;
   const rows=all.map(b=>{
@@ -217,6 +220,9 @@ function pvaReviewHTML(date){
       <td data-l="Start" class="${ds>10?"is-warn":""}">${ds==null?"—":pvaStartText(ds)}</td><td data-l="Length" class="${dl>15?"is-warn":""}">${dl==null?"—":pvaLenText(dl)}</td>
       <td data-l="Status">${chip(st)} ${fix}</td></tr>`};
   });
+  P.acts.filter(x=>x.kind==="logged").forEach(x=>rows.push({at:x.start,html:`<tr class="is-logged"><td data-l="Block"><button type="button" class="pva-link" data-action="bl-edit" data-id="${esc(x.b.id)}">${esc(x.title)}</button><div class="sub">Logged${x.b.domain&&x.b.domain!=="General"?" · "+esc(x.b.domain):""}</div></td>
+    <td class="mono" data-l="Planned">—</td><td class="mono" data-l="Actual">${rng(x.start,x.end)}</td><td data-l="Start">—</td><td data-l="Length">${pvaDur(x.mins)}</td>
+    <td data-l="Status"><span class="pva-chip good">Logged</span></td></tr>`}));
   P.acts.filter(x=>x.kind==="unplanned").forEach(x=>rows.push({at:x.start,html:`<tr class="is-unplanned"><td data-l="Block"><b>${esc(x.title)}</b><div class="sub">Not on the plan</div></td>
     <td class="mono" data-l="Planned">—</td><td class="mono" data-l="Actual">${rng(x.start,x.end)}</td><td data-l="Start">—</td><td data-l="Length">${pvaDur(x.mins)}</td>
     <td data-l="Status"><span class="pva-chip warn">Unplanned</span></td></tr>`}));
@@ -234,11 +240,275 @@ function pvaReviewHTML(date){
 function actualItemHTML(x,i){
   const mob=isMobileTl(),[bg,bd]=x.b?dColor(x.b.domain):["",""];
   const top=x.start/60*HOUR_H,h=Math.max(22,(x.end-x.start)/60*HOUR_H-3),compact=h<38;
-  const what={plan:"Focus session",manual:"Recorded time",unplanned:"Unplanned focus",live:"Running now"}[x.kind];
-  return `<div class="tl-actual k-${x.kind}${compact?" compact":""}" role="listitem" aria-label="${esc(`${what}: ${x.title}, ${minFmt(x.start)} to ${minFmt(x.end)}, ${pvaDur(x.mins)}`)}" style="left:${mob?"66%":"58%"};right:${mob?"6px":"10px"};top:${top}px;height:${h}px;${x.b?`background:${bg};border-color:${bd}99;`:""}--d:${(i||0)*60+120}ms">
-    <span class="tt">${x.kind==="live"?"● ":x.kind==="unplanned"?"Unplanned · ":""}${esc(x.title)}</span><span class="tm mono">${pvaRange(x.start,x.end)} · ${pvaDur(x.mins)}</span></div>`;
+  const what={plan:"Focus session",manual:"Recorded time",unplanned:"Unplanned focus",live:"Running now",logged:"Logged, select to edit"}[x.kind];
+  const tag=x.kind==="logged"?"button":"div";
+  return `<${tag} ${tag==="button"?`type="button" data-action="bl-edit" data-id="${esc(x.b.id)}"`:'role="listitem"'} class="tl-actual k-${x.kind}${compact?" compact":""}" aria-label="${esc(`${what}: ${x.title}, ${minFmt(x.start)} to ${minFmt(x.end)}, ${pvaDur(x.mins)}`)}" style="left:${mob?"66%":"58%"};right:${mob?"6px":"10px"};top:${top}px;height:${h}px;${x.b?`background:${bg};border-color:${bd}99;`:""}--d:${(i||0)*60+120}ms">
+    <span class="tt">${x.kind==="live"?"● ":x.kind==="unplanned"?"Unplanned · ":x.kind==="logged"?"✓ ":""}${esc(x.title)}</span><span class="tm mono">${pvaRange(x.start,x.end)} · ${pvaDur(x.mins)}</span></${tag}>`;
 }
 function tlInnerHTML(date){
   const bl=plannerBlocks(date),acts=pvaActuals(date);
   return tlConnectorsHTML(bl,acts)+bl.map((b,i)=>blockHTML(b,i,date,acts)).join("")+acts.map(actualItemHTML).join("");
+}
+
+/* ================================================================
+   Add / edit a block. Plan something, or log what already happened
+   ("Slept 12:35-9:12"). Times typed in the title are read out of it,
+   domains are one tap, and links to a task or project sit tucked away.
+   A logged block is actual time, not plan: it shows on the Actual side.
+================================================================ */
+const BF_STARTERS=[
+  {title:"Sleep",domain:"Health",dur:480},{title:"Deep work",domain:null,dur:90},{title:"Study",domain:null,dur:60},
+  {title:"Exercise",domain:"Health",dur:45},{title:"Meal",domain:"Personal",dur:30,buffer:true},{title:"Commute",domain:"Personal",dur:30,buffer:true}];
+/* words that say it already happened */
+const BF_PAST=/\b(slept|napped|did|done|went|had|was|were|finished|attended|watched|studied|worked|ate|walked|ran|played|spent|completed|woke)\b/i;
+const BF_RANGE=/(?:\b(?:from|at)\s+)?\b(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm|a|p)?\.?\s*(?:-|–|—|\bto\b|\btill\b|\buntil\b)\s*(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm|a|p)?\b\.?/i;
+let BF_RECENT=[];
+const hmToMin=v=>{const m=/^(\d{1,2}):(\d{2})/.exec(String(v||""));return m&&+m[1]<24&&+m[2]<60?+m[1]*60+ +m[2]:null;};
+const nowMinutes=()=>{const n=new Date();return n.getHours()*60+n.getMinutes();};
+
+/** Reads a time range like 12:35-9:12, 11-1, 2pm-4:30pm or 14:00 to 15:30 out of text.
+    Without am/pm it picks the reading that fits: a range that already ended when logging,
+    one still ahead when planning, the night for sleep, and the same day when it can.
+    start may be negative (began the day before) and end may pass 1440 (ends the next day). */
+function bfParse(text,mode,date){
+  const m=BF_RANGE.exec(String(text||""));if(!m)return null;
+  const h1=+m[1],m1=+(m[2]||0),h2=+m[4],m2=+(m[5]||0);
+  if(h1>24||h2>24||m1>59||m2>59)return null;
+  const opts=(h,mi,ap)=>{ap=String(ap||"").toLowerCase()[0];
+    if(ap==="a")return h>12||h===0?[]:[(h%12)*60+mi];
+    if(ap==="p")return h>12||h===0?[]:[(h%12+12)*60+mi];
+    if(h===0||h>12)return [(h%24)*60+mi];
+    return [(h%12)*60+mi,(h%12+12)*60+mi];};
+  const today=dayKey(),now=nowMinutes(),sleepy=/\b(sleep|slept|nap|napped|bed)\b/i.test(text);
+  let best=null;
+  for(const s0 of opts(h1,m1,m[3]||(m[6]&&h1<=h2&&h1<12?m[6]:"")))for(const e0 of opts(h2,m2,m[6]))
+    for(const[s,e]of[[s0,e0],[s0,e0+1440],[s0-1440,e0]]){
+      const d=e-s;if(d<5||d>960)continue;
+      let sc=d/1000;
+      if(s<0||e>1440)sc+=300;
+      if(date===today){if(mode==="done"&&e>now)sc+=1000;if(mode==="plan"&&s<now-30)sc+=200;}
+      if(sleepy&&[180-1440,180,180+1440].some(t=>s<=t&&e>=t))sc-=400;
+      if(!best||sc<best.sc)best={start:s,end:e,sc};
+    }
+  return best?{start:best.start,end:best.end,match:m[0],index:m.index}:null;
+}
+/** The title without the times and lead-ins: "i wanted to study 11:00-1:00 WKB" → "Study WKB". */
+function bfCleanTitle(t,p){
+  let x=String(t||"");
+  if(p)x=x.slice(0,p.index)+" "+x.slice(p.index+p.match.length);
+  x=x.replace(/^\s*i\s+(?=\w)/i,"").replace(/^\s*((want(ed)?|need(ed)?|plan(ned)?|have|going|hope)\s+to|will|gonna|wanna)\s+/i,"")
+    .replace(/\s{2,}/g," ").replace(/\s+([,.;:!?])/g,"$1").replace(/[\s,;:\-–—]+$/,"").trim();
+  return x?x[0].toUpperCase()+x.slice(1):"";
+}
+function loggedBlocks(date){return S.timelineBlocks.filter(b=>b.date===date&&b.logged).sort((a,b)=>a.start-b.start);}
+/** Domains worth a chip: your focus areas, then what you used most in the last 60 days. */
+function bfDomains(){
+  const since=dayKey(addDays(new Date(),-60)),mins={};
+  for(const b of S.timelineBlocks)if(b.date>=since&&b.domain)mins[b.domain]=(mins[b.domain]||0)+(+b.dur||0);
+  const used=Object.keys(mins).sort((a,b)=>mins[b]-mins[a]);
+  return [...new Set([...(S.focusAreas||[]),...used,"Health","Personal","General"].map(d=>String(d||"").trim()).filter(Boolean))].slice(0,10);
+}
+/** Quick picks: what you add most often, topped up with everyday starters. */
+function bfRecents(){
+  const since=dayKey(addDays(new Date(),-60)),g=new Map();
+  for(const b of S.timelineBlocks){
+    if(b.date<since||!b.title)continue;
+    const k=b.title.trim().toLowerCase(),o=g.get(k)||{n:0,durs:[],last:""};
+    o.n++;o.durs.push(+b.dur||60);
+    if(b.date>=o.last)Object.assign(o,{last:b.date,title:b.title.trim(),domain:b.domain,buffer:!!b.buffer});
+    g.set(k,o);
+  }
+  const list=[...g.values()].sort((a,b)=>b.n-a.n||(a.last<b.last?1:-1)).slice(0,6)
+    .map(o=>({title:o.title,domain:o.domain,dur:o.durs.sort((a,b)=>a-b)[Math.floor(o.durs.length/2)],buffer:o.buffer}));
+  for(const s of BF_STARTERS){if(list.length>=6)break;if(!list.some(x=>x.title.toLowerCase()===s.title.toLowerCase()))list.push(s);}
+  return list;
+}
+const bfF=name=>document.querySelector(`#mForm [name="${name}"]`);
+function bfSetMode(mode,touched){
+  const bf=$("#bf");if(!bf)return;
+  bf.dataset.mode=mode;if(touched)bf.dataset.modeTouched="1";
+  bfF("mode").value=mode;
+  $$("#bf [data-action=bf-mode]").forEach(b=>{const on=b.dataset.v===mode;b.classList.toggle("sel",on);b.setAttribute("aria-checked",String(on));});
+  const sb=$("#mForm button[type=submit]");if(sb&&bf.dataset.isNew)sb.textContent=mode==="done"?"Log as done →":"Add to plan →";
+  bfRefresh();
+}
+function bfSetDomain(d,touched){
+  const bf=$("#bf");if(!bf)return;
+  if(touched)bf.dataset.domTouched="1";
+  bfF("domain").value=d;
+  let known=false;
+  $$("#bf [data-action=bf-dom]").forEach(c=>{const on=c.dataset.v===d;known=known||on;c.classList.toggle("sel",on);c.setAttribute("aria-pressed",String(on));});
+  const other=$("#bfDomOther"),oc=$("#bf [data-action=bf-other]");
+  if(other){other.hidden=known;if(!known)other.value=d;}
+  if(oc){oc.classList.toggle("sel",!known);oc.setAttribute("aria-pressed",String(!known));}
+}
+function bfRefresh(){
+  const bf=$("#bf");if(!bf)return;
+  const s=hmToMin(bfF("start").value),e0=hmToMin(bfF("end").value),dur=$("#bfDur"),warn=$("#bfWarn");
+  if(s==null||e0==null){dur.textContent="";warn.textContent="";return;}
+  const cross=e0<=s,e=cross?e0+1440:e0;
+  dur.innerHTML=`<b class="mono">${pvaDur(e-s)}</b>${cross?`<span>ends the next day</span>`:""}`;
+  $$("#bf [data-action=bf-dur]").forEach(c=>{const on=+c.dataset.v===e-s;c.classList.toggle("sel",on);c.setAttribute("aria-pressed",String(on));});
+  const date=bfF("date").value,self=bf.dataset.id||"",logging=bf.dataset.mode==="done";
+  const hit=S.timelineBlocks.filter(b=>b.date===date&&b.id!==self&&!b.buffer&&!!b.logged===logging&&b.start<Math.min(e,1440)&&b.start+b.dur>s);
+  warn.innerHTML=hit.length?`${UI_I.clock} Overlaps ${hit.slice(0,2).map(b=>`<b>${esc(b.title)}</b> (${pvaRange(b.start,b.start+b.dur)})`).join(", ")}${hit.length>2?` and ${hit.length-2} more`:""}. You can still save it.`:"";
+}
+function bfOnTitle(){
+  const bf=$("#bf");if(!bf)return;
+  const t=bfF("title").value,base=bf.dataset.baseDate;
+  if(!bf.dataset.modeTouched&&bf.dataset.isNew)bfSetMode(BF_PAST.test(t)?"done":"plan");
+  let p=bfParse(t,bf.dataset.mode,base);
+  const out=$("#bfParsed");
+  if(p&&bf.dataset.isNew&&!bf.dataset.modeTouched&&!BF_PAST.test(t)){
+    // a range that is already over is something you did, not a plan
+    const t0=parseD(base).getTime(),endTs=t0+p.end*60000,startTs=t0+p.start*60000;
+    const want=endTs<=Date.now()?"done":startTs>=Date.now()-30*60000?"plan":bf.dataset.mode;
+    if(want!==bf.dataset.mode){bfSetMode(want);p=bfParse(t,want,base);}
+  }
+  if(p&&!bf.dataset.timesTouched){
+    let s=p.start,d=base;
+    if(s<0){s+=1440;d=dayKey(addDays(parseD(base),-1));}
+    bfF("date").value=d;bfF("start").value=minHM(s);bfF("end").value=minHM(p.end%1440);
+    out.innerHTML=`${UI_I.check} Times read from what you typed: <b>${pvaRange(s,s+(p.end-p.start))}</b>${d!==base?", starting the day before":""}${s+(p.end-p.start)>1440?", ending the next day":""}`;
+  }else if(!p)out.textContent="";
+  if(!bf.dataset.domTouched){
+    const words=t.toLowerCase();
+    const dom=bfDomains().find(dm=>dm.toLowerCase().split(/[^a-z0-9]+/).filter(w=>w.length>=3&&!["and","the","for","with","general"].includes(w)).some(w=>new RegExp(`\\b${w}\\b`).test(words)));
+    if(dom)bfSetDomain(dom,false);
+  }
+  bfRefresh();
+}
+let bfReady=false;
+function bfInit(){
+  if(bfReady)return;bfReady=true;
+  document.addEventListener("input",e=>{
+    const t=e.target;if(!t||!t.closest||!t.closest("#bf"))return;
+    const bf=$("#bf");
+    if(t.name==="title")bfOnTitle();
+    else if(t.name==="start"||t.name==="end"){bf.dataset.timesTouched="1";bfRefresh();}
+    else if(t.name==="date"){bf.dataset.baseDate=t.value||bf.dataset.baseDate;bfRefresh();}
+    else if(t.id==="bfDomOther"){bfF("domain").value=t.value;bf.dataset.domTouched="1";}
+  });
+}
+Object.assign(Actions,{
+  "bl-edit":(el,ds)=>{const b=byId(S.timelineBlocks,ds.id);if(b)blockModal(b);},
+  "bf-mode":(el,ds)=>bfSetMode(ds.v==="done"?"done":"plan",true),
+  "bf-dom":(el,ds)=>bfSetDomain(ds.v,true),
+  "bf-other":()=>{const o=$("#bfDomOther");if(!o)return;o.hidden=false;o.focus();$$("#bf [data-action=bf-dom]").forEach(c=>{c.classList.remove("sel");c.setAttribute("aria-pressed","false");});const oc=$("#bf [data-action=bf-other]");if(oc){oc.classList.add("sel");oc.setAttribute("aria-pressed","true");}bfF("domain").value=o.value;},
+  "bf-dur":(el,ds)=>{const s=hmToMin(bfF("start").value);if(s==null)return;bfF("end").value=minHM((s+ +ds.v)%1440);$("#bf").dataset.timesTouched="1";bfRefresh();},
+  "bf-recent":(el,ds)=>{const r=BF_RECENT[+ds.i];if(!r)return;const bf=$("#bf");
+    bfF("title").value=r.title;if(r.domain)bfSetDomain(r.domain,true);
+    const s=hmToMin(bfF("start").value);if(s!=null){bfF("end").value=minHM((s+(r.dur||60))%1440);bf.dataset.timesTouched="1";}
+    const bu=bfF("buffer");if(bu)bu.checked=!!r.buffer;
+    $("#bfParsed").textContent="";bfRefresh();bfF("title").focus();},
+  "bf-del":(el,ds)=>{Modal.close();setTimeout(()=>Actions["bl-del"](el,ds),180);}
+});
+
+function blockModal(b){
+  bfInit();
+  const isNew=!b,date=b?b.date:planDate(),logged=!!(b&&b.logged);
+  const locked=!isNew&&!logged&&b.actualStart!=null;
+  const now=nowMinutes(),slot=Math.min(23*60,Math.ceil((now+5)/15)*15);
+  const start=b?b.start:(date===dayKey()?slot:9*60),dur=b?b.dur:60,mode=logged?"done":"plan";
+  const doms=bfDomains(),dom=b?(b.domain||"General"):"";
+  if(dom&&!doms.includes(dom))doms.push(dom);
+  BF_RECENT=isNew?bfRecents():[];
+  const tasks=S.tasks.filter(t=>!t.done||(b&&t.id===b.taskId)),linked=!!(b&&(b.taskId||b.projectId));
+  const durs=[[15,"15m"],[30,"30m"],[45,"45m"],[60,"1h"],[90,"1½h"],[120,"2h"],[180,"3h"]];
+  const body=`<div class="bf" id="bf" data-mode="${mode}" data-base-date="${date}" ${isNew?'data-is-new="1"':`data-id="${esc(b.id)}" data-times-touched="1" data-dom-touched="1" data-mode-touched="1"`}>
+    <input type="hidden" name="mode" value="${mode}"><input type="hidden" name="domain" value="${esc(dom)}">
+    ${isNew?`<div class="seg bf-mode" role="radiogroup" aria-label="Kind of block">
+      <button type="button" role="radio" aria-checked="true" class="sel" data-action="bf-mode" data-v="plan">${UI_I.calendar} Plan it</button>
+      <button type="button" role="radio" aria-checked="false" data-action="bf-mode" data-v="done">${UI_I.check} Already done</button></div>
+    <p class="bf-hint bf-plan-only">Something you intend to do. Close it later, or let your focus sessions show what happened.</p>
+    <p class="bf-hint bf-done-only">Something that already happened, like sleep or a class. It goes straight onto the Actual side.</p>`
+    :`<p class="bf-hint"><span class="pva-chip ${logged?"good":"muted"}" style="margin-left:0">${logged?"Logged as done":"Planned block"}</span></p>`}
+    <label class="f">What${isNew?` <span class="bf-opt">you can type the time too, like “Slept 12:35-9:12” or “Study WKB 11-1”</span>`:""}
+      <input class="input" name="title" autocomplete="off" maxlength="300" value="${esc(b?b.title:"")}" placeholder="${isNew?"e.g. Study WKB 11-1":"Title"}" style="margin-top:.32rem"></label>
+    <div class="bf-parsed" id="bfParsed" aria-live="polite"></div>
+    ${BF_RECENT.length?`<div class="bf-row" role="group" aria-label="Quick picks">${BF_RECENT.map((r,i)=>`<button type="button" class="chip sm" data-action="bf-recent" data-i="${i}">${esc(r.title)}<span class="bf-chip-sub">${pvaDur(r.dur||60)}</span></button>`).join("")}</div>`:""}
+    ${locked?`<p class="hint bf-lock">${UI_I.lock} Planned ${pvaRange(b.start,b.start+b.dur)} on ${esc(fmtD(b.date))}. The plan is kept as it was because actual times are recorded; change those with Close block.</p>
+      <input type="hidden" name="date" value="${b.date}"><input type="hidden" name="start" value="${minHM(b.start)}"><input type="hidden" name="end" value="${minHM((b.start+b.dur)%1440)}">`
+    :`<div class="bf-time">
+      <label class="f bf-day">Day<input class="input" type="date" name="date" value="${date}" style="margin-top:.32rem"></label>
+      <label class="f">${logged||mode==="done"?"From":"Start"}<input class="input" type="time" name="start" value="${minHM(start)}" style="margin-top:.32rem"></label>
+      <label class="f">${logged?"To":"End"}<input class="input" type="time" name="end" value="${minHM((start+dur)%1440)}" style="margin-top:.32rem"></label>
+      <div class="bf-dur" id="bfDur" aria-live="polite"></div></div>
+    <div class="bf-row" role="group" aria-label="Length">${durs.map(([v,l])=>`<button type="button" class="chip sm" data-action="bf-dur" data-v="${v}" aria-pressed="false">${l}</button>`).join("")}</div>`}
+    <div class="bf-warn" id="bfWarn" aria-live="polite"></div>
+    <span class="bf-label">Domain</span>
+    <div class="bf-row" role="group" aria-label="Domain">${doms.map(d=>`<button type="button" class="chip sm bf-dom${d===dom?" sel":""}" data-action="bf-dom" data-v="${esc(d)}" aria-pressed="${d===dom}"><i style="background:${dColor(d)[1]}"></i>${esc(d)}</button>`).join("")}
+      <button type="button" class="chip sm" data-action="bf-other" aria-pressed="false">${UI_I.plus} Other</button></div>
+    <input class="input" id="bfDomOther" list="bfDomList" maxlength="120" placeholder="Type a domain" hidden style="margin-top:.45rem"><datalist id="bfDomList">${[...new Set(S.timelineBlocks.map(x=>x.domain).filter(Boolean))].map(d=>`<option value="${esc(d)}"></option>`).join("")}</datalist>
+    <div class="bf-plan-only">
+      <label class="f" style="margin-top:.9rem">What does done look like? <span class="bf-opt">optional</span><input class="input" name="intention" maxlength="500" value="${esc(b&&b.intention||"")}" placeholder="e.g. Finish problem set 4" style="margin-top:.32rem"></label>
+      <div class="bf-two">
+        <label class="checkline"><input type="checkbox" name="buffer" ${b&&b.buffer?"checked":""}> It’s a break <span class="bf-opt">not counted as planned work</span></label>
+        ${isNew?`<label class="f bf-repeat">Repeat<select class="input" name="repeat" style="margin-top:.32rem"><option value="once">Just this day</option><option value="daily">Every day for a week</option><option value="weekdays">Weekdays for a week</option><option value="weekly">Same day for 4 weeks</option></select></label>`:""}
+      </div></div>
+    <div class="bf-done-only">
+      <label class="f" style="margin-top:.9rem">Note <span class="bf-opt">optional</span><input class="input" name="note" maxlength="2000" value="${esc(b&&b.outcome||"")}" placeholder="How did it go?" style="margin-top:.32rem"></label></div>
+    <details class="bf-more"${linked?" open":""}><summary>Link to a task or project <span class="bf-opt">optional</span></summary>
+      <p class="bf-hint">Linking puts this block’s time on that task or project.</p>
+      <div class="field-row"><div><label class="f">Task<select class="input" name="taskId" style="margin-top:.32rem"><option value="">None</option>${tasks.map(t=>`<option value="${esc(t.id)}"${b&&b.taskId===t.id?" selected":""}>${esc(t.title)}</option>`).join("")}</select></label></div>
+      <div><label class="f">Project<select class="input" name="projectId" style="margin-top:.32rem"><option value="">None</option>${S.projects.map(pr=>`<option value="${esc(pr.id)}"${b&&b.projectId===pr.id?" selected":""}>${esc(pr.title)}</option>`).join("")}</select></label></div></div></details>
+    ${isNew?"":`<button type="button" class="btn btn-ghost btn-xs bf-del" data-action="bf-del" data-id="${esc(b.id)}">${UI_I.trash} Delete block</button>`}
+  </div>`;
+  openModal(isNew?"Add block":logged?"Edit logged time":"Edit block",isNew?"Plan ahead, or log what you already did.":"Change it and save.",body,v=>bfSubmit(v,b),isNew?"Add to plan":"Save",UI_I.calendar);
+  if(!dom)bfSetDomain(isNew?(S.focusAreas&&S.focusAreas[0])||"General":"General",false);else bfSetDomain(dom,false);
+  if(isNew)bfSetMode("plan");
+  bfRefresh();
+}
+
+function bfNewBlock(date,start,end,common,mode,v){
+  const dur=Math.max(5,end-start);
+  const o=Object.assign({id:uid(),date,start,dur,done:false,status:"planned",actualStart:null,actualEnd:null,varianceReason:"",outcome:"",sessionIds:[],execState:null,intention:"",buffer:false},common);
+  if(mode==="done")Object.assign(o,{done:true,status:"done",execState:"completed",logged:true,actualStart:start,actualEnd:start+dur,outcome:String(v.note||"").trim().slice(0,2000)});
+  else Object.assign(o,{intention:String(v.intention||"").trim().slice(0,500),buffer:!!v.buffer});
+  return o;
+}
+/** Days a new planned block goes on. */
+function bfRepeatDates(date,repeat){
+  const d0=parseD(date),out=[];
+  if(repeat==="daily")for(let i=0;i<7;i++)out.push(dayKey(addDays(d0,i)));
+  else if(repeat==="weekdays")for(let i=0;i<7;i++){const d=addDays(d0,i),w=d.getDay();if(w>0&&w<6)out.push(dayKey(d));}
+  else if(repeat==="weekly")for(let i=0;i<4;i++)out.push(dayKey(addDays(d0,i*7)));
+  return out.length?out:[date];
+}
+function bfSubmit(v,b){
+  const mode=b?(b.logged?"done":"plan"):(v.mode==="done"?"done":"plan");
+  const date=/^\d{4}-\d\d-\d\d$/.test(v.date||"")?v.date:(b?b.date:planDate());
+  const p=bfParse(v.title,mode,date);
+  const title=(bfCleanTitle(v.title,p)||(b&&b.title)||"Untitled block").slice(0,300);
+  let s=hmToMin(v.start),e=hmToMin(v.end);
+  if(s==null)s=b?b.start:9*60;
+  if(e==null)e=s+60;
+  if(e<=s)e+=1440;
+  const common={title,domain:String(v.domain||"").trim().slice(0,120)||"General",taskId:v.taskId||null,projectId:v.projectId||null};
+  const made=[];
+  if(b){
+    commit(b.logged?"edit-logged":"edit-block",()=>{
+      Object.assign(b,common);
+      if(b.logged){b.date=date;b.start=s;b.dur=Math.max(5,Math.min(1440,e)-s);b.actualStart=b.start;b.actualEnd=b.start+b.dur;b.outcome=String(v.note||"").trim().slice(0,2000);}
+      else{b.intention=String(v.intention||"").trim().slice(0,500);b.buffer=!!v.buffer;
+        if(b.actualStart==null){b.date=date;b.start=s;b.dur=Math.max(5,Math.min(1440,e)-s);}}
+    });
+    made.push(b);
+  }else{
+    const days=mode==="plan"?bfRepeatDates(date,v.repeat):[date];
+    commit(mode==="done"?"log-block":"add-block",()=>{
+      for(const d of days){
+        // a block that runs past midnight is saved as two, one on each day
+        made.push(bfNewBlock(d,s,Math.min(e,1440),common,mode,v));
+        if(e>1440)made.push(bfNewBlock(dayKey(addDays(parseD(d),1)),0,e-1440,common,mode,v));
+      }
+      S.timelineBlocks.push(...made.filter(x=>!S.timelineBlocks.includes(x)));
+    });
+  }
+  const view=planDate();
+  if(!made.some(x=>x.date===view))setPlanDate(made[0].date);
+  if(route==="planner")viewPlanner();else{try{Regions.plannerBlocks();Regions.exec();}catch(err){hwarn("bf.refresh",err);}}
+  const where=made[0].date===dayKey()?"today":fmtD(made[0].date);
+  toast(b?"Block updated":mode==="done"?`Logged ${title}, ${pvaDur(e-s)}`:made.length>1&&v.repeat&&v.repeat!=="once"?`Planned ${title} on ${new Set(made.map(x=>x.date)).size} days`:`Added ${title} to ${where}`);
+  return made;
 }
