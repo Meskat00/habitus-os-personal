@@ -232,7 +232,7 @@ function alignMiniHTML(){
   const al=alignmentScore(new Date());
   const vals=Array.from({length:7},(_,i)=>{const r=alignmentScore(addDays(new Date(),-6+i));return r.total==null?null:Math.round(r.total);});
   const pts=vals.map((v,i)=>v==null?null:[(i/6*100).toFixed(1),(100-v).toFixed(1)]).filter(Boolean);
-  const spark=pts.length>=2?`<svg viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label="Alignment, last 7 days"><polyline points="${pts.map(p=>p.join(",")).join(" ")}" fill="none" stroke="var(--accent)" stroke-width="4" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>`:`<span class="sub">A trend shows after two days of data.</span>`;
+  const spark=pts.length>=2?`<svg viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label="Alignment, last 7 days"><polyline points="${pts.map(p=>p.join(",")).join(" ")}" fill="none" stroke="var(--accent)" stroke-width="4" stroke-linecap="round" vector-effect="non-scaling-stroke" pathLength="1" data-draw="align-7d"/></svg>`:`<span class="sub">A trend shows after two days of data.</span>`;
   return `<div class="plan-col-head"><h3>Daily alignment</h3><button class="icon-btn" data-action="score-formula" aria-label="How alignment is worked out" title="How it's worked out">${UI_I.info}</button></div>
     <div class="align-mini"><b class="font-display mono">${al.total==null?"—":Math.round(al.total)}</b>${spark}</div>
     <p class="hint">Today, and the last 7 days. The weekly trend matters more than one day.</p>`;
