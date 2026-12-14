@@ -1,0 +1,55 @@
+/* ================================================================
+   v5.16 Visual Lab: instrument stage, control panel, recording mode.
+   The canvas uses Manim's colours on a dark stage; the page around it
+   follows your theme.
+================================================================ */
+.vl-tabs{margin-bottom:1rem;max-width:100%;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}
+.vl-tabs::-webkit-scrollbar{display:none}
+.vl-tabs button{white-space:nowrap}
+.vl-layout{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:1rem;align-items:start}
+.vl-stage{padding:0;overflow:hidden;background:#0b0d14;border-color:color-mix(in srgb,var(--accent) 25%,var(--border))}
+#vlCanvas{display:block;width:100%;height:min(68vh,640px);min-height:360px;touch-action:pan-y;cursor:crosshair}
+#vlCanvas.vl-drag{touch-action:none;cursor:grab}
+#vlCanvas.vl-drag:active{cursor:grabbing}
+.vl-panel{display:flex;flex-direction:column;gap:.9rem;max-height:min(68vh,640px);overflow-y:auto}
+.vl-panel>*{flex-shrink:0}
+.vl-acts{display:flex;flex-wrap:wrap;gap:.35rem}
+.vl-acts .chip{min-width:2.6rem;justify-content:center}
+.vl-sliders{display:flex;flex-direction:column;gap:.65rem}
+.vl-slider{display:flex;flex-direction:column;gap:.25rem;font-size:.86rem;color:var(--muted)}
+.vl-sl-top{display:flex;justify-content:space-between;gap:.5rem}
+.vl-sl-top output{color:var(--text)}
+.vl-slider input[type="range"]{width:100%;accent-color:var(--accent)}
+.vl-eqs{display:flex;flex-direction:column;gap:.4rem;padding:.6rem .7rem;border-radius:12px;background:var(--surface);border:1px solid var(--border);overflow-x:auto}
+.vl-eq .katex-display{margin:.2rem 0}
+.vl-eq .katex{font-size:.92em}
+.vl-read{display:grid;grid-template-columns:1fr;gap:.3rem;margin:0}
+.vl-read>div{display:flex;justify-content:space-between;gap:.6rem;font-size:.84rem;border-bottom:1px solid var(--border);padding-bottom:.25rem}
+.vl-read dt{color:var(--muted)}
+.vl-read dd{margin:0;text-align:right;color:var(--text);overflow-wrap:anywhere}
+.vl-strip{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;margin-top:1rem}
+
+/* recording mode: the app chrome hides; only the frame and its controls show */
+.vl-rec{position:fixed;inset:0;z-index:2000;display:flex;flex-direction:column;background:#000;color:#fff}
+.vl-rec-stage{position:relative;flex:1;min-height:0;display:grid;place-items:center;padding:16px}
+.vl-rec-stage canvas{display:block;box-shadow:0 0 0 1px rgba(255,255,255,.12)}
+.vl-rec-badge{position:absolute;top:22px;left:22px;padding:.25rem .6rem;border-radius:8px;background:rgba(252,98,85,.18);color:#fc6255;font-size:.85rem}
+.vl-rec-bar{display:flex;flex-direction:column;gap:.6rem;padding:.8rem 1rem calc(.8rem + env(safe-area-inset-bottom));background:var(--bg1);color:var(--text);border-top:1px solid var(--border);max-height:42vh;overflow-y:auto}
+.vl-rec-row{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}
+.vl-rec-row .spacer{flex:1}
+.vl-dur{display:inline-flex;align-items:center;gap:.4rem;font-size:.88rem;color:var(--muted)}
+.vl-dur input{width:5rem}
+.vl-keys{display:flex;flex-direction:column;gap:.4rem}
+.vl-key{display:grid;grid-template-columns:6rem minmax(0,1fr) 7rem auto;gap:.4rem;align-items:center}
+
+@media(max-width:1100px){.vl-layout{grid-template-columns:minmax(0,1fr) 280px}}
+@media(max-width:900px){
+  .vl-layout{grid-template-columns:1fr}
+  .vl-panel{max-height:none}
+  #vlCanvas{height:62vh}
+}
+@media(max-width:600px){
+  #vlCanvas{height:min(120vw,62vh)}
+  .vl-key{grid-template-columns:4.5rem minmax(0,1fr) 5rem auto}
+  .vl-rec-bar{max-height:48vh}
+}
