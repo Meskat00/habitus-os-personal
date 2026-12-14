@@ -195,9 +195,9 @@ const Actions={
     commit("bl-del",()=>{trashPut("timelineBlocks",ds.id);});
     Undo.push("delete block",()=>{const t=S.trash.find(t=>t.kind==="timelineBlocks"&&t.item.id===ds.id);if(t)trashRestore(t.tid);});
     Regions.plannerBlocks();Regions.exec();toastUndo("Block moved to Trash");},
-  "tl-prev":()=>{S.blocksDate=dayKey(addDays(parseD(S.blocksDate||dayKey()),-1));save();render();},
-  "tl-next":()=>{S.blocksDate=dayKey(addDays(parseD(S.blocksDate||dayKey()),1));save();render();},
-  "tl-today":()=>{S.blocksDate=dayKey();save();render();},
+  "tl-prev":()=>{setPlanDate(dayKey(addDays(parseD(planDate()),-1)));render();},
+  "tl-next":()=>{setPlanDate(dayKey(addDays(parseD(planDate()),1)));render();},
+  "tl-today":()=>{setPlanDate(null);render();},
   /* goals */
   "add-goal":()=>goalModal(),
   "edit-goal":(el,ds)=>{const g=byId(S.goals,ds.id);if(g)goalModal(g);},
@@ -343,10 +343,10 @@ const Actions={
     go("focus");setTimeout(()=>startFocusSession("Deep Work",x.title||"General",x.estimated||25,{taskId:x.id,projectId:x.projectId||null,goalId:x.goalId||null}),160);},
   "pl-mode":(el,ds)=>{plannerMode=ds.v;segSelect(el);viewPlanner();},
   "pl-zoom":(el,ds)=>{plannerZoom=ds.v;HOUR_H=ZOOMS[plannerZoom];segSelect(el);viewPlanner();},
-  "tl-now":()=>{commit("tl-now",()=>{S.blocksDate=dayKey();});viewPlanner();setTimeout(()=>{const tl=$("#tl");if(!tl)return;const nowMin=new Date().getHours()*60+new Date().getMinutes();tl.scrollTop=Math.max(0,nowMin/60*HOUR_H-tl.clientHeight/2);},80);},
-  "week-goto":(el,ds)=>{commit("week-goto",()=>{S.blocksDate=ds.v;});plannerMode="day";viewPlanner();},
+  "tl-now":()=>{setPlanDate(null);viewPlanner();setTimeout(()=>{const tl=$("#tl");if(!tl)return;const nowMin=new Date().getHours()*60+new Date().getMinutes();tl.scrollTop=Math.max(0,nowMin/60*HOUR_H-tl.clientHeight/2);},80);},
+  "week-goto":(el,ds)=>{setPlanDate(ds.v);plannerMode="day";viewPlanner();},
   "plan-from-tasks":()=>planFromTasksModal(),
-  "move-unfinished":()=>{const date=S.blocksDate||dayKey();const open=plannerBlocks(date).filter(b=>!b.done);
+  "move-unfinished":()=>{const date=planDate();const open=plannerBlocks(date).filter(b=>!b.done);
     if(!open.length){toast("Nothing unfinished on "+fmtD(date));return;}
     const tmr=dayKey(addDays(parseD(date),1));
     if(!confirm(`Move ${open.length} unfinished block(s) to tomorrow (${fmtD(tmr)})?`))return;
@@ -795,6 +795,7 @@ function tick(){
     _lastDayKey=dk;
     try{
       // Active timers keep running; just re-render the current view with the new day's data
+      planOnNewDay();
       render();
       toast("New day — workspace refreshed");
     }catch(e){hwarn("app.tick",e);}

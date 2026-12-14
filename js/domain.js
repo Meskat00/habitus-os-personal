@@ -196,6 +196,14 @@ function bookListHTML(){
 /* ---- planner ---- */
 const ZOOMS={compact:30,normal:46,detailed:68};
 let plannerZoom="normal",plannerMode="day";
+/* The day the Planner shows. It is view state for this visit only, never saved:
+   opening Habitus always shows today, a planner left on "today" follows the
+   clock into the next day, and a past day you were browsing gives way to the
+   new today when the date changes (see planOnNewDay). */
+let planViewDate=null;
+function planDate(){return planViewDate||dayKey();}
+function setPlanDate(d){planViewDate=!d||d===dayKey()?null:d;}
+function planOnNewDay(){if(planViewDate&&planViewDate<dayKey())planViewDate=null;}
 let HOUR_H=ZOOMS[plannerZoom];
 const DOMAIN_COLORS={"DFT / CASTEP":["rgba(139,92,246,.28)","#a78bfa"],"GRE Physics":["rgba(34,211,238,.22)","#67e8f9"],"Reading":["rgba(52,211,153,.22)","#6ee7b7"],"Content":["rgba(244,114,182,.22)","#f9a8d4"],"General":["rgba(148,163,184,.18)","#94a3b8"]};
 const dColor=dom=>DOMAIN_COLORS[dom]||DOMAIN_COLORS.General;
@@ -240,7 +248,7 @@ const Regions={
   projects(){setHTML("#projGrid",S.projects.map(projectCardHTML).join("")||`<div class="card">${emptyHTML(UI_I.atom,"No projects yet.")}</div>`);},
   goals(){setHTML("#goalGrid",S.goals.map(goalCardHTML).join("")||`<div class="card">${emptyHTML(UI_I.target,"No goals yet.")}</div>`);},
   books(){setHTML("#bookGrid",bookListHTML());},
-  plannerBlocks(){const d=S.blocksDate||dayKey();setHTML("#tlBlocks",tlInnerHTML(d));setHTML("#pvaSummary",pvaSummaryHTML(d));setHTML("#pvaReview",pvaReviewHTML(d));},
+  plannerBlocks(){const d=planDate();setHTML("#tlBlocks",tlInnerHTML(d));setHTML("#pvaSummary",pvaSummaryHTML(d));setHTML("#pvaReview",pvaReviewHTML(d));},
   exec(){setHTML("#execCol",execColHTML());},
   sessions(){const t=dayKey();setHTML("#sessList",S.focusSessions.filter(s=>s.date===t).map(sessRowHTML).join("")||emptyHTML(UI_I.focus,"No sessions yet today."));},
   dashScore(){setHTML("#dashScore",dashScoreHTML());},

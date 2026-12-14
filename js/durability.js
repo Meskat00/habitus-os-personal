@@ -222,6 +222,7 @@ function normalizeState(st){
   for(const k of["daily","weekly","monthly","manual"])st.retention[k]=clamp(1,60,+st.retention[k]||5);
   if(!["full","reduced","none"].includes(st.motion))st.motion="full";
   if(!st.navOpen||typeof st.navOpen!=="object")st.navOpen={};
+  st.blocksDate=null; // the Planner's day is no longer saved (it pinned the Planner to an old day)
   if(!st.reading||typeof st.reading!=="object")st.reading={};
   {const r=st.reading;r.goal=+r.goal>0?clamp(5,720,Math.round(+r.goal)):60;r.streakMin=+r.streakMin>0?clamp(1,240,Math.round(+r.streakMin)):15;
     if(!["reading","all"].includes(r.filter))r.filter="reading";if(![7,30,90,365,0].includes(r.range))r.range=30;}

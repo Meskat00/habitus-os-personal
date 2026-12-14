@@ -404,7 +404,7 @@ function fcMountFocusFlip(){
 
 /* ---------- planner ---------- */
 function execColHTML(){
-  const blocks=S.blocksDate||dayKey();
+  const blocks=planDate();
   const bl=plannerBlocks(blocks);
   const done=bl.filter(b=>b.done).length;
   const adh=bl.length?Math.round(done/bl.length*100):0;
@@ -548,7 +548,7 @@ function intentionCardsHTML(){
   </div>`;
 }
 function viewPlanner(){
-  const t=dayKey(),blocks=S.blocksDate||t;
+  const t=dayKey(),blocks=planDate();
   const nowMin=new Date().getHours()*60+new Date().getMinutes();
   let hours="";for(let h=0;h<24;h++)hours+=`<div class="tl-hour${h<8||h>=18?" off":""}" style="height:${HOUR_H}px"><span>${h%12||12} ${h>=12?"PM":"AM"}</span></div>`;
   const modeSeg=`<div class="seg" role="group" aria-label="Planner view">${["day","week","agenda"].map(m=>`<button data-action="pl-mode" data-v="${m}" class="${plannerMode===m?"sel":""}" aria-pressed="${plannerMode===m}">${m[0].toUpperCase()+m.slice(1)}</button>`).join("")}</div>`;
@@ -1002,7 +1002,7 @@ function bookModal(b){
     isNew?"Add book":"Save changes",UI_I.book);
 }
 function blockModal(b){
-  const isNew=!b;const date=S.blocksDate||dayKey();
+  const isNew=!b;const date=planDate();
   b=b||{title:"",start:9*60,dur:60,domain:"General"};
   const locked=!isNew&&b.actualStart!=null;
   openModal(isNew?"Add block":"Edit block","Schedule it like an experiment.",
