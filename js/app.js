@@ -78,7 +78,7 @@ const VIEWS={
   learn:()=>viewLearn(),
   notes:viewNotes,journal:viewJournal,review:viewReview,goals:viewGoals,
   library:()=>{resTab="books";viewResources();},resources:()=>viewResources(),
-  studio:()=>viewStudio(),analytics:viewAnalytics,insights:viewInsights,reading:()=>viewReading(),settings:()=>viewSettings()
+  studio:()=>viewStudio(),analytics:viewAnalytics,insights:()=>viewInsights(),reading:()=>viewReading(),settings:()=>viewSettings()
 };
 let route="today",routeParam=null,lastRoute=null,lastRouteParam=null;
 function go(r){
