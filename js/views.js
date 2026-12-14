@@ -204,7 +204,7 @@ function alignMiniHTML(){
     <div class="align-mini"><b class="font-display mono">${al.total==null?"—":Math.round(al.total)}</b>${spark}</div>
     <p class="hint">Today, and the last 7 days. The weekly trend matters more than one day.</p>`;
 }
-function todayBlocksSorted(d){return S.timelineBlocks.filter(b=>b.date===(d||dayKey())).sort((a,b)=>a.start-b.start);}
+function todayBlocksSorted(d){return S.timelineBlocks.filter(b=>b.date===(d||dayKey())&&!b.logged).sort((a,b)=>a.start-b.start);}
 function todayPlanActualHTML(){
   const t=dayKey();
   const blocks=todayBlocksSorted(t);
@@ -342,10 +342,12 @@ function viewToday(){
   </div>
   ${oneThingHTML()}
   ${pdTodayCardHTML()}
+  ${fqTodayNotesHTML()}
   <div class="grid g3">
     <div class="card" style="grid-column:span 2"><div class="plan-col-head"><h3>Plan vs Actual · today</h3><button class="btn btn-ghost btn-xs" data-route="planner">Full planner →</button></div>
       <div id="todayPA">${todayPlanActualHTML()}</div></div>
-    <div class="card"><div class="plan-col-head"><h3>Capacity</h3><span class="sub">working hours</span></div><div id="todayCap">${capacityHTML()}</div></div>
+    <div class="today-side"><div class="card"><div class="plan-col-head"><h3>Capacity</h3><span class="sub">working hours</span></div><div id="todayCap">${capacityHTML()}</div></div>
+      ${fqTodayHTML()}</div>
   </div>
   <div id="dashToday">${dashTodayHTML()}</div>
   <div class="grid g2">
@@ -356,10 +358,7 @@ function viewToday(){
   ${countdownsTodayHTML()}
   ${shutdownHTML()}
   <div class="card" id="todaySess">${todaySessHTML()}</div>
-  <div class="grid g2">
-    <div class="stack">${fqTodayHTML()}</div>
-    <div class="card">${alignMiniHTML()}</div>
-  </div>
+  <div class="card">${alignMiniHTML()}</div>
   </div>`);
 }
 
