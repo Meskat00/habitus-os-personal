@@ -215,7 +215,7 @@ const Actions={
     Regions.books();toastUndo("Book moved to Trash");},
   "book-filter":(el,ds)=>{bookFilter=ds.v;segSelect(el);Regions.books();},
   "res-hub-tab":(el,ds)=>{resTab=ds.v;viewResources();},
-  "learn-tab":(el,ds)=>{learnTab=ds.v;viewLearn();},
+  "learn-tab":(el,ds)=>{go("learn/"+ds.v);},
   "note-type":(el,ds)=>{noteTypeFilter=ds.v;segSelect(el);filterNotes();},
   /* journal */
   "journal-mood":(el)=>{$$("#jMood .mood-btn").forEach(b=>{const on=b===el;b.classList.toggle("sel",on);b.setAttribute("aria-pressed",String(on));});},
@@ -365,7 +365,7 @@ const Actions={
     commit("del-problem",()=>{trashPut("problems",ds.id);});
     Undo.push("delete problem",()=>{const x=S.trash.find(x=>x.kind==="problems"&&x.item.id===ds.id);if(x)trashRestore(x.tid);});
     Regions.problems();Regions.learnQueue();toastUndo("Problem moved to Trash");},
-  "prob-filter":(el,ds)=>{probFilter=ds.v;Regions.problems();},
+  "prob-filter":(el,ds)=>{probFilter=ds.v;segSelect(el);Regions.problems();},
   "add-resource":()=>resourceModal(null),
   "edit-resource":(el,ds)=>{const r=byId(S.resources,ds.id);if(r)resourceModal(r);},
   "del-resource":(el,ds)=>{if(!byId(S.resources,ds.id))return;
@@ -403,6 +403,10 @@ const Actions={
     commit("ms-move",()=>{m.stage=MS_STAGES[i];m.updated=dayKey();});Regions.manuscripts();},
   /* --- studio --- */
   "add-studio":()=>studioModal(null),
+  "st-add":(el,ds)=>studioModal(null,ds.stage),
+  "st-pick":(el,ds)=>{const f=el.closest("form");if(!f)return;const inp=f.querySelector(`input[name="${ds.name}"]`);if(inp)inp.value=ds.v;
+    el.parentElement.querySelectorAll("[data-action=st-pick]").forEach(c=>{const on=c===el;c.classList.toggle("sel",on);c.setAttribute("aria-checked",String(on));});},
+  "st-del":(el,ds)=>{Modal.close();setTimeout(()=>Actions["del-studio"](el,ds),180);},
   "edit-studio":(el,ds)=>{const s=byId(S.studioItems,ds.id);if(s)studioModal(s);},
   "del-studio":(el,ds)=>{if(!byId(S.studioItems,ds.id))return;
     commit("del-studio",()=>{trashPut("studioItems",ds.id);});

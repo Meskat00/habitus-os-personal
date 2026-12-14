@@ -643,10 +643,10 @@ function viewResearch(){
 function viewLab(){researchTab="calculations";viewResearch();}
 function viewNotes(){
   setHTML("#view",`
-  ${viewHead(`Concept <span class="grad">Notes</span>`,`${S.notes.length} notes · write it until it's obvious.`,
+  ${viewHead(`Concept <span class="grad">Notes</span>`,`${S.notes.length} note${S.notes.length===1?"":"s"}. Write each idea until it’s obvious.`,
     `<button class="btn btn-primary" data-action="add-note">${UI_I.plus} New note</button>`)}
-  <div class="search-row"><input class="input" id="noteSearch" placeholder="Search notes, tags… (e.g. Bloch's theorem)" value="${esc(noteQuery)}" style="max-width:300px" aria-label="Search notes"/>
-  <div class="seg" role="group" aria-label="Note type">${["all",...NOTE_TYPES].map(f=>`<button data-action="note-type" data-v="${f}" class="${noteTypeFilter===f?"sel":""}" aria-pressed="${noteTypeFilter===f}">${f}</button>`).join("")}</div></div>
+  <div class="search-row lx-search"><input class="input" id="noteSearch" type="search" placeholder="Search titles, text and tags" value="${esc(noteQuery)}" aria-label="Search notes"/>
+  <div class="seg" role="group" aria-label="Note type">${["all",...NOTE_TYPES].filter(f=>f==="all"||S.notes.some(n=>(n.type||"concept")===f)||noteTypeFilter===f).map(f=>{const c=f==="all"?S.notes.length:S.notes.filter(n=>(n.type||"concept")===f).length;return `<button data-action="note-type" data-v="${f}" class="${noteTypeFilter===f?"sel":""}" aria-pressed="${noteTypeFilter===f}">${f[0].toUpperCase()+f.slice(1)}<span class="lx-count">${c}</span></button>`;}).join("")}</div></div>
   <div class="grid g3" id="noteGrid">${S.notes.map(noteCardHTML).join("")}</div>
   <div class="card" id="noteEmpty" style="display:none;margin-top:1rem">${emptyHTML(UI_I.pen,"No notes match.")}</div>`);
   filterNotes();
@@ -727,11 +727,11 @@ function viewResources(){
   }else{
     resFilter=resTab;
     acts=`<button class="btn btn-primary" data-action="add-resource">${UI_I.plus} Add ${resTab}</button>`;
-    body=`<div class="card"><div id="resList">${resListHTML()}</div></div>`;
+    body=`<div class="card"><div class="plan-col-head"><h3>${resTab==="watching"?"To watch":"To read"}</h3><span class="sub">${resTab==="watching"?"Lectures, talks and videos":"Articles, chapters and lecture notes"}</span></div><div id="resList">${resListHTML()}</div></div>`;
   }
   setHTML("#view",`
-  ${viewHead(`Resource <span class="grad">Hub</span>`,`Books · papers · reading · watching — one shelf`,acts)}
-  <div class="seg" role="tablist" aria-label="Resource hub" style="margin-bottom:1rem">${RES_HUB_TABS.map(([id,label])=>`<button role="tab" aria-selected="${resTab===id}" class="${resTab===id?"sel":""}" data-action="res-hub-tab" data-v="${id}">${label} <span class="mono">${counts[id]}</span></button>`).join("")}</div>
+  ${viewHead(`Resource <span class="grad">Hub</span>`,`Books, papers, articles and videos on one shelf.`,acts)}
+  <div class="seg" role="tablist" aria-label="Resource hub" style="margin-bottom:1rem">${RES_HUB_TABS.map(([id,label])=>`<button role="tab" aria-selected="${resTab===id}" class="${resTab===id?"sel":""}" data-action="res-hub-tab" data-v="${id}">${label}<span class="lx-count">${counts[id]}</span></button>`).join("")}</div>
   ${body}`);
 }
 function viewLibrary(){resTab="books";viewResources();}

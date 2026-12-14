@@ -1,7 +1,7 @@
 /* Habitus OS service worker — app-shell caching only.
    Never caches: Firebase Auth, Firestore, personal records, tokens, backups. */
 "use strict";
-const CACHE_VERSION = "habitus-os-v5-6-release-4"; /* bump on every release so installed copies update */
+const CACHE_VERSION = "habitus-os-v5-6-release-5"; /* bump on every release so installed copies update */
 /* Config files that must never be served stale from cache. */
 const NEVER_CACHE_PATHS = ["owner.json"];
 function neverCache(url){
@@ -42,6 +42,7 @@ const APP_SHELL = [
   "./js/sync.js",
   "./js/premium.js",
   "./css/reading.css",
+  "./css/learn.css",
   "./js/reading.js",
   "./js/cloud-boot.mjs",
   "./js/pwa.js",
