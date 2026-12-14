@@ -1,0 +1,18 @@
+.ins-h{margin:1.2rem 0 .6rem}
+.ins-pat p{margin:.2rem 0 .6rem}
+.ins-bar-row{display:grid;grid-template-columns:7rem 1fr 5.5rem;gap:.6rem;align-items:center;margin:.3rem 0;font-size:.9rem}
+.ins-bar{background:var(--surface2);border-radius:99px;height:.65rem;overflow:hidden;display:block}
+.ins-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:99px;transition:width .5s ease}
+.ins-chart{width:100%;height:auto}
+.ins-line{fill:none;stroke:var(--accent);stroke-width:1.6;opacity:.75}
+.ins-avg{fill:none;stroke:var(--accent2);stroke-width:3;stroke-linejoin:round}
+.ins-chart circle{fill:var(--accent)}
+.ins-ref{stroke:var(--warn);stroke-dasharray:5 5;stroke-width:1.2}
+.ins-ref-t{fill:var(--muted);font-size:11px}
+.ins-meter{background:var(--surface2);border-radius:99px;height:.8rem;overflow:hidden}
+.ins-meter i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--good));transition:width .5s ease}
+.ins-warn{border-color:var(--warn)}
+.ins-how summary{cursor:pointer;font-weight:600}
+.ins-doms{margin-top:.6rem}
+@media(max-width:480px){.ins-bar-row{grid-template-columns:5.2rem 1fr 4.6rem}}
+@media(prefers-reduced-motion:reduce){.ins-bar i,.ins-meter i{transition:none}}

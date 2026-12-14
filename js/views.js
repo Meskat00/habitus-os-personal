@@ -53,6 +53,7 @@ const NAV=[
     {id:"habits",icon:NAV_ICONS.habits,label:"Habits"}]},
   {group:"Insights",children:[
     {id:"analytics",icon:NAV_ICONS.analytics,label:"Analytics"},
+    {id:"insights",icon:NAV_ICONS.analytics,label:"Insights"},
     {id:"reading",icon:NAV_ICONS.reading,label:"Reading & Focus"}]},
   {group:"System",children:[
     {id:"settings",icon:NAV_ICONS.settings,label:"Settings"}]}
@@ -290,6 +291,7 @@ function viewToday(){
     `<button class="btn btn-primary" data-action="quick-focus">${UI_I.focus} Start focus</button><button class="btn" data-action="add-task">${UI_I.plus} New task</button>`)}
   ${physQuoteHTML()}
   ${pdTodayCardHTML()}
+  ${fqTodayHTML()}
   <div class="grid g2" style="margin-bottom:1rem">
     <div class="card hero-card"><div class="sub" style="margin-bottom:.3rem">${UI_I.target} Must-win outcome</div>
       ${mw?`<h2 class="font-display" style="font-size:1.35rem;line-height:1.35;margin-bottom:.5rem">${esc(mw.title)}</h2>
