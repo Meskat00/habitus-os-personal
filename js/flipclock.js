@@ -460,9 +460,12 @@ window.addEventListener("message",e=>{
   else if(d.event==="close"){closeClock();}
   else if(d.event==="focus-stopped"){if(!FOCUS)rdLogClockSession(d);}
   else if(d.event==="focus-paused"){
+    /* the Focus page drives its own embedded clock: a late echo from it must not undo a resume */
+    if(fr.classList.contains("fx-clock"))return;
     if(FOCUS&&!FOCUS.paused&&d.phase==="focus"){FOCUS.paused=true;FOCUS.pauseStart=Date.now();FOCUS.status="paused";a11yAnnounce("Session paused.");}
   }
   else if(d.event==="focus-resumed"){
+    if(fr.classList.contains("fx-clock"))return;
     if(FOCUS&&FOCUS.paused&&d.phase==="focus"){FOCUS.pausedTotal+=Date.now()-FOCUS.pauseStart;FOCUS.paused=false;FOCUS.status="running";FOCUS.endsAt=Date.now()+FOCUS.left*1000;a11yAnnounce("Session resumed.");}
   }
   else if(d.event==="focus-complete"){

@@ -52,6 +52,13 @@ test("Space, X and Q work while it runs; D closes out onto the plan block", asyn
   await expect(page.locator("#fx")).toHaveAttribute("data-state", "paused");
   await page.keyboard.press(" ");
   await expect(page.locator("#fx")).toHaveAttribute("data-state", "running");
+  // a late "paused" echo from the embedded clock does not undo the resume
+  await page.evaluate(() => {
+    const fr = document.querySelector(".fx-clock");
+    window.dispatchEvent(new MessageEvent("message", { data: { type: "habitus-clock", event: "focus-paused", phase: "focus" }, source: fr.contentWindow, origin: location.origin }));
+  });
+  await page.waitForTimeout(300);
+  await expect(page.locator("#fx")).toHaveAttribute("data-state", "running");
 
   await page.keyboard.press("x");
   await expect(page.locator("#fDistN2")).toHaveText("1");
