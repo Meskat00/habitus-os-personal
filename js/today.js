@@ -401,6 +401,7 @@ function tdSoFarHTML() {
   const f = tdDayFacts();
   return `<div class="card quiet td-sofar"><div class="plan-col-head"><h3>Today so far</h3><button class="btn btn-ghost btn-xs" data-action="ins-go" data-route="insights">Patterns</button></div>
     <div class="kv"><span class="k">Focus</span><span class="mono">${f.min ? pvaDur(f.min) : "0 min"} · ${f.sess.length} session${f.sess.length === 1 ? "" : "s"}</span></div>
+    ${+S.deepWorkGoal && typeof fxWeekMin === "function" ? `<div class="kv"><span class="k">This week</span><span class="mono">${fxHours(fxWeekMin()).replace(" h", "")} of ${+S.deepWorkGoal} h</span></div>` : ""}
     <div class="kv"><span class="k">Focus quality</span><span class="mono">${q == null ? "after 30 min" : `${q} · ${esc(fqLabel(q))}`}</span></div>
     <div id="todayRisk">${atRiskHTML()}</div>
     <details class="td-align"><summary>Daily alignment</summary>${alignMiniHTML()}</details></div>`;
