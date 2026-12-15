@@ -32,6 +32,9 @@ async function yAt(page, minutes) {
   }, minutes);
 }
 async function scrollTo(page, minutes) {
+  // the Planner opens scrolled to now; let that settle before scrolling elsewhere
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  await page.waitForTimeout(300);
   await page.evaluate((m) => {
     document.getElementById("tl").scrollTop = (m / 60) * HOUR_H;
   }, minutes);
