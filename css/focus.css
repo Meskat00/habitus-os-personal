@@ -23,8 +23,8 @@
 .fx-go kbd,.fx-b kbd{font:600 .68rem/1 var(--font-mono,ui-monospace,monospace);padding:.18rem .35rem;border-radius:5px;border:1px solid color-mix(in srgb,currentColor 30%,transparent);opacity:.75;margin-left:.2rem}
 
 /* ---------- the running screen ---------- */
-.fx{display:flex;flex-direction:column;gap:clamp(.8rem,2vh,1.4rem);min-height:calc(100dvh - 140px);background:var(--bg)}
-.fx:fullscreen{padding:2rem;justify-content:center}
+.fx{display:flex;flex-direction:column;gap:clamp(.8rem,2vh,1.4rem);min-height:calc(100dvh - 140px)}
+.fx:fullscreen{padding:2rem;justify-content:center;background:linear-gradient(155deg,var(--bg0),var(--bg1))}
 .fx-top{display:flex;align-items:center;gap:.8rem}
 .fx-kind{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fx-stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.65rem;text-align:center;min-width:0}
