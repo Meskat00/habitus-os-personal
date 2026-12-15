@@ -654,7 +654,7 @@ h3 .ui-ico,.eyebrow .ui-ico,.sub .ui-ico{color:var(--accent2)}
 .tl-heads{position:relative;height:22px;font-size:.66rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--faint)}
 .tl-heads span{position:absolute;top:3px}
 .tl-heads .p{left:64px}
-.tl-heads .a{left:58%}
+.tl-heads .a{left:62%}
 .pva-chip{display:inline-block;margin-left:.4rem;padding:.02rem .42rem;border-radius:99px;border:1px solid;font:600 .62rem/1.5 Inter,system-ui,sans-serif;white-space:nowrap;vertical-align:1px;letter-spacing:0;text-decoration:none}
 .pva-chip.good{color:var(--good);border-color:color-mix(in srgb,var(--good) 45%,transparent);background:color-mix(in srgb,var(--good) 12%,transparent)}
 .pva-chip.warn{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 45%,transparent);background:color-mix(in srgb,var(--warn) 12%,transparent)}
