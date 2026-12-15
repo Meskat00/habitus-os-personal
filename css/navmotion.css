@@ -1,0 +1,16 @@
+/* ================================================================
+   v5.18.1 Sidebar motion: a pressed item sinks a little and springs
+   back; the page you arrive at sends out one ring of your glow; the
+   phone tab bar has a small pill that slides to the chosen tab.
+   The moving parts are in js/navmotion.js. Off with reduced motion.
+================================================================ */
+.nav-btn,.nav-group-head{transition:background-color var(--motion-fast) var(--ease-standard),border-color var(--motion-fast) var(--ease-standard),color var(--motion-fast) var(--ease-standard),transform 260ms var(--ease-spring)}
+.nav-btn:active,.nav-group-head:active{transform:scale(.97);transition-duration:var(--motion-fast),var(--motion-fast),var(--motion-fast),80ms}
+.nav-btn .ico{position:relative}
+.nav-ring{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;
+  border:1.5px solid var(--accent2);box-shadow:var(--glow);pointer-events:none}
+.nav-ind.on-head{opacity:.5}
+.nav-ghost{overflow:hidden;pointer-events:none}
+.tabbar .tab-ind{position:absolute;left:0;top:0;width:20px;height:3px;border-radius:0 0 3px 3px;background:var(--accent2);
+  box-shadow:var(--glow);pointer-events:none}
+html[data-motion-effective="reduced"] .nav-btn:active,html[data-motion-effective="reduced"] .nav-group-head:active{transform:none}
