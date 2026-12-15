@@ -1381,7 +1381,7 @@ function fcSettingsHTML(){
         <div><label class="f">Sessions → long break <input class="input mono" data-fcnum="sessionsBeforeLong" type="number" min="2" max="12" value="${c.sessionsBeforeLong}"/></label></div>
       </div>
       <label class="checkline"><input type="checkbox" data-fcchk="overtime" ${c.overtime?"checked":""}/> Count up overtime after zero</label>
-      <label class="checkline"><input type="checkbox" data-fcchk="breakAfter" ${c.breakAfter?"checked":""}/> Auto-start break timer after sessions</label>
+      <label class="checkline"><input type="checkbox" data-fcchk="breakAfter" ${c.breakAfter?"checked":""}/> Offer a break after each session</label>
     </div>
     <div>
       <h3 style="font-size:.85rem;margin-bottom:.4rem">Presentation</h3>

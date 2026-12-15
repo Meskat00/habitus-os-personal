@@ -97,3 +97,43 @@ html[data-motion-effective="reduced"] .fx-len,
 html[data-motion-effective="reduced"] .fx-q{transition:none}
 html[data-motion-effective="reduced"] .fx-digits b,
 html[data-motion-effective="reduced"] .fx-plus{animation:none}
+
+/* ---------- v5.25: the water clock beside the flip clock ---------- */
+.fx-hero{display:flex;align-items:stretch;justify-content:center;gap:clamp(12px,2vw,28px);width:min(100%,1120px)}
+.fx-hero .fx-frame{flex:1 1 auto;min-width:0;width:auto;max-width:780px}
+.fx-water{position:relative;flex:0 0 auto;width:clamp(190px,21vw,290px);min-height:220px}
+.fx-water canvas{position:absolute;inset:0 0 22px 0;width:100%;height:calc(100% - 22px)}
+.fx-water-l{position:absolute;left:0;right:0;bottom:0;text-align:center;font-size:.72rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fx:not(.has-water) .fx-hero{width:min(100%,780px)}
+.fx kbd{font:600 .66rem/1 var(--font-mono,ui-monospace,monospace);padding:.15rem .3rem;border-radius:5px;border:1px solid color-mix(in srgb,currentColor 30%,transparent);opacity:.75;margin-left:.2rem}
+
+/* full screen: the clock and the water fill the screen; the controls fade until you move */
+.fx:fullscreen{padding:clamp(16px,3vh,40px) clamp(16px,3vw,48px);gap:clamp(10px,2vh,24px)}
+.fx:fullscreen .fx-stage{justify-content:center}
+.fx:fullscreen .fx-hero{width:100%;max-width:none}
+.fx:fullscreen .fx-frame{max-width:calc((100vh - 250px) * 16 / 7);border-radius:clamp(24px,2.4vw,40px)}
+.fx:fullscreen .fx-clock{inset:clamp(10px,1vw,16px);width:calc(100% - 2 * clamp(10px,1vw,16px));height:calc(100% - 2 * clamp(10px,1vw,16px));border-radius:clamp(16px,1.8vw,30px)}
+.fx:fullscreen .fx-ring rect{stroke-width:5;rx:clamp(24px,2.4vw,40px);ry:clamp(24px,2.4vw,40px)}
+.fx:fullscreen .fx-water{width:clamp(220px,22vw,380px)}
+.fx:fullscreen .fx-task{font-size:clamp(1.4rem,2.2vw,2.2rem)}
+.fx:fullscreen .fx-steps-in{display:none}
+.fx .fx-top,.fx .fx-bar,.fx .fx-intent,.fx .fx-intent-add,.fx .fx-steps-in{transition:opacity .6s ease}
+.fx.idle{cursor:none}
+.fx.idle .fx-top,.fx.idle .fx-bar,.fx.idle .fx-intent-add,.fx.idle .fx-water-l{opacity:0}
+.fx.idle .fx-intent{opacity:.45}
+
+/* the break: the same clock, a calm green */
+.fx.is-break .fx-ring-fg{stroke:var(--ok,#34d399);filter:drop-shadow(0 0 7px color-mix(in srgb,var(--ok,#34d399) 70%,transparent))}
+.fx.is-break .fx-task{color:var(--text)}
+.fx-offer{display:flex;align-items:center;gap:.9rem;flex-wrap:wrap;max-width:640px;width:100%;margin:0 auto;padding:.85rem 1rem;border-color:color-mix(in srgb,var(--ok,#34d399) 40%,var(--border))}
+.fx-offer-ico{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;color:var(--ok,#34d399);background:color-mix(in srgb,var(--ok,#34d399) 14%,transparent)}
+.fx-offer-ico svg{width:19px;height:19px}
+.fx-offer-t{flex:1;min-width:14rem;display:flex;flex-direction:column;gap:.15rem}
+.fx-offer-a{display:flex;gap:.4rem;flex-wrap:wrap}
+
+@media(max-width:760px){
+  .fx-hero{flex-direction:column;align-items:center}
+  .fx-hero .fx-frame{width:100%}
+  .fx-water{width:min(100%,320px);height:230px}
+}
+@media(hover:none){.fx kbd{display:none}}

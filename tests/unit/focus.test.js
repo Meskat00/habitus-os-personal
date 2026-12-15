@@ -165,3 +165,26 @@ describe("Plan my day and the weekly goal", () => {
     expect(ev(`fxGoalItem("${D}")`)).toBe(null);
   });
 });
+
+describe("the water clock's timing", () => {
+  it("lands a drop on every second of the countdown, and fills exactly at the end", () => {
+    ev(`go("focus"); startFocusSession("Deep Work", "Draft", 25, {});`);
+    let st = ev("fxDripState()");
+    expect(st.status).toBe("running");
+    expect(st.total).toBe(1500);
+    expect(st.landed).toBe(0);
+    // 10 minutes and a third of a second in: 600 drops landed, the next lands in 2/3 s
+    ev("FOCUS.endsAt -= 600333;");
+    st = ev("fxDripState()");
+    expect(st.landed).toBe(600);
+    expect(ev("fxDripState().tickAt - Date.now()")).toBeCloseTo(667, -1);
+    ev("FOCUS.paused = true; FOCUS.pauseStart = Date.now(); FOCUS.left = (FOCUS.endsAt + FOCUS.pausedTotal - Date.now()) / 1000;");
+    st = ev("fxDripState()");
+    expect([st.status, st.tickAt]).toEqual(["paused", 0]);
+    ev("FOCUS.paused = false; FOCUS.overtime = true; FOCUS.overtimeStart = Date.now() - 4250;");
+    st = ev("fxDripState()");
+    expect([st.status, st.landed]).toEqual(["overtime", 1500]);
+    expect(Math.floor(st.overSec)).toBe(4);
+    ev("clearInterval(FOCUS.timer); FOCUS = null;");
+  });
+});
