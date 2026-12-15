@@ -1,4 +1,4 @@
-/* global Habitus, S, dayKey, addDays, HOUR_H, FOCUS, byId */
+/* global Habitus, S, dayKey, addDays, HOUR_H, FOCUS, byId, route, plSelect */
 // v5.21 Planner: each block once, the inspector, drag to create / move / resize /
 // copy, keys on a selected block, tasks onto the timeline, icons, week and month.
 import { test, expect } from "@playwright/test";
@@ -109,7 +109,7 @@ test("drag a block to move it, its edge to resize, Alt-drag to copy", async ({ p
   expect(copies).toEqual([11 * 60, 12 * 60]);
 });
 
-test("keys on a selected block: arrows nudge, Delete with Undo, Enter starts focus", async ({ page }) => {
+test("keys on a selected block: arrows nudge, Delete with Undo, Enter edits; focus only when chosen", async ({ page }) => {
   await openPlanner(page);
   await page.locator('[data-bl="b1"] .tt').click();
   await expect(page.locator("#plInsp h3")).toHaveText("GRE drill: electromagnetism");
@@ -123,8 +123,17 @@ test("keys on a selected block: arrows nudge, Delete with Undo, Enter starts foc
   await expect(page.locator('[data-bl="b1"]')).toHaveCount(1);
   await page.locator('[data-bl="b1"] .tt').click();
   await expect(page.locator("#plInsp h3")).toHaveText("GRE drill: electromagnetism");
+  // a click on a planned block shows it; nothing pushes you into a session
+  expect(await page.evaluate(() => [route, !!FOCUS])).toEqual(["planner", false]);
+  await expect(page.locator(".pl-blk .btn-primary")).toHaveCount(0);
   await page.evaluate(() => document.querySelector('[data-bl="b1"]').focus());
   await page.keyboard.press("Enter");
+  await expect(page.locator("#modalRoot .modal")).toBeVisible();
+  expect(await page.evaluate(() => [route, !!FOCUS])).toEqual(["planner", false]);
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#modalRoot .modal")).toHaveCount(0);
+  await page.evaluate(() => plSelect("b1"));
+  await page.locator('.pl-blk [data-action="f-start-block"]:visible').first().click();
   await expect(page.locator("#fx")).toBeVisible();
   expect(await page.evaluate(() => FOCUS.link.blockId)).toBe("b1");
   await expect(page.locator(".fx-task")).toHaveText("GRE drill: electromagnetism");

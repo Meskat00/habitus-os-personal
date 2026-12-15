@@ -70,7 +70,8 @@
 .pl-blk-st{display:flex;flex-wrap:wrap;gap:.35rem;align-items:center}
 .pl-blk-st .pva-chip{margin-left:0}
 .pl-blk-go{display:flex;flex-wrap:wrap;gap:.45rem}
-.pl-blk-go .btn-primary{flex:1;justify-content:center}
+.pl-blk-go .btn{flex:1;justify-content:center}
+.pl-blk-go .pl-blk-focus{flex:0 1 auto}
 .pl-blk-go kbd{font:600 .66rem/1 var(--font-mono,ui-monospace,monospace);padding:.15rem .3rem;border-radius:5px;border:1px solid color-mix(in srgb,currentColor 30%,transparent);opacity:.75}
 .pl-blk-kv:empty{display:none}
 .pl-icons{display:flex;flex-wrap:wrap;gap:.3rem}
