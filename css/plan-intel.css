@@ -1,0 +1,52 @@
+/* v5.22 Planner intelligence: energy band, re-fit preview, breaks, templates. */
+
+/* the energy band at the timeline's edge: brighter where your focus is best */
+.tl-energy{position:absolute;top:0;left:calc(var(--tl-gutter,64px) - 9px);width:5px;height:100%;pointer-events:none;z-index:1}
+.tl-energy i{position:absolute;left:0;width:100%;border-radius:3px;pointer-events:auto;background:var(--accent2,var(--accent));opacity:calc(.12 + var(--lv) * .7)}
+.tl-energy i.e-peak{box-shadow:0 0 8px color-mix(in srgb,var(--accent2,var(--accent)) 70%,transparent)}
+.tl-energy i.e-dip{background:color-mix(in srgb,var(--text) 40%,transparent);opacity:.25}
+.pi-peak{margin:.3rem 0 0;font-size:.8rem;display:flex;align-items:center;gap:.35rem;flex-wrap:wrap}
+.pi-peak svg{width:13px;height:13px;color:var(--accent2,var(--accent))}
+.pi-peak b{color:var(--text)}
+.pi-dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:.3rem;vertical-align:middle;background:color-mix(in srgb,var(--text) 35%,transparent)}
+.pi-dot.e-peak{background:var(--accent2,var(--accent));box-shadow:0 0 6px var(--accent2,var(--accent))}
+.pi-dot.e-steady{background:color-mix(in srgb,var(--accent2,var(--accent)) 45%,transparent)}
+.td-row .pi-dot{position:absolute;left:-.75rem;top:50%;margin:-3.5px 0 0}
+
+/* re-fit preview */
+.pi-fit{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem 1rem;margin:0 0 .7rem;padding:.7rem .85rem;border-radius:14px;border:1px solid color-mix(in srgb,var(--accent) 45%,var(--border));background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.pi-fit-t{flex:1;min-width:14rem;display:flex;flex-direction:column;gap:.1rem}
+.pi-fit-a{display:flex;gap:.4rem}
+.pi-unfit{flex-basis:100%;display:flex;flex-direction:column;gap:.35rem}
+.pi-unfit-i{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.4rem;font-size:.85rem}
+.tl-ghost.is-fit{display:flex;flex-direction:column;justify-content:center;gap:.15rem;border-style:dashed;border-width:2px;background:color-mix(in srgb,var(--accent) 12%,transparent);font-family:inherit;font-weight:600;font-size:.78rem;line-height:1.2;overflow:hidden;z-index:5;animation:piGhost .5s var(--ease-enter,cubic-bezier(.16,1,.3,1)) both}
+.tl-ghost.is-fit span{display:flex;align-items:center;gap:.3rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tl-ghost.is-fit small{font:500 .7rem/1 var(--font-mono,ui-monospace,monospace);color:var(--muted)}
+.tl-ghost.is-fit .pl-ico{display:inline-grid;place-items:center}
+.tl-ghost.is-fit .pl-ico svg{width:12px;height:12px}
+@keyframes piGhost{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+
+/* breaks between back-to-back deep blocks */
+.tl-buf{position:absolute;z-index:5;height:22px;padding:0 .5rem;border-radius:99px;border:1px dashed color-mix(in srgb,var(--warn,#f59e0b) 70%,transparent);background:color-mix(in srgb,var(--warn,#f59e0b) 14%,var(--surface));color:var(--text);font-family:inherit;font-weight:600;font-size:.68rem;line-height:1;cursor:pointer;transform:translateX(6px)}
+.tl-buf:hover{background:color-mix(in srgb,var(--warn,#f59e0b) 26%,var(--surface))}
+.tl-buf:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.pi-bufs .checkline{font-size:.86rem}
+.pi-bufs .btn{align-self:flex-start}
+
+/* templates */
+.pi-tpls{display:flex;flex-wrap:wrap;gap:.35rem}
+.pi-tpl{display:inline-flex;align-items:center;border:1px solid var(--border);border-radius:999px;background:var(--surface2,transparent);cursor:grab;overflow:hidden}
+.pi-tpl-b{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:.35rem;padding:.38rem .2rem .38rem .55rem;font-size:.82rem;cursor:pointer}
+.pi-tpl-b small{color:var(--muted);font-size:.7rem}
+.pi-tpl-b .pl-ico{display:inline-grid;place-items:center}
+.pi-tpl-b .pl-ico svg{width:13px;height:13px}
+.pi-tpl-b:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;border-radius:999px}
+.pi-tpl-x{all:unset;box-sizing:border-box;display:grid;place-items:center;width:26px;height:26px;margin-right:.15rem;border-radius:50%;color:var(--faint);cursor:pointer}
+.pi-tpl-x svg{width:12px;height:12px}
+.pi-tpl-x:hover{color:var(--text);background:color-mix(in srgb,var(--text) 8%,transparent)}
+.pi-tpl-x:focus-visible{outline:2px solid var(--accent)}
+.pi-tpl:hover{border-color:color-mix(in srgb,var(--accent) 45%,var(--border))}
+
+html[data-motion-effective="reduced"] .tl-ghost.is-fit{animation:none}
+@media(max-width:640px){.tl-energy{left:39px}}
+.pl-tl-card .tl-block.pi-mv{opacity:.35}
