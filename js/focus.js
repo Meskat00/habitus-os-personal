@@ -1007,3 +1007,63 @@ if (typeof Reminders === "object" && Reminders) {
     return base.apply(this, arguments);
   };
 }
+
+/* ---------- Plan my day aims for the weekly deep-work goal ---------- */
+/* what today needs so the week ends on goal: what is left, shared over the days left (rest days skipped) */
+function fxGoalPace(date) {
+  const g = +S.deepWorkGoal || 0;
+  if (!g) return null;
+  const ws = weekStartOf(date),
+    done = S.focusSessions
+      .filter((s) => s.date >= ws && s.date < date && isFocusSession(s))
+      .reduce((a, s) => a + (+s.minutes || 0), 0);
+  const left = g * 60 - done;
+  if (left <= 0) return { goal: g, done, left: 0, pace: 0 };
+  let days = 0;
+  for (let i = 0; i < 7; i++) {
+    const d = dayKey(addDays(parseD(ws), i));
+    if (d >= date && !(typeof isRestDay === "function" && isRestDay(d))) days++;
+  }
+  const pace = Math.min(
+    240,
+    Math.max(30, Math.ceil(left / Math.max(1, days) / 15) * 15),
+  );
+  return { goal: g, done, left, pace };
+}
+function fxGoalItem(date) {
+  const p = fxGoalPace(date);
+  if (!p || !p.pace) return null;
+  const planned = S.timelineBlocks
+    .filter(
+      (b) => b.date === date && !b.buffer && !b.logged && (+b.dur || 0) >= 45,
+    )
+    .reduce((a, b) => a + (+b.dur || 0), 0);
+  const need = Math.ceil((p.pace - planned) / 15) * 15;
+  if (need < 30) return null;
+  return {
+    id: "deep-goal",
+    title: "Deep work for the weekly goal",
+    why: `weekly goal: ${fxHours(p.done).replace(" h", "")} of ${p.goal} h done`,
+    mins: need,
+    adjusted: false,
+    cal: null,
+    energy: "high",
+    checked: true,
+    already: false,
+  };
+}
+{
+  const base = pdOpen;
+  pdOpen = function (date) {
+    date = date || dayKey();
+    const fresh = !pdState || pdState.date !== date;
+    base.call(this, date);
+    if (fresh && pdState && pdState.date === date) {
+      const g = fxGoalItem(date);
+      if (g && !pdState.items.some((i) => i.id === g.id)) {
+        pdState.items.push(g);
+        pdRender();
+      }
+    }
+  };
+}

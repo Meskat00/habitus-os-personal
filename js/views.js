@@ -726,7 +726,7 @@ function viewHabits(){
   ${viewHead(`Habits`,`${doneToday}/${S.habits.length} done today · targets: deep work ${S.deepWorkTarget} min/day · study ${S.studyTarget} min/day`,
     `<button class="btn" data-action="rest-today" aria-pressed="${isRestDay(dayKey())}" title="A rest day never breaks a streak">${isRestDay(dayKey())?"Rest day today ✓":"Take today as a rest day"}</button><button class="btn btn-primary" data-action="add-habit">${UI_I.plus} New habit</button>`)}
   <div class="grid g2" id="habitGrid">${S.habits.map(habitCardHTML).join("")||`<div class="card">${emptyHTML(UI_I.focus,"No habits yet.")}</div>`}</div>
-  <div style="margin-top:1rem">${habitYearHTML()}</div>`);
+  <div class="mt-4">${habitYearHTML()}</div>`);
   hyScrollToNewest();
 }
 /* The year map is wider than a phone: start it at this week, not last January. */
@@ -791,9 +791,9 @@ function viewJournal(){
       <label class="f" for="jAcc">What did you accomplish?</label><textarea class="input" id="jAcc" rows="3" placeholder="Concrete wins…">${esc(e.accomplished)}</textarea>
       <label class="f" for="jWell">What went well today?</label><textarea class="input" id="jWell" rows="3" placeholder="…">${esc(e.well)}</textarea>
       <label class="f" for="jLes">Lessons learned</label><textarea class="input" id="jLes" rows="3" placeholder="…">${esc(e.lessons)}</textarea>
-      <button class="btn btn-primary" data-action="save-journal" style="margin-top:1rem">Save entry</button>
+      <button class="btn btn-primary mt-4" data-action="save-journal">Save entry</button>
     </div>
-    <div class="card"><h3>Past entries</h3><div id="journalPast" style="margin-top:.7rem;max-height:520px;overflow:auto">${journalPastHTML()}</div></div>
+    <div class="card"><h3>Past entries</h3><div id="journalPast" class="mt-3 scroll-box">${journalPastHTML()}</div></div>
   </div>`);
 }
 function reviewPastHTML(){
@@ -813,18 +813,18 @@ function viewReview(){
       <label class="f" for="rWell">What went well?</label><textarea class="input" id="rWell" rows="3">${esc(r.wentWell)}</textarea>
       <label class="f" for="rImp">What to improve?</label><textarea class="input" id="rImp" rows="3">${esc(r.improve)}</textarea>
       <label class="f" for="rNext">Next week plan</label><textarea class="input" id="rNext" rows="4" placeholder="What should next week's top 3 be?">${esc(r.nextWeek)}</textarea>
-      <button class="btn btn-primary" data-action="save-review" style="margin-top:1rem">Save review</button>
+      <button class="btn btn-primary mt-4" data-action="save-review">Save review</button>
     </div>
     <div class="card q-card"><h3>${UI_I.atom} Quantum prompts</h3>
-      <ol style="margin:.5rem 0 .8rem 1.2rem;display:flex;flex-direction:column;gap:.3rem" class="sub">
+      <ol class="sub prompt-list">
       ${Q_WEEKLY_PROMPTS.map(p=>`<li>${esc(p)}</li>`).join("")}</ol>
       <label class="f" for="rQuantum">Quantum week</label><textarea class="input" id="rQuantum" rows="4" placeholder="Answer the prompts above…">${esc(r.quantum||"")}</textarea>
     </div>
   </div>
   <h3 class="sec-h">How the weeks went</h3>
   ${reviewPeriodsHTML()}
-  <div class="grid g2" style="margin-top:1rem">
-    <div class="card"><h3>Past reviews</h3><div id="reviewPast" style="margin-top:.7rem;max-height:520px;overflow:auto">${reviewPastHTML()}</div></div>
+  <div class="grid g2 mt-4">
+    <div class="card"><h3>Past reviews</h3><div id="reviewPast" class="mt-3 scroll-box">${reviewPastHTML()}</div></div>
     <div>${psychTipHTML()}</div>
   </div>`);
 }

@@ -1,0 +1,12 @@
+/* v5.23 foundations (light): one title size for every card, spacing from the
+   4-point scale, and small utilities in place of inline styles.
+   Appearance settings (presets, accents, glow) are not touched. */
+.card h3,.plan-col-head h3{font-size:1.05rem;font-weight:650;letter-spacing:-.01em;line-height:1.3}
+.mt-2{margin-top:var(--space-2)}
+.mt-3{margin-top:var(--space-3)}
+.mt-4{margin-top:var(--space-4)}
+.row-wrap{display:flex;flex-wrap:wrap;gap:var(--space-2)}
+.scroll-box{max-height:520px;overflow:auto;overscroll-behavior:contain}
+.prompt-list{margin:var(--space-2) 0 var(--space-3) 1.2rem;display:flex;flex-direction:column;gap:var(--space-1)}
+.view-head p{line-height:1.5}
+.card p.sub,.card .sub p{max-width:72ch}

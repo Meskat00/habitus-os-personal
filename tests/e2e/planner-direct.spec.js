@@ -195,3 +195,43 @@ test("on a phone a block opens the inspector as a sheet, and nothing scrolls sid
   await page.locator('[data-action="pl-mode"][data-v="week"]').click();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
 });
+
+test("on a phone, hold on empty time, then drag down to draw a block", async ({ page }, info) => {
+  test.skip(info.project.name !== "phone", "touch");
+  await openPlanner(page);
+  await scrollTo(page, 14 * 60);
+  const box = await page.locator("#tl").boundingBox();
+  const x = box.x + 90,
+    y1 = (await yAt(page, 15 * 60)) + 4,
+    y2 = (await yAt(page, 16 * 60)) + 4;
+  const cdp = await page.context().newCDPSession(page);
+  const touch = (type, y) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] });
+  await touch("touchStart", y1);
+  await page.waitForTimeout(600); // hold still: it is not a scroll
+  for (let i = 1; i <= 6; i++) await touch("touchMove", y1 + ((y2 - y1) * i) / 6);
+  await touch("touchEnd", y2);
+  const input = page.locator(".tl-new input");
+  await expect(input).toBeVisible();
+  await input.fill("Problem set 7");
+  await input.press("Enter");
+  const b = await page.evaluate(() => S.timelineBlocks.find((x) => x.title === "Problem set 7"));
+  expect(b.start).toBe(15 * 60);
+  expect(b.dur).toBeGreaterThanOrEqual(45); // about the hour the finger drew, snapped to 15 minutes
+  expect(b.dur).toBeLessThanOrEqual(75);
+});
+
+test("on a phone, a quick swipe on the timeline scrolls and draws nothing", async ({ page }, info) => {
+  test.skip(info.project.name !== "phone", "touch");
+  await openPlanner(page);
+  await scrollTo(page, 14 * 60);
+  const box = await page.locator("#tl").boundingBox();
+  const x = box.x + 90,
+    y = box.y + box.height / 2;
+  const cdp = await page.context().newCDPSession(page);
+  const touch = (type, yy) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y: yy }] });
+  await touch("touchStart", y);
+  for (let i = 1; i <= 6; i++) await touch("touchMove", y - i * 20);
+  await touch("touchEnd", y - 120);
+  await page.waitForTimeout(600);
+  await expect(page.locator(".tl-new")).toHaveCount(0);
+});
