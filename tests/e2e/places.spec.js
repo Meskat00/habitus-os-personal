@@ -102,8 +102,11 @@ test("today's one thing: name it, start focus with F, live Focus button", async 
   ).toHaveCount(0);
 
   await expect(page.locator("#modalRoot .modal")).toHaveCount(0);
+  // F opens the start sheet, filled in with today's one thing; Enter starts
   await page.locator("body").press("f");
-  await expect(page.locator("#view h1")).toHaveText("In session");
+  await expect(page.locator("#fxWhat")).toHaveValue("t:pl1");
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#fx")).toBeVisible();
   const live = info.project.name.includes("phone")
     ? page.locator("#tabbar .tab-focus")
     : page.locator(".topbar .tb-focus");

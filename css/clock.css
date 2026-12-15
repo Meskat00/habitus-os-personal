@@ -237,4 +237,9 @@ body.night #nightL{opacity:var(--nd,.55)}
 .addrow select{flex:1 1 140px}
 .fname{display:block;font-size:13px;opacity:.6;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .set .tx{max-width:220px}
-
+/* inside Habitus Focus (?bare=1): only the digits */
+body.bare #top,body.bare #ctrl,body.bare #kicker,body.bare #sub,body.bare #info,body.bare #chips,body.bare #prog,body.bare #board,body.bare #panel,body.bare #ins,body.bare #toast{display:none!important}
+body.bare{cursor:default!important}
+body.bare #stage{top:0;bottom:0;gap:0}
+body.bare.muted #clock{opacity:.5;transition:opacity .6s}
+body.still *,body.still *::before,body.still *::after{animation:none!important;transition:none!important}

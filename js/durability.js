@@ -8,7 +8,7 @@ const ENTITY_KINDS=["habits","tasks","projects","notes","focusSessions","timelin
   "breaks","presentations","quantumPaths","quantumTopics","quantumSkills","quantumExercises","quantumProjects","quantumExperiments","quantumReviews","trash"];
 function idbReq(rq){return new Promise((res,rej)=>{rq.onsuccess=()=>res(rq.result);rq.onerror=()=>rej(rq.error||new Error("indexeddb"));});}
 const DB_KINDS=ENTITY_KINDS.filter(k=>k!=="trash");
-const PREF_KEYS=["theme","scoreWeights","identity","roles","focusAreas","preferredStudy","deepWorkTarget","studyTarget","waterTarget","showScore","onboarded","water","blocksDate","trash","retention","lastExternalBackup","lastVerified","motion","navOpen","clock","quantum","schemaVersion","weeklyPlan","monthlyPlan","reading","restDays","countdowns","workHours","dayEnd","breakPrefs","highlights","insDismiss","grad","gre","greSession","portfolio","figImages","qpath","manimScenes","showQuote","dayClosed"];
+const PREF_KEYS=["theme","scoreWeights","identity","roles","focusAreas","preferredStudy","deepWorkTarget","studyTarget","waterTarget","showScore","onboarded","water","blocksDate","trash","retention","lastExternalBackup","lastVerified","motion","navOpen","clock","quantum","schemaVersion","weeklyPlan","monthlyPlan","reading","restDays","countdowns","workHours","dayEnd","breakPrefs","highlights","insDismiss","grad","gre","greSession","portfolio","figImages","qpath","manimScenes","showQuote","dayClosed","focusLen","deepWorkGoal"];
 const DB={
   db:null,available:false,NAME:"habitus-os",VER:3, /* v3: quantum + breaks + presentations stores */
   kstore:k=>"k_"+k,
@@ -351,6 +351,8 @@ function normalizeState(st){
   if(!Array.isArray(st.focusAreas))st.focusAreas=[];
   if(typeof st.showScore!=="boolean")st.showScore=true;
   if(typeof st.showQuote!=="boolean")st.showQuote=true;
+  if(!(st.focusLen==="block"||[25,50,90].includes(+st.focusLen)))st.focusLen=50;else if(st.focusLen!=="block")st.focusLen=+st.focusLen;
+  st.deepWorkGoal=Math.max(0,Math.min(80,Math.round((+st.deepWorkGoal||0)*2)/2));
   st.dayClosed=[...new Set((Array.isArray(st.dayClosed)?st.dayClosed:[]).filter(k=>typeof k==="string"&&/^\d{4}-\d\d-\d\d$/.test(k)))].sort().slice(-60);
   if(!st.retention||typeof st.retention!=="object")st.retention={daily:7,weekly:8,monthly:12,manual:5};
   for(const k of["daily","weekly","monthly","manual"])st.retention[k]=clamp(1,60,+st.retention[k]||5);
@@ -635,13 +637,13 @@ function validateFields(k,it){
   switch(k){
     case "habits":R.push(chk("name",v=>vStr(v,300),true),chk("icon",v=>vStr(v,20)),chk("history",v=>typeof v==="object"));break;
     case "tasks":R.push(chk("title",v=>vStr(v,500),true),chk("priority",v=>["high","med","low"].includes(v)),chk("top",vBool),chk("mustWin",vBool),chk("evening",vBool),chk("due",vDate),chk("done",vBool),chk("doneDate",vDate),chk("createdAt",vDate),chk("estimated",v=>vStr(v,20)),
-      chk("projectId",vId),chk("goalId",vId),chk("blockId",vId),chk("energy",v=>["low","med","high"].includes(v)),chk("actualMin",v=>vNum(v,0,10080)),chk("tags",vArr),chk("status",v=>vStr(v,30)));break;
+      chk("projectId",vId),chk("goalId",vId),chk("blockId",vId),chk("energy",v=>["low","med","high"].includes(v)),chk("actualMin",v=>vNum(v,0,10080)),chk("tags",vArr),chk("status",v=>vStr(v,30)),chk("steps",vArr));break;
     case "projects":R.push(chk("title",v=>vStr(v,300),true),chk("desc",v=>vStr(v,20000)),chk("progress",v=>vNum(v,0,100)),chk("status",v=>vStr(v,40)),chk("tags",vArr),chk("next",v=>vStr(v,500)),
       chk("goalId",vId),chk("milestones",vArr));break;
     case "notes":R.push(chk("title",v=>vStr(v,300),true),chk("type",v=>NOTE_TYPES.includes(v)),chk("body",v=>vStr(v,100000)),chk("tags",vArr),chk("updated",vDate));break;
     case "focusSessions":R.push(chk("date",vDate,true),chk("type",v=>vStr(v,60)),chk("subject",v=>vStr(v,120)),chk("minutes",v=>vNum(v,0,1440)),chk("distractions",v=>vNum(v,0,1000)),chk("quality",v=>vNum(v,0,5)),
       chk("taskId",vId),chk("projectId",vId),chk("blockId",vId),chk("outcome",v=>vStr(v,2000)),chk("note",v=>vStr(v,20000)),chk("difficulty",v=>vNum(v,1,5)),chk("energy",v=>vNum(v,1,5)),chk("startedAt",v=>vNum(v,0,1e15)),chk("endedAt",v=>vNum(v,0,1e15)),
-      chk("bookId",vId),chk("pages",v=>vNum(v,0,100000)),chk("clockId",v=>vStr(v,40)));break;
+      chk("bookId",vId),chk("pages",v=>vNum(v,0,100000)),chk("clockId",v=>vStr(v,40)),chk("intention",v=>vStr(v,500)));break;
     case "timelineBlocks":R.push(chk("date",vDate,true),chk("title",v=>vStr(v,300),true),chk("start",v=>vNum(v,0,1440)),chk("dur",v=>vNum(v,1,1440)),chk("done",vBool),chk("domain",v=>vStr(v,120)),
       chk("taskId",vId),chk("projectId",vId),chk("intention",v=>vStr(v,500)),chk("buffer",vBool),chk("status",v=>vStr(v,30)),chk("actualStart",v=>vNum(v,0,1440)),chk("actualEnd",v=>vNum(v,0,1440)),chk("varianceReason",v=>vStr(v,80)),chk("outcome",v=>vStr(v,2000)),chk("sessionIds",vArr),chk("logged",vBool),chk("fixed",vBool));break;
     case "journalEntries":R.push(chk("date",vDate,true),chk("mood",v=>vNum(v,1,5)),chk("accomplished",v=>vStr(v,20000)),chk("well",v=>vStr(v,20000)),chk("lessons",v=>vStr(v,20000)));break;
@@ -972,7 +974,8 @@ function persistFocusNow(){
     linkedTaskId:lk.taskId||null,linkedProjectId:lk.projectId||null,
     linkedPlannerBlockId:lk.blockId||null,linkedLearningTopicId:lk.topicId||null,
     linkedQuantumTopicId:lk.quantumTopicId||null,linkedQuantumProjectId:lk.quantumProjectId||null,
-    link:f.link||null,plannedMin:f.plannedMin,savedAt:Date.now()}).catch(e=>hwarn("durability.persistFocus",e));
+    link:f.link||null,plannedMin:f.plannedMin,
+    intention:f.intention||"",steps:(f.steps||[]).slice(0,20),bookId:f.bookId||null,pages:f.pages||0,savedAt:Date.now()}).catch(e=>hwarn("durability.persistFocus",e));
 }
 /* ---------- unified timer recovery: focus, stopwatch, break, presentation, immersive ---------- */
 /* (old interval-based focusTickFn removed — TE.checkFocus is the single completion path) */
@@ -1083,7 +1086,8 @@ const TR_ACTIONS={
       overtime:!!r.overtime,overtimeStart:r.overtimeStartedAt||(r.overtime?Date.now():0),
       link:r.link||null,timer:null,status:"recovered",
       plannedMin:Math.round((r.originalPlannedSeconds||total*60)/60)||Math.max(1,Math.round(total/60)),
-      adjustments:r.adjustments||[]};
+      adjustments:r.adjustments||[],
+      intention:r.intention||"",steps:Array.isArray(r.steps)?r.steps:[],bookId:r.bookId||null,pages:+r.pages||0};
     trClear("focus");TE.kick();trNext();go("focus");toast("Session resumed — same session, history kept");},
   "tr-focus-interrupt":(el,ds)=>{const r=TR_RECOVERY[+ds.i].rec;
     commit("tr-focus",()=>{S.focusSessions.push(trInterruptedFocus(r));});

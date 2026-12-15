@@ -322,6 +322,8 @@ function gaPlannerHTML(date){
 const GA_SEEN_KEY="habitus-ga-seen";
 function gaRemindTick(){
   if(typeof S==="undefined"||!S)return;
+  /* flow guard: held until the focus session ends (the next tick runs within 30 minutes) */
+  if(typeof FOCUS!=="undefined"&&FOCUS&&!FOCUS.paused)return;
   const g=gaG();if(!g.programs.length)return;
   let seen={};try{seen=JSON.parse(localStorage.getItem(GA_SEEN_KEY)||"{}")||{};}catch(e){hwarn("apps.seen",e);}
   const t=dayKey();let changed=false;

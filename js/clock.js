@@ -33,10 +33,13 @@ let TITLES=null,EXTCD=null,SENT=[];
 S.speed=Math.min(900,Math.max(300,+S.speed||750));
 /* ?wallpaper (or #wallpaper) turns on wallpaper mode for this page only; it is never saved */
 const OVERLAY=(()=>{try{return new URLSearchParams(location.search).has('overlay')}catch(e){void e;return false}})();
+/* ?bare=1 inside Habitus Focus: only the digits; Habitus keeps the time, so this clock saves nothing of its own */
+const BARE=E&&(()=>{try{return new URLSearchParams(location.search).has('bare')}catch(e){void e;return false}})();
+const STILL=(()=>{try{return new URLSearchParams(location.search).has('still')}catch(e){void e;return false}})();
 let LIVELY=false;
 const URLWALL=(()=>{try{const q=new URLSearchParams(location.search);return /wallpaper/i.test(location.hash)||q.has('wallpaper')}catch(e){void e;return false}})();
 const SAVED_WALL=!!S.wall;if(URLWALL)S.wall=true;
-const ST=store.get('fc.st')||{};
+const ST=BARE?{}:store.get('fc.st')||{};
 const MODES={clock:'Clock',timer:'Timer',stopwatch:'Stopwatch',focus:'Focus'};
 const PH={focus:'Focus',short:'Short break',long:'Long break'};
 let mode=MODES[ST.mode]?ST.mode:'clock';
@@ -71,7 +74,7 @@ const axM=m=>m<60?Math.round(m)+'m':(m%60?(m/60).toFixed(1):m/60)+'h';
 const ddm=d=>d.toLocaleDateString([],{month:'short',day:'numeric'});
 const dwd=d=>d.toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'});
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-function save(){store.set('fc.s',URLWALL?Object.assign({},S,{wall:SAVED_WALL}):S);store.set('fc.st',{mode,T,W,F})}
+function save(){if(BARE)return;store.set('fc.s',URLWALL?Object.assign({},S,{wall:SAVED_WALL}):S);store.set('fc.st',{mode,T,W,F})}
 function saveLog(){if(!store.set('fc.log',LOG))toast('Storage is full. Download a backup from Insights.')}
 let TOT=0;
 function toast(s,act,fn){
@@ -180,7 +183,7 @@ function flip(c,v,anim){
  if(c.v===v)return false;
  const old=c.v;c.v=v;c.g++;c.a.forEach(a=>a.cancel());c.a=[];
  const[st,sb,ft,fb]=c.s;
- if(!anim||old===null||reduce.matches||document.hidden||!c.ft.animate){st.textContent=sb.textContent=ft.textContent=fb.textContent=v;c.el.classList.remove('go');return true}
+ if(!anim||old===null||reduce.matches||STILL||document.hidden||!c.ft.animate){st.textContent=sb.textContent=ft.textContent=fb.textContent=v;c.el.classList.remove('go');return true}
  st.textContent=v;sb.textContent=old;ft.textContent=old;fb.textContent=v;c.el.classList.add('go');
  const D=S.speed,h=D*.5,d2=D*.6,g=c.g;
  const down=S.bounce
@@ -206,12 +209,12 @@ function build(n){
 function fit(){
  if(!nG)return;
  const pair=S.layout==='pair',f=FONTS[S.font]||FONTS.cond,p=root.style;
- const tb=S.wall?0:64,cb=S.wall?0:$('#ctrl').offsetHeight+10;
+ const tb=S.wall||BARE?0:64,cb=S.wall||BARE?0:$('#ctrl').offsetHeight+10;
  const cwK=pair?1.18:.74,dgK=.055,ggK=pair?.13:.2;
  let wk=pair?nG*cwK+(nG-1)*ggK:nG*(2*cwK+dgK)+(nG-1)*ggK;
  if(mode==='stopwatch')wk+=.42;
- const extra=(S.board!=='off'?Math.min(110,innerHeight*.12):0)+(!(E&&innerHeight<760)&&((S.world.length&&mode==='clock')||(E&&EXTCD?EXTCD.length:S.countdowns.length))?46:0);
- let ch=Math.min((innerWidth-32)*.95/wk,(innerHeight-tb-cb-110-extra)/1.34)*S.size/100;
+ const extra=BARE?0:(S.board!=='off'?Math.min(110,innerHeight*.12):0)+(!(E&&innerHeight<760)&&((S.world.length&&mode==='clock')||(E&&EXTCD?EXTCD.length:S.countdowns.length))?46:0);
+ let ch=Math.min((innerWidth-32)*.95/wk,(innerHeight-tb-cb-(BARE?28:110)-extra)/1.34)*(BARE?100:S.size)/100;
  ch=Math.max(48,Math.floor(ch));
  const cw=Math.round(ch*cwK),fs=Math.min(ch*.6/f.h,pair?cw*.86/(2*f.w):cw*.8/f.w);
  p.setProperty('--tb',tb+'px');p.setProperty('--cb',cb+'px');p.setProperty('--ch',ch+'px');p.setProperty('--cw',cw+'px');p.setProperty('--fs',fs.toFixed(1)+'px');
@@ -373,6 +376,7 @@ function renderLaps(){
 /* focus sessions and the reading log */
 function closeSeg(end){if(F.seg&&F.cur)F.cur.segs.push([F.seg,end||Date.now()]);F.seg=0}
 function finalize(done,end){
+ if(BARE){F.cur=null;F.seg=0;return}
  closeSeg(end);const c=F.cur;F.cur=null;if(!c)return;
  const ms=c.segs.reduce((a,g)=>a+g[1]-g[0],0);
  if(ms<=0||(!done&&ms<60000))return;
@@ -402,6 +406,7 @@ function fPhase(p){if(!PH[p])return;if(F.phase==='focus')finalize(false);F.phase
 function fSkip(){if(F.phase==='focus')finalize(false);F.phase=F.phase==='focus'?'short':'focus';F.running=false;F.rem=fdur();if(S.fAuto)fGo();else{changed();readUI()}}
 function focusEnd(){
  if(!F.running)return;if(F.endAt-Date.now()>40){arm();return}
+ if(BARE){F.running=false;F.rem=0;changed();readUI();return}
  let next;
  if(F.phase==='focus'){const had=F.cur&&F.cur.sid;finalize(true,F.endAt);F.n++;next=F.n%S.fEvery===0?'long':'short';toast('Session saved. Time for a '+(next==='long'?'long':'short')+' break'+(had?'. You can add the pages you read.':'.'))}
  else{next='focus';toast('Break over. Back to focus')}
@@ -680,6 +685,7 @@ on('#pgMinus',()=>pgSet(-1,1));on('#pgPlus',()=>pgSet(1,1));$('#pgIn').addEventL
 addEventListener('pointerdown',e=>{unlock();if(isOpen()&&!e.target.closest('#panel,#bSet'))panel(false);if(!$('#subjMenu').hidden&&!e.target.closest('#subjMenu,#subjBtn'))subjMenu(false)});
 addEventListener('dblclick',e=>{if(e.target.closest('.ctl'))return;if(S.wall)show();else full()});
 addEventListener('keydown',e=>{
+ if(BARE)return;
  unlock();
  if(e.ctrlKey||e.metaKey||e.altKey)return;
  const tg=e.target,k=e.key,low=(k||'').toLowerCase();
@@ -1142,6 +1148,8 @@ window.addEventListener('message',e=>{
  if(d.cmd==='set-mode'&&MODES[d.mode])setMode(d.mode);
  else if(d.cmd==='start-focus'){setMode('focus');if(F.phase==='focus')finalize(false);F.phase='focus';if(d.minutes)S.fFocus=Math.max(1,Math.round(d.minutes));F.rem=fdur();F.running=false;fGo()}
  else if(d.cmd==='pause-focus'){if(F.running)fGo()}
+ else if(d.cmd==='sync-focus'){setMode('focus');F.phase='focus';F.cur=null;F.seg=0;F.running=false;F.rem=Math.max(0,+d.remMs||0);if(d.running&&F.rem>0){const now=Date.now();F.endAt=now+F.rem;F.running=true}jump=true;changed();readUI()}
+ else if(d.cmd==='bare-muted'){body.classList.toggle('muted',!!d.on)}
  else if(d.cmd==='resume-focus'){if(!F.running&&F.rem>0)fGo()}
  else if(d.cmd==='set-timer'){setMode('timer');tSet(Math.max(1,d.minutes||5)*60000);if(d.start)tGo()}
  else if(d.cmd==='set-stopwatch'){setMode('stopwatch');W.acc=d.elapsedMs||0;W.laps=Array.isArray(d.laps)?d.laps:[];W.running=false;renderLaps();changed();csLoop();if(d.running)wGo()}
@@ -1177,6 +1185,6 @@ body.dataset.mode=mode;
 document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-selected',b.dataset.m===mode));
 renderPanel();presets();renderLaps();audio();applyAll();readUI();arm();loop(false);csLoop();show();loadCustom();
 (()=>{const q=new URLSearchParams(location.search);if(q.get('mode')&&MODES[q.get('mode')])setMode(q.get('mode'))})();
-if(E){body.classList.add('embed');bridge('ready',{mode})}
+if(E){body.classList.add('embed');if(BARE)body.classList.add('bare');if(STILL)body.classList.add('still');bridge('ready',{mode})}
 if(T.done&&mode==='timer')toast('Your timer finished while the page was closed'+(CAUGHT?'. Its time was saved.':''));
 }
