@@ -749,13 +749,61 @@ document.addEventListener("pointerdown", (e) => {
   if (rs) return plResize(e, tl, byId(S.timelineBlocks, rs.dataset.rs));
   if (blk)
     return plMove(e, tl, blk, byId(S.timelineBlocks, blk.dataset.bl), e.altKey);
-  /* empty time in the plan column: drag to create (mouse and pen; touch keeps scrolling) */
-  if (e.pointerType === "touch") return;
+  /* empty time in the plan column: drag to create. A touch first holds still for a moment (a quick drag scrolls) */
   const r = tl.getBoundingClientRect(),
     x = e.clientX - r.left,
     gutter = isMobileTl() ? 48 : 64;
   if (x < gutter || x > r.width * (isMobileTl() ? 0.64 : 0.56)) return;
+  if (e.pointerType === "touch") return plTouchHold(e, tl);
   e.preventDefault();
+  plDraw(e, tl, false);
+});
+/* hold ~0.4 s on empty time, then drag down to size it; lifting at once makes 30 minutes */
+let PL_TOUCH = null;
+document.addEventListener(
+  "touchmove",
+  (e) => {
+    if (PL_TOUCH && PL_TOUCH.on)
+      e.preventDefault(); /* drawing, not scrolling */
+  },
+  { passive: false },
+);
+function plTouchHold(e, tl) {
+  const x0 = e.clientX,
+    y0 = e.clientY;
+  const st = { on: false, timer: 0 };
+  PL_TOUCH = st;
+  const cancel = () => {
+    clearTimeout(st.timer);
+    document.removeEventListener("pointermove", early);
+    document.removeEventListener("pointerup", cancel);
+    document.removeEventListener("pointercancel", cancel);
+    if (PL_TOUCH === st && !st.on) PL_TOUCH = null;
+  };
+  const early = (ev) => {
+    if (Math.hypot(ev.clientX - x0, ev.clientY - y0) > 8)
+      cancel(); /* it is a scroll */
+  };
+  st.timer = setTimeout(() => {
+    document.removeEventListener("pointermove", early);
+    document.removeEventListener("pointerup", cancel);
+    document.removeEventListener("pointercancel", cancel);
+    st.on = true;
+    try {
+      if (navigator.vibrate) navigator.vibrate(12);
+    } catch (err) {
+      hwarn("planner.vibrate", err);
+    }
+    plDraw({ clientY: y0, clientX: x0 }, tl, true, () => {
+      st.on = false;
+      if (PL_TOUCH === st) PL_TOUCH = null;
+    });
+  }, 420);
+  document.addEventListener("pointermove", early);
+  document.addEventListener("pointerup", cancel);
+  document.addEventListener("pointercancel", cancel);
+}
+function plDraw(e, tl, touch, done) {
   const m0 = plClamp(
     0,
     24 * 60 - PL_SNAP,
@@ -777,10 +825,12 @@ document.addEventListener("pointerdown", (e) => {
   const up = () => {
     document.removeEventListener("pointermove", move);
     document.removeEventListener("pointerup", up);
+    document.removeEventListener("pointercancel", up);
     g.el.remove();
+    if (done) done();
     if (!moved) {
       /* a plain click on empty time: back to the day, or a 30-minute block if nothing is selected */
-      if (PL_SEL) {
+      if (PL_SEL && !touch) {
         plSelect(null);
         return;
       }
@@ -790,7 +840,8 @@ document.addEventListener("pointerdown", (e) => {
   };
   document.addEventListener("pointermove", move);
   document.addEventListener("pointerup", up);
-});
+  document.addEventListener("pointercancel", up);
+}
 function plMove(e, tl, blkEl, b, copy) {
   if (!b) return;
   e.preventDefault();

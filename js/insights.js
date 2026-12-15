@@ -234,7 +234,7 @@ function wkCardHTML(compact,weekStart){
     ${w.domains.length?`<div class="ins-doms">${w.domains.map(d=>`<div class="ins-bar-row"><span>${esc(d[0])}</span><span class="ins-bar"><i style="width:${Math.round(d[1]/Math.max(1,w.domains[0][1])*100)}%;background:${d[0]==="Other"?"var(--faint)":dColor(d[0])[1]}"></i></span><b>${(d[1]/60).toFixed(1)}h</b></div>`).join("")}</div>`:""}
     ${w.slipped?`<p class="sub">Most slipped: ${esc(w.slipped.domain)} (${wkPlural(w.slipped.count,"planned block")} not done).</p>`:""}
     ${pat?`<p class="sub">Pattern to notice: you focus about ${Math.abs(Math.round(pat.rel*100))}% ${pat.rel>0?"more":"less"} ${esc(pat.label)}.</p>`:""}
-    <div style="margin-top:.6rem"><button class="btn btn-ghost btn-sm" data-action="wk-copy" data-week="${w.weekStart}">Copy as text</button></div></div>`;
+    <div class="mt-2"><button class="btn btn-ghost btn-sm" data-action="wk-copy" data-week="${w.weekStart}">Copy as text</button></div></div>`;
 }
 function insOverworkHTML(){
   const until=S.insDismiss&&S.insDismiss.overwork;
@@ -248,7 +248,7 @@ function insOverworkHTML(){
   const tomorrow=dayKey(addDays(new Date(),1));
   return `<div class="card ins-warn" role="note"><div class="plan-col-head"><h3>A gentle note</h3></div>
     <p class="sub">${huge?"You had a 10+ hour focus day this week.":"Six days without a rest day, and focus quality is slipping."} Rest is part of the work — consider making tomorrow a rest day.</p>
-    <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.5rem">
+    <div class="row-wrap mt-2">
       <button class="btn btn-sm" data-action="ins-rest" data-v="${tomorrow}">${isRestDay(tomorrow)?"Tomorrow is a rest day ✓":"Make tomorrow a rest day"}</button>
       <button class="btn btn-ghost btn-sm" data-action="ins-dismiss">Not now</button></div></div>`;
 }
@@ -290,7 +290,7 @@ function viewInsights(){
       <p class="sub">For each pattern, days are split into two groups (for example, sleep of 7+ hours vs less) and average focus minutes compared. A pattern is shown only with at least 7 days in each group, a difference of 15% or more, and when shuffling the days randomly rarely produces a gap that big. These are patterns in your history, not proof of cause.</p></details>
     <div class="card"><div class="plan-col-head"><h3>Focus quality</h3><span class="sub">last 30 days</span></div>
       ${insQualityChart()}
-      <div style="margin-top:.5rem"><button class="btn btn-ghost btn-sm" data-action="ins-table" aria-pressed="${insShowTable}">${insShowTable?"Hide table":"Table view"}</button></div>
+      <div class="mt-2"><button class="btn btn-ghost btn-sm" data-action="ins-table" aria-pressed="${insShowTable}">${insShowTable?"Hide table":"Table view"}</button></div>
       ${insShowTable?`<table class="pd-table"><thead><tr><th>Day</th><th>Focus</th><th>Quality</th></tr></thead><tbody>
         ${insSeries(30).map(r=>`<tr><td>${fmtD(r.date)}</td><td>${r.focusMin} min</td><td>${r.quality==null?"—":r.quality+" · "+fqLabel(r.quality)}</td></tr>`).join("")}</tbody></table>`:""}
       <details class="ins-how"><summary>How quality is scored</summary>

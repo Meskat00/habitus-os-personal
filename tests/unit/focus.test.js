@@ -148,3 +148,20 @@ describe("the week and the flow guard", () => {
     expect(k.deepWorkGoal).toBe(12.5);
   });
 });
+
+describe("Plan my day and the weekly goal", () => {
+  it("adds the deep work today needs for the week to end on goal", () => {
+    ev(`S.focusSessions.push({id:"a",date:"2026-03-09",minutes:120,type:"Study"},{id:"b",date:"2026-03-10",minutes:90,type:"Deep Work"});
+        S.deepWorkGoal = 20; S.restDays = []; pdState = null;`);
+    const p = ev(`fxGoalPace("${D}")`);
+    expect([p.done, p.left, p.pace]).toEqual([210, 990, 210]); // 990 min over Wed–Sun
+    block("x", "Derivation", 9 * 60, 60);
+    expect(ev(`fxGoalItem("${D}").mins`)).toBe(150); // 60 already planned as deep work
+    ev(`pdOpen("${D}")`);
+    const it = ev(`pdState.items.find(i => i.id === "deep-goal")`);
+    expect(it.checked).toBe(true);
+    expect(it.energy).toBe("high");
+    ev(`pdClose(); pdState = null; S.deepWorkGoal = 0;`);
+    expect(ev(`fxGoalItem("${D}")`)).toBe(null);
+  });
+});
