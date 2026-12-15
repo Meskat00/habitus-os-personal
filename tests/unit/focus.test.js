@@ -188,3 +188,10 @@ describe("the water clock's timing", () => {
     ev("clearInterval(FOCUS.timer); FOCUS = null;");
   });
 });
+
+describe("the drip sound setting", () => {
+  it("is on unless switched off, and replaces 5.25's off-by-default setting", () => {
+    expect(ev(`(() => { const s = seedState(); s.focusDripSound = false; delete s.focusDripAudio; const n = normalizeState(s); return [n.focusDripAudio, "focusDripSound" in n]; })()`)).toEqual([true, false]);
+    expect(ev(`normalizeState(Object.assign(seedState(), { focusDripAudio: false })).focusDripAudio`)).toBe(false);
+  });
+});

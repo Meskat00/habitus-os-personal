@@ -145,6 +145,7 @@ function audio(){
 }
 function setVol(){if(!master)return;const g=S.muted?0:Math.pow(S.vol/100,1.7),t=AC.currentTime;master.gain.setTargetAtTime(g,t,.03);ambBus.gain.setTargetAtTime(g,t,.3)}
 function unlock(){const a=audio();if(a&&a.state!=='running')a.resume().then(()=>{hint();updAmb()},()=>{})}
+window.fcAudioState=()=>AC?AC.state:'none'; /* for the Focus page's sound test */
 function hint(){$('#hint').hidden=!(AC&&AC.state!=='running'&&!S.muted&&(S.tick!=='off'||S.amb!=='off'))}
 function can(){return AC&&AC.state==='running'&&!S.muted}
 function chime(kind){
@@ -155,8 +156,9 @@ function chime(kind){
 }
 function isRunning(){return mode==='timer'?T.running:mode==='stopwatch'?W.running:mode==='focus'?F.running:false}
 function tk(t,o,st){st=st||S.tick;const k=(TRIM[st]||1)*Math.pow(S.tickVol/100,1.5)*(NIGHT?.45:1);if(k<=0||!SY)return;if(st==='custom'){if(CUST.tick)playBuf(CUST.tick,t,Math.min(1,k*.9),1.2);return}if(SY.tick[st])SY.tick[st](t,o,k,S.speed*.0009)}
+let QUIET_TICK=false; /* the Focus page's water clock is ticking with its drops */
 function tickSound(r){
- if(document.hidden||!can()||!TRIM[S.tick])return;
+ if(QUIET_TICK||document.hidden||!can()||!TRIM[S.tick])return;
  if(!(mode==='clock'?S.tickClock:isRunning()))return;
  const t=AC.currentTime+.004;
  if(S.tick==='flap'){if(r.fl)tk(t,0)}else tk(t,r.sec&1);
@@ -514,6 +516,15 @@ function showImg(b){if(imgURL)URL.revokeObjectURL(imgURL);imgURL=b?URL.createObj
 async function loadImg(){if(imgURL||imgTried)return;imgTried=true;const b=await idbGet('img');if(b)showImg(b);else toast('Choose a photo in Settings, under Appearance')}
 function pickImg(f){if(!/^image\//.test(f.type)){toast('That file is not an image');return}showImg(f);imgTried=true;idbSet('img',f);setS('bg','image');renderPanel()}
 function clearImg(){showImg(null);idbSet('img',null);imgTried=false;if(S.bg==='image')setS('bg','glow');renderPanel()}
+/* an embedded bare clock never saves; it takes sound settings changed in the full clock */
+addEventListener('storage',e=>{
+ if(!BARE||e.key!=='fc.s')return;
+ const n=store.get('fc.s')||{};
+ ['tick','tickVol','vol','muted','amb','ambVol','ambWhen','chime'].forEach(k=>{if(k in n)S[k]=n[k]});
+ S.tick=({soft:'wood',tock:'muffle'})[S.tick]||S.tick;if(S.tick!=='off'&&!TRIM[S.tick])S.tick='wood';
+ if(!['off','rain','brown','ocean'].includes(S.amb))S.amb='off';
+ setVol();updAmb();
+});
 function applyAll(){
  applyTheme();body.dataset.style=S.style;body.classList.toggle('wall',S.wall);
  $('#bg').className=S.bg;root.style.setProperty('--dim',S.dim/100);
@@ -1171,6 +1182,8 @@ window.addEventListener('message',e=>{
  else if(d.cmd==='pause-focus'){if(F.running)fGo()}
  else if(d.cmd==='sync-focus'){setMode('focus');F.phase='focus';F.cur=null;F.seg=0;F.running=false;F.rem=Math.max(0,+d.remMs||0);if(d.running&&F.rem>0){const now=Date.now();F.endAt=now+F.rem;F.running=true}jump=true;changed();readUI()}
  else if(d.cmd==='bare-muted'){body.classList.toggle('muted',!!d.on)}
+ else if(d.cmd==='audio-unlock'){unlock()}
+ else if(d.cmd==='quiet-tick'){QUIET_TICK=!!d.on}
  else if(d.cmd==='resume-focus'){if(!F.running&&F.rem>0)fGo()}
  else if(d.cmd==='set-timer'){setMode('timer');tSet(Math.max(1,d.minutes||5)*60000);if(d.start)tGo()}
  else if(d.cmd==='set-stopwatch'){setMode('stopwatch');W.acc=d.elapsedMs||0;W.laps=Array.isArray(d.laps)?d.laps:[];W.running=false;renderLaps();changed();csLoop();if(d.running)wGo()}

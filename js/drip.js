@@ -47,6 +47,96 @@ function dripRGBA(c, a) {
   );
 }
 
+/* ---------- the sound of a drop ----------
+   A falling drop is heard as two things: a tiny click as it breaks the surface, and the
+   "plink" of the air bubble it traps, which rings at a pitch set by its size and rises as
+   the bubble closes. Into an empty glass bucket it is a glassy tick on the bottom. As the
+   bucket fills, the air above the water shortens and the drip sounds higher, the way a
+   bottle does when you fill it. Nothing is a recording: it is all synthesised. */
+let DRIP_AC = null,
+  DRIP_NOISE = null,
+  DRIP_OUT = null;
+function dripAudio() {
+  if (DRIP_AC) return DRIP_AC;
+  try {
+    DRIP_AC = new (window.AudioContext || window.webkitAudioContext)();
+    const comp = DRIP_AC.createDynamicsCompressor();
+    comp.threshold.value = -18;
+    comp.ratio.value = 3;
+    DRIP_OUT = DRIP_AC.createGain();
+    DRIP_OUT.gain.value = 0.9;
+    DRIP_OUT.connect(comp).connect(DRIP_AC.destination);
+    const n = Math.floor(DRIP_AC.sampleRate * 0.06);
+    DRIP_NOISE = DRIP_AC.createBuffer(1, n, DRIP_AC.sampleRate);
+    const d = DRIP_NOISE.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+  } catch (e) {
+    DRIP_AC = null;
+  }
+  return DRIP_AC;
+}
+/* browsers start sound only after a press: each press on the page lets the drips be heard */
+function dripUnlock(create) {
+  const ac = create ? dripAudio() : DRIP_AC;
+  if (ac && ac.state !== "running") ac.resume().catch(() => {});
+}
+function dripSound(level, full) {
+  const ac = dripAudio();
+  if (!ac) return;
+  if (ac.state !== "running") {
+    ac.resume().catch(() => {});
+    return;
+  }
+  try {
+    const t = ac.currentTime + 0.004,
+      vary = 0.92 + Math.random() * 0.16,
+      lv = Math.min(1, Math.max(0, level || 0));
+    /* the click of the surface breaking */
+    const src = ac.createBufferSource();
+    src.buffer = DRIP_NOISE;
+    const bp = ac.createBiquadFilter();
+    bp.type = "bandpass";
+    bp.frequency.value = (lv < 0.04 ? 5200 : 3000) * vary;
+    bp.Q.value = 1.4;
+    const cg = ac.createGain();
+    cg.gain.setValueAtTime(0.0001, t);
+    cg.gain.exponentialRampToValueAtTime(lv < 0.04 ? 0.35 : 0.16, t + 0.0015);
+    cg.gain.exponentialRampToValueAtTime(0.0001, t + 0.03);
+    src.connect(bp).connect(cg).connect(DRIP_OUT);
+    src.start(t);
+    src.stop(t + 0.06);
+    if (lv < 0.04) {
+      /* the very first drops hit the glass bottom: a short glassy ring */
+      [2630, 4190].forEach((f, k) => {
+        const o = ac.createOscillator(),
+          g = ac.createGain();
+        o.frequency.value = f * vary;
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(k ? 0.04 : 0.07, t + 0.002);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+        o.connect(g).connect(DRIP_OUT);
+        o.start(t);
+        o.stop(t + 0.24);
+      });
+      return;
+    }
+    /* the bubble: a rising "plink", higher as the bucket fills, a touch softer when it is full */
+    const f0 = (520 + 620 * lv) * vary,
+      o = ac.createOscillator(),
+      g = ac.createGain();
+    o.type = "sine";
+    o.frequency.setValueAtTime(f0, t + 0.004);
+    o.frequency.exponentialRampToValueAtTime(f0 * 2.1, t + 0.07);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(full ? 0.2 : 0.3, t + 0.006);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.13);
+    o.connect(g).connect(DRIP_OUT);
+    o.start(t);
+    o.stop(t + 0.15);
+  } catch (e) {
+    hwarn("drip.sound", e);
+  }
+}
 function dripEllipse(c, x, y, rx, ry, rot, a0, a1, ccw) {
   c.ellipse(x, y, Math.max(0.01, rx), Math.max(0.01, ry), rot, a0, a1, ccw);
 }
@@ -122,27 +212,9 @@ function dripMount(canvas, source) {
   };
   const waterY = (g) => g.bottomY - 5 - S0.level * (g.bh - 9);
 
-  /* ---------- sound: a soft plink on landing (only when switched on) ---------- */
-  function plink(big) {
-    try {
-      if (!S0.audio)
-        S0.audio = new (window.AudioContext || window.webkitAudioContext)();
-      const ac = S0.audio,
-        t = ac.currentTime,
-        o = ac.createOscillator(),
-        g = ac.createGain();
-      o.type = "sine";
-      o.frequency.setValueAtTime(big ? 900 : 1500, t);
-      o.frequency.exponentialRampToValueAtTime(big ? 320 : 520, t + 0.09);
-      g.gain.setValueAtTime(0.0001, t);
-      g.gain.exponentialRampToValueAtTime(0.05, t + 0.006);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
-      o.connect(g).connect(ac.destination);
-      o.start(t);
-      o.stop(t + 0.18);
-    } catch (e) {
-      hwarn("drip.sound", e);
-    }
+  /* ---------- sound: each drop that lands is heard (see dripSound) ---------- */
+  function plink() {
+    dripSound(S0.level, S0.level >= 0.995);
   }
 
   /* ---------- physics ---------- */
@@ -262,7 +334,7 @@ function dripMount(canvas, source) {
       dr.y += dr.vy * dt;
       if (dr.y + dr.r >= wy) {
         impact(g, dr.x, dr.vy, st);
-        if (st.sound) plink(S0.level < 0.15);
+        if (st.sound) plink();
         S0.drop = null;
       }
     }

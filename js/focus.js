@@ -335,7 +335,7 @@ function fxMoreMenu() {
     ...(S.focusDrip !== false
       ? [
           [
-            `${UI_I.drop} Drip sound: ${S.focusDripSound ? "on" : "off"}`,
+            `${UI_I.drop} Drip sound: ${S.focusDripAudio !== false ? "on" : "off"}`,
             'data-action="fx-drip-sound"',
           ],
         ]
@@ -374,7 +374,7 @@ focusActiveHTML = function () {
       <div class="fx-hero">
       <div class="fx-frame">
         ${fxRingRect()}
-        <iframe class="fc-clock-frame fx-clock" tabindex="-1" title="Your flip clock, counting down this session" src="./clock.html?embed=1&mode=focus&bare=1${still ? "&still=1" : ""}"></iframe>
+        <iframe class="fc-clock-frame fx-clock" tabindex="-1" allow="autoplay" title="Your flip clock, counting down this session" src="./clock.html?embed=1&mode=focus&bare=1${still ? "&still=1" : ""}"></iframe>
         <span class="fx-state" id="fcFocusState" aria-live="polite">${fxState() === "running" ? "" : fxState()}</span>
       </div>
       ${S.focusDrip !== false ? `<div class="fx-water"><canvas id="fxDrip" aria-hidden="true"></canvas><span class="fx-water-l mono" id="fxWaterL"></span></div>` : ""}
@@ -471,8 +471,35 @@ window.addEventListener("message", (e) => {
   if (d.type !== "habitus-clock" || d.event !== "ready") return;
   const fr = document.querySelector(".fx-clock");
   if (fr && fr.contentWindow === e.source)
-    setTimeout(() => fxSyncClock(true), 0);
+    setTimeout(() => {
+      fxSyncClock(true);
+      fcClockCmd("audio-unlock", {}, fr);
+      fxQuietTick();
+    }, 0);
 });
+/* while drops fall with their sound, each drop is the second's tick: the clock's own tick rests */
+function fxQuietTick() {
+  const fr = document.querySelector("#fx .fx-clock");
+  if (!fr) return;
+  const on =
+    S.focusDrip !== false &&
+    S.focusDripAudio !== false &&
+    document.documentElement.dataset.motionEffective !== "reduced";
+  fcClockCmd("quiet-tick", { on }, fr);
+}
+/* browsers start sound only after a click or key press, and the clock on the Focus page
+   is never clicked itself: each press on the page lets its tick and ambient sound play */
+["pointerdown", "keydown"].forEach((n) =>
+  document.addEventListener(
+    n,
+    () => {
+      const fr = document.querySelector(".fx-clock");
+      if (fr) fcClockCmd("audio-unlock", {}, fr);
+      if (typeof dripUnlock === "function") dripUnlock(false);
+    },
+    { capture: true, passive: true },
+  ),
+);
 setInterval(() => {
   if (FOCUS && document.getElementById("fx")) {
     fxTick();
@@ -1156,7 +1183,7 @@ function fxDripState() {
       overSec: ot,
       tickAt: f.paused ? 0 : now + (1 - (ot % 1)) * 1000,
       still,
-      sound: !!S.focusDripSound,
+      sound: S.focusDripAudio !== false,
     };
   }
   const left = Math.max(0, fcFocusLeft(now) || 0);
@@ -1169,7 +1196,7 @@ function fxDripState() {
     overSec: 0,
     tickAt: f.paused ? 0 : now + (frac > 1e-3 ? frac : 1) * 1000,
     still,
-    sound: !!S.focusDripSound,
+    sound: S.focusDripAudio !== false,
   };
 }
 function fxWaterMount() {
@@ -1277,7 +1304,7 @@ function fxBreakHTML() {
     <div class="fx-stage">
       <div class="fx-hero"><div class="fx-frame">
         ${fxRingRect()}
-        <iframe class="fc-clock-frame fx-clock" tabindex="-1" title="Your flip clock, counting down the break" src="./clock.html?embed=1&mode=focus&bare=1${still ? "&still=1" : ""}"></iframe>
+        <iframe class="fc-clock-frame fx-clock" tabindex="-1" allow="autoplay" title="Your flip clock, counting down the break" src="./clock.html?embed=1&mode=focus&bare=1${still ? "&still=1" : ""}"></iframe>
       </div></div>
       <h2 class="font-display fx-task">Rest. The next session waits for you.</h2>
       <p class="fx-intent">${UI_I.coffee} ${esc(tip)}</p>
@@ -1363,10 +1390,17 @@ Object.assign(Actions, {
   "fx-water": () => {
     commit("focus-water", () => (S.focusDrip = S.focusDrip === false));
     if (route === "focus") viewFocus();
+    fxQuietTick();
   },
   "fx-drip-sound": () => {
-    commit("focus-drip-sound", () => (S.focusDripSound = !S.focusDripSound));
-    toast(S.focusDripSound ? "Drip sound on" : "Drip sound off");
+    commit(
+      "focus-drip-sound",
+      () => (S.focusDripAudio = S.focusDripAudio === false),
+    );
+    toast(S.focusDripAudio !== false ? "Drip sound on" : "Drip sound off");
+    fxQuietTick();
+    if (S.focusDripAudio !== false && typeof dripUnlock === "function")
+      dripUnlock(true);
   },
 });
 /* the Focus page follows the break: its clock stays in step, and when it ends the page comes back */
