@@ -134,6 +134,10 @@ html[data-motion-effective="reduced"] .fx-plus{animation:none}
 @media(max-width:760px){
   .fx-hero{flex-direction:column;align-items:center}
   .fx-hero .fx-frame{width:100%}
-  .fx-water{width:min(100%,320px);height:230px}
+  .fx-hero{gap:.4rem}
+  .fx-water{width:min(100%,240px);min-height:0;height:clamp(108px,15dvh,140px)}
+  /* on a phone the three controls share one row, so they stay on screen under the water clock */
+  .fx.has-water .fx-dist{flex:0 0 auto;flex-basis:auto;padding-inline:.9rem}
+  .fx.has-water .fx-dist-l{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 }
 @media(hover:none){.fx kbd{display:none}}

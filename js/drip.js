@@ -47,11 +47,15 @@ function dripRGBA(c, a) {
   );
 }
 
+function dripEllipse(c, x, y, rx, ry, rot, a0, a1, ccw) {
+  c.ellipse(x, y, Math.max(0.01, rx), Math.max(0.01, ry), rot, a0, a1, ccw);
+}
 function dripMount(canvas, source) {
   const ctx = canvas.getContext("2d");
   if (!ctx) return { stop() {} };
   let W = 0,
     H = 0,
+    Z = 1 /* a short canvas draws the whole scene smaller rather than squeezing the bucket away */,
     dpr = 1,
     raf = 0,
     last = 0,
@@ -417,7 +421,8 @@ function dripMount(canvas, source) {
     ctx.beginPath();
     ctx.moveTo(tl, g.topY);
     ctx.lineTo(bl, g.bottomY);
-    ctx.ellipse(
+    dripEllipse(
+      ctx,
       g.cx,
       g.bottomY,
       (br - bl) / 2,
@@ -428,7 +433,8 @@ function dripMount(canvas, source) {
       true,
     );
     ctx.lineTo(tr, g.topY);
-    ctx.ellipse(
+    dripEllipse(
+      ctx,
       g.cx,
       g.topY,
       (tr - tl) / 2,
@@ -441,7 +447,7 @@ function dripMount(canvas, source) {
     ctx.closePath();
   }
   function draw(now, st, g) {
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.setTransform(dpr * Z, 0, 0, dpr * Z, 0, 0);
     ctx.clearRect(0, 0, W, H);
     const wy = waterY(g),
       hw = halfAt(g, wy) - 3,
@@ -459,7 +465,8 @@ function dripMount(canvas, source) {
     sh.addColorStop(1, "rgba(0,0,0,0)");
     ctx.fillStyle = sh;
     ctx.beginPath();
-    ctx.ellipse(
+    dripEllipse(
+      ctx,
       g.cx,
       g.floorY - 2,
       g.topW * 0.75,
@@ -485,7 +492,8 @@ function dripMount(canvas, source) {
       pg.addColorStop(1, dripRGBA(col.a, 0.15));
       ctx.fillStyle = pg;
       ctx.beginPath();
-      ctx.ellipse(
+      dripEllipse(
+        ctx,
         g.cx,
         g.floorY - 3,
         g.botW / 2 + S0.puddle,
@@ -500,7 +508,7 @@ function dripMount(canvas, source) {
         ctx.strokeStyle = `rgba(255,255,255,${r.a * 0.5})`;
         ctx.lineWidth = 1;
         ctx.beginPath();
-        ctx.ellipse(r.x, g.floorY - 3, r.r, r.r * 0.18, 0, 0, Math.PI * 2);
+        dripEllipse(ctx, r.x, g.floorY - 3, r.r, r.r * 0.18, 0, 0, Math.PI * 2);
         ctx.stroke();
       }
     }
@@ -547,7 +555,16 @@ function dripMount(canvas, source) {
     ctx.strokeStyle = ink(0.12);
     ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.ellipse(g.cx, g.topY, g.topW / 2, (g.topW / 2) * g.e, 0, Math.PI, 0);
+    dripEllipse(
+      ctx,
+      g.cx,
+      g.topY,
+      g.topW / 2,
+      (g.topW / 2) * g.e,
+      0,
+      Math.PI,
+      0,
+    );
     ctx.stroke();
     /* the water */
     if (S0.level > 0.002) {
@@ -627,7 +644,7 @@ function dripMount(canvas, source) {
         ctx.strokeStyle = `rgba(255,255,255,${Math.max(0, r.a) * 0.7})`;
         ctx.lineWidth = 1.1;
         ctx.beginPath();
-        ctx.ellipse(r.x, wy, r.r, r.r * g.e, 0, 0, Math.PI * 2);
+        dripEllipse(ctx, r.x, wy, r.r, r.r * g.e, 0, 0, Math.PI * 2);
         ctx.stroke();
       }
       ctx.restore();
@@ -648,7 +665,8 @@ function dripMount(canvas, source) {
     ctx.beginPath();
     ctx.moveTo(g.cx - g.topW / 2, g.topY);
     ctx.lineTo(g.cx - g.botW / 2, g.bottomY);
-    ctx.ellipse(
+    dripEllipse(
+      ctx,
       g.cx,
       g.bottomY,
       g.botW / 2,
@@ -659,7 +677,8 @@ function dripMount(canvas, source) {
       true,
     );
     ctx.lineTo(g.cx + g.topW / 2, g.topY);
-    ctx.ellipse(
+    dripEllipse(
+      ctx,
       g.cx,
       g.topY,
       g.topW / 2,
@@ -680,18 +699,37 @@ function dripMount(canvas, source) {
     ctx.lineTo(g.cx + g.botW / 2, g.bottomY);
     ctx.stroke();
     ctx.beginPath();
-    ctx.ellipse(g.cx, g.bottomY, g.botW / 2, (g.botW / 2) * g.e, 0, 0, Math.PI);
+    dripEllipse(
+      ctx,
+      g.cx,
+      g.bottomY,
+      g.botW / 2,
+      (g.botW / 2) * g.e,
+      0,
+      0,
+      Math.PI,
+    );
     ctx.stroke();
     /* the rim, with a highlight */
     ctx.strokeStyle = ink(0.5);
     ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.ellipse(g.cx, g.topY, g.topW / 2, (g.topW / 2) * g.e, 0, 0, Math.PI);
+    dripEllipse(
+      ctx,
+      g.cx,
+      g.topY,
+      g.topW / 2,
+      (g.topW / 2) * g.e,
+      0,
+      0,
+      Math.PI,
+    );
     ctx.stroke();
     ctx.strokeStyle = ink(0.85);
     ctx.lineWidth = 1.4;
     ctx.beginPath();
-    ctx.ellipse(
+    dripEllipse(
+      ctx,
       g.cx,
       g.topY,
       g.topW / 2,
@@ -709,7 +747,16 @@ function dripMount(canvas, source) {
       ctx.strokeStyle = dripRGBA(col.b, 0.75 * S0.sheen);
       ctx.lineWidth = 2.4;
       ctx.beginPath();
-      ctx.ellipse(g.cx, g.topY, g.topW / 2, (g.topW / 2) * g.e, 0, 0, Math.PI);
+      dripEllipse(
+        ctx,
+        g.cx,
+        g.topY,
+        g.topW / 2,
+        (g.topW / 2) * g.e,
+        0,
+        0,
+        Math.PI,
+      );
       ctx.stroke();
       ctx.restore();
     }
@@ -737,10 +784,13 @@ function dripMount(canvas, source) {
   function resize() {
     const r = canvas.getBoundingClientRect();
     dpr = Math.min(2, window.devicePixelRatio || 1);
-    W = Math.max(60, r.width);
-    H = Math.max(80, r.height);
-    canvas.width = Math.round(W * dpr);
-    canvas.height = Math.round(H * dpr);
+    const cw = Math.max(60, r.width),
+      ch = Math.max(80, r.height);
+    Z = Math.min(1, ch / 250);
+    W = cw / Z;
+    H = ch / Z;
+    canvas.width = Math.round(cw * dpr);
+    canvas.height = Math.round(ch * dpr);
   }
   const ro =
     typeof ResizeObserver === "function" ? new ResizeObserver(resize) : null;

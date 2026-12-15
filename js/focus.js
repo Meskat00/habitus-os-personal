@@ -387,7 +387,7 @@ focusActiveHTML = function () {
     <div class="fx-bar" role="group" aria-label="Session controls">
       <button type="button" class="btn fx-b" data-action="f-pause" aria-keyshortcuts="Space">${f.paused ? UI_I.play + " Resume" : FX_ICO.pause + " Pause"} <kbd>Space</kbd></button>
       <button type="button" class="btn btn-primary fx-b" data-action="fx-done" aria-keyshortcuts="D">${FX_ICO.done} Done <kbd>D</kbd></button>
-      <button type="button" class="btn fx-b fx-dist" data-action="fx-dist" aria-keyshortcuts="X">${UI_I.zap} Distraction <b class="mono" id="fDistN2">${f.distractions || 0}</b> <kbd>X</kbd></button>
+      <button type="button" class="btn fx-b fx-dist" data-action="fx-dist" aria-keyshortcuts="X">${UI_I.zap} <span class="fx-dist-l">Distraction</span> <b class="mono" id="fDistN2">${f.distractions || 0}</b> <kbd>X</kbd></button>
     </div>
     <button type="button" class="btn btn-primary fx-ten" data-action="fx-add10" id="fxTen" hidden>${UI_I.plus} 10 more minutes</button>
     <form class="fx-park" id="fxPark" hidden><input class="input" id="fxParkIn" maxlength="200" autocomplete="off" placeholder="Park a thought in the Inbox, then Enter" aria-label="Park a thought in the Inbox"/></form>
