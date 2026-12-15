@@ -875,8 +875,11 @@ function plMove(e, tl, blkEl, b, copy) {
     }
     s = plClamp(0, maxS, plSnap(s0 + (dy / HOUR_H) * 60));
     if (ghost) ghost.set(s, b.dur);
-    else
+    else {
       blkEl.style.transform = `translateY(${((s - s0) / 60) * HOUR_H}px) scale(1.02)`;
+      if (typeof plBubble === "function")
+        plBubble(blkEl, pvaRange(s, s + b.dur));
+    }
   };
   const up = () => {
     document.removeEventListener("pointermove", move);
@@ -885,6 +888,7 @@ function plMove(e, tl, blkEl, b, copy) {
     blkEl.style.transition = "";
     blkEl.style.transform = "";
     blkEl.classList.remove("lifting");
+    if (typeof plBubble === "function") plBubble(blkEl, null);
     if (ghost) ghost.el.remove();
     if (!moved) {
       if (!viaBtn)
@@ -895,6 +899,7 @@ function plMove(e, tl, blkEl, b, copy) {
     }
     window.__tlDrop =
       Date.now(); /* no slide animation after a drop (js/motion.js) */
+    window.__tlSettle = { id: b.id, t: Date.now() };
     if (copy) {
       const n = plNewBlock(b.date, s, b.dur, b.title, {
         domain: b.domain,
@@ -943,12 +948,20 @@ function plResize(e, tl, b) {
       const tm = el.querySelector(".tm");
       if (tm)
         tm.firstChild.textContent = `${pvaRange(b.start, b.start + d)} · ${d}m`;
+      el.classList.add("is-resizing");
+      if (typeof plBubble === "function") plBubble(el, pvaDur(d));
     }
   };
   const up = () => {
     document.removeEventListener("pointermove", move);
     document.removeEventListener("pointerup", up);
+    if (el) {
+      el.classList.remove("is-resizing");
+      if (typeof plBubble === "function") plBubble(el, null);
+    }
     if (d !== d0) {
+      window.__tlDrop = Date.now();
+      window.__tlSettle = { id: b.id, t: Date.now() };
       commit("block-resize", () => (b.dur = d));
       Undo.push("resize block", () => {
         b.dur = d0;
