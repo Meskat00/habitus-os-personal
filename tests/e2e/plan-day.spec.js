@@ -132,8 +132,9 @@ test("replan preview, apply and undo restores exact times", async ({
   await page.evaluate(() => Habitus.router.go("planner"));
   await page.locator("#plPlanBtn").click();
   await page.locator('[role="menu"] [data-action="rp-open"]').click();
-  await expect(page.locator("#modalRoot")).toContainText("Slipped block");
-  await page.locator('#modalRoot button[type="submit"]').click();
+  // the preview shows on the timeline: dashed ghosts, nothing moved yet
+  await expect(page.locator(".tl-ghost.is-fit")).toContainText("Slipped block");
+  await page.locator('.pi-fit [data-action="pi-fit-apply"]').click();
   const moved = await page.evaluate(
     () => S.timelineBlocks.find((b) => b.id === "rp-1").start,
   );
