@@ -6,7 +6,7 @@
      only the blocks that need a decision.
    - Direct manipulation: drag on empty time to create (title typed in
      place), drag a block to move, its bottom edge to resize, Alt-drag to
-     copy; arrows nudge 15 min, Enter starts focus, Delete with Undo.
+     copy; arrows nudge 15 min, Enter edits, Delete with Undo.
      Tasks drag from the inspector onto the timeline.
    - An icon on every block, from its domain, and changeable.
    - Week view with real times, deadlines on top and capacity per day;
@@ -186,7 +186,6 @@ function plBlockInspHTML(b) {
       <div><h3 class="font-display">${esc(b.title)}</h3><span class="sub mono">${pvaRange(b.start, b.start + b.dur)} · ${pvaDur(b.dur)}</span></div>
       <button type="button" class="icon-btn pl-x" data-action="pl-desel" aria-label="Back to the day" title="Back to the day (Esc)">${UI_I.x}</button></div>
     <div class="pl-blk-st"><span class="pva-chip ${stC}">${stL}</span>${b.domain && b.domain !== "General" ? `<span class="tag">${esc(b.domain)}</span>` : ""}${b.fixed ? `<span class="tag">fixed</span>` : ""}</div>
-    ${b.done || b.logged ? "" : `<div class="pl-blk-go"><button class="btn btn-primary" data-action="f-start-block" data-id="${b.id}">${UI_I.play} Start focus <kbd>Enter</kbd></button><button class="btn" data-action="bl-done" data-id="${b.id}">${UI_I.check} ${st === "missed" || st === "open" ? "Record" : "Mark done"}</button></div>`}
     <div class="pl-blk-kv">
       ${kv("Task", task ? esc(task.title) : "")}
       ${kv("Project", proj ? esc(proj.title) : "")}
@@ -196,6 +195,11 @@ function plBlockInspHTML(b) {
       ${kv("Outcome", b.outcome ? esc(b.outcome) : "")}
       ${kv("Why it changed", b.varianceReason ? esc(b.varianceReason) : "")}
     </div>
+    ${
+      b.done || b.logged
+        ? ""
+        : `<div class="pl-blk-go"><button class="btn" data-action="bl-done" data-id="${b.id}">${UI_I.check} ${st === "missed" || st === "open" ? "Record" : "Mark done"}</button><button class="btn btn-ghost pl-blk-focus" data-action="f-start-block" data-id="${b.id}" title="Open the Focus screen for this block">${UI_I.play} Focus on it</button></div>`
+    }
     <div class="pl-sec"><div class="pl-sec-h"><h4>Icon</h4></div><div class="pl-icons" role="radiogroup" aria-label="Block icon">${PL_ICON_KEYS.map((k) => `<button type="button" class="pl-icon-b${plIconKey(b) === k ? " on" : ""}" role="radio" aria-checked="${plIconKey(b) === k}" aria-label="${k}" data-action="pl-icon" data-id="${b.id}" data-v="${k}">${UI_I[k]}</button>`).join("")}</div></div>
     <div class="pl-blk-acts">
       <button class="btn btn-sm" data-action="bl-edit" data-id="${b.id}">${UI_I.pen} Edit</button>
@@ -203,7 +207,7 @@ function plBlockInspHTML(b) {
       ${b.done ? "" : `<button class="btn btn-sm" data-action="pl-tmr" data-id="${b.id}">${UI_I.arrow} Move to tomorrow</button>`}
       <button class="btn btn-sm btn-ghost pl-del" data-action="pl-del" data-id="${b.id}">${UI_I.trash} Delete</button>
     </div>
-    <p class="sub pl-keys">↑ ↓ move 15 min · Enter starts focus · Delete removes · Esc goes back</p>
+    <p class="sub pl-keys">↑ ↓ move 15 min · Enter edits · Delete removes · Esc goes back</p>
   </div>`;
 }
 function plReviewInspHTML(date) {
@@ -1127,10 +1131,10 @@ document.addEventListener("keydown", (e) => {
     const el = document.querySelector(`.tl-block[data-bl="${b.id}"]`);
     if (el) el.focus({ preventScroll: false });
   } else if (k === "Enter") {
-    if (b.done || b.logged || (t && t.closest && t.closest("button,a,summary")))
-      return;
+    /* a planned block is something to look at and change; focus is a choice in its panel */
+    if (t && t.closest && t.closest("button,a,summary")) return;
     e.preventDefault();
-    Actions["f-start-block"](null, { id: b.id });
+    Actions["bl-edit"](null, { id: b.id });
   } else if (k === "Delete" || k === "Backspace") {
     e.preventDefault();
     Actions["pl-del"](null, { id: b.id });
