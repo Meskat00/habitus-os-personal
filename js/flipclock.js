@@ -450,6 +450,7 @@ window.addEventListener("message",e=>{
   if(d.event==="ready"){
     if(FOCUS&&!FOCUS.paused)fcClockCmd("start-focus",{minutes:Math.max(1,Math.round(FOCUS.left/60))},fr);
     const q=fcPendingCmds;fcPendingCmds=[];q.forEach(([c,data])=>fcClockCmd(c,data,fr));
+    try{const p=pdPrefs();fcClockCmd("workday",{from:minHM(p.workStart),to:minHM(p.workEnd)},fr);}catch(e){hwarn("flipclock.workday",e);}
     rdSendClock(fcTrack.bookId||undefined);
   }
   else if(d.event==="pick-title"){fcTrack.bookId=d.bookId?String(d.bookId):null;}

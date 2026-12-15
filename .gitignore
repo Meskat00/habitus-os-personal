@@ -13,7 +13,7 @@ firestore-debug.log
 Thumbs.db
 serviceAccount*.json
 *service-account*.json
-node_modules/
+node_modules
 _site/
 test-results/
 playwright-report/

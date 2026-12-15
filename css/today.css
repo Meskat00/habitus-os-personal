@@ -3,8 +3,6 @@
    evening, the shutdown, the rail, and the phone order.
 ================================================================ */
 /* header: the quote is one quiet line */
-.td .today-quote{display:block;max-width:100%;contain:inline-size;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.td .view-head>div:first-child{flex:1 1 auto;min-width:0}
 
 /* the Now card */
 .now-card .eyebrow{gap:.5rem}

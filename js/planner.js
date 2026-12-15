@@ -733,7 +733,15 @@ function plInlineTitle(tl, start, dur) {
       finish(false);
     }
   });
-  input.addEventListener("blur", () => setTimeout(() => finish(true), 120));
+  const born = Date.now();
+  input.addEventListener("blur", () => {
+    /* a touch that just made the block can blur it at once (the tap after the touch): keep it open */
+    if (Date.now() - born < 600 && !done) {
+      setTimeout(() => input.isConnected && input.focus(), 0);
+      return;
+    }
+    setTimeout(() => finish(true), 120);
+  });
   input.focus();
 }
 document.addEventListener("pointerdown", (e) => {

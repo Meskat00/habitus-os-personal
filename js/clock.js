@@ -12,7 +12,7 @@ const THEMES={
  rose:{n:'Rosewood',bg:'#140b0e',bg2:'#2a171d',card:'#2b1a20',dig:'#f8e4e9',ink:'#f8e4e9',acc:'#f1a3b6',sh:'rgba(0,0,0,.5)',d:1},
  dusk:{n:'Dusk',bg:'#0c0f1f',bg2:'#1d2244',card:'#1e2342',dig:'#e7eaff',ink:'#e7eaff',acc:'#a9b4ff',sh:'rgba(0,0,0,.5)',d:1}
 };
-const DEF={theme:'midnight',style:'classic',layout:'pair',font:'cond',size:100,bg:'glow',dim:45,showDate:true,showDay:true,h24:false,secs:true,lead:false,ampm:true,chime:false,alarms:[],world:[],night:false,nFrom:'22:00',nTo:'06:00',nDim:55,countdowns:[],board:'off',boardText:'',alarmSound:'bells',tick:'wood',tickVol:45,vol:60,muted:false,tickClock:true,amb:'off',ambVol:40,ambWhen:'focus',speed:750,bounce:true,fFocus:25,fShort:5,fLong:15,fEvery:4,fAuto:true,goal:60,streakMin:15,autoHide:true,wall:false,wake:false};
+const DEF={theme:'midnight',style:'classic',layout:'pair',font:'cond',size:100,bg:'glow',dim:45,showDate:true,showDay:true,wFrom:'09:00',wTo:'17:00',h24:false,secs:true,lead:false,ampm:true,chime:false,alarms:[],world:[],night:false,nFrom:'22:00',nTo:'06:00',nDim:55,countdowns:[],board:'off',boardText:'',alarmSound:'bells',tick:'wood',tickVol:45,vol:60,muted:false,tickClock:true,amb:'off',ambVol:40,ambWhen:'focus',speed:750,bounce:true,fFocus:25,fShort:5,fLong:15,fEvery:4,fAuto:true,goal:60,streakMin:15,autoHide:true,wall:false,wake:false};
 const TRIM={wood:1,muffle:2.1,drop:1.7,glass:1.2,flap:2.8,custom:1};
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
 let S=Object.assign({},DEF,store.get('fc.s')||{});
@@ -213,7 +213,7 @@ function fit(){
  const cwK=pair?1.18:.74,dgK=.055,ggK=pair?.13:.2;
  let wk=pair?nG*cwK+(nG-1)*ggK:nG*(2*cwK+dgK)+(nG-1)*ggK;
  if(mode==='stopwatch')wk+=.42;
- const extra=BARE?0:(S.board!=='off'?Math.min(110,innerHeight*.12):0)+(!(E&&innerHeight<760)&&((S.world.length&&mode==='clock')||(E&&EXTCD?EXTCD.length:S.countdowns.length))?46:0);
+ const extra=BARE?0:(S.showDay&&mode==='clock'?58:0)+(S.board!=='off'?Math.min(110,innerHeight*.12):0)+(!(E&&innerHeight<760)&&((S.world.length&&mode==='clock')||(E&&EXTCD?EXTCD.length:S.countdowns.length))?46:0);
  let ch=Math.min((innerWidth-32)*.95/wk,(innerHeight-tb-cb-(BARE?28:110)-extra)/1.34)*(BARE?100:S.size)/100;
  ch=Math.max(48,Math.floor(ch));
  const cw=Math.round(ch*cwK),fs=Math.min(ch*.6/f.h,pair?cw*.86/(2*f.w):cw*.8/f.w);
@@ -242,12 +242,31 @@ function view(){
 }
 const kick=$('#kicker'),subEl=$('#sub'),prog=$('#prog'),pf=$('#pf'),info=$('#info');
 let kHTML=null,jump=false;
+/* Day progress: today, the working day and the year, as three slim meters under the date */
+let DPK='';
+function dayProg(d){
+ const el=$('#dayp');if(!el)return;
+ const on=S.showDay&&mode==='clock';el.hidden=!on;if(!on){DPK='';return}
+ const now=d.getTime(),a=new Date(d);a.setHours(0,0,0,0);const b=new Date(a);b.setDate(b.getDate()+1);
+ const mm=s=>{const q=String(s||'').split(':').map(Number);return(q[0]||0)*60+(q[1]||0)};
+ const ws=new Date(a),we=new Date(a);ws.setMinutes(mm(S.wFrom));we.setMinutes(mm(S.wTo));
+ const y0=new Date(d.getFullYear(),0,1),y1=new Date(d.getFullYear()+1,0,1);
+ const day=(now-a)/(b-a),yr=(now-y0)/(y1-y0),days=Math.ceil((y1-now)/864e5);
+ let wp,wt;
+ if(we<=ws){wp=-1;wt='Set your hours'}
+ else if(now<ws){wp=0;wt='Starts in '+hm(ws-now)}
+ else if(now>=we){wp=1;wt='Done for today'}
+ else{wp=(now-ws)/(we-ws);wt=hm(we-now)+' left'}
+ const rows=[['Today',day,hm(b-now)+' left'],['Working day',wp,wt],[String(d.getFullYear()),yr,days+(days===1?' day':' days')+' left']];
+ const key=rows.map(r=>(r[1]<0?'-':Math.floor(r[1]*1000))+r[2]).join('|');if(key===DPK)return;DPK=key;
+ el.innerHTML=rows.map(([l,p,t])=>'<div class="dp'+(p>=1?' full':'')+'"><div class="dp-h"><span>'+esc(l)+'</span><b>'+(p<0?'–':Math.floor(p*100)+'%')+'</b></div><div class="dp-bar" role="progressbar" aria-label="'+esc(l)+'" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+(p<0?0:Math.floor(p*100))+'"><i style="transform:scaleX('+Math.max(0,Math.min(1,p)).toFixed(4)+')"></i></div><div class="dp-t">'+esc(t)+'</div></div>').join('');
+}
 function meta(v){
  const now=Date.now();let k='',sub='',p=-1,inf='',title='Flip clock timer';
  if(mode==='clock'){
   const d=new Date(now);
   if(S.showDate)sub=d.toLocaleDateString([],{weekday:'long',day:'numeric',month:'long',year:'numeric'});
-  if(S.showDay){const a=new Date(d);a.setHours(0,0,0,0);const b=new Date(a);b.setDate(b.getDate()+1);p=(now-a)/(b-a);inf=Math.floor(p*100)+'% of today has passed · '+hm(b-now)+' left'}
+  dayProg(d);
   const na=nextAlarm();if(na)inf=(inf?inf+' · ':'')+'Alarm '+(dk(na)===dk(d)?'':na.toLocaleDateString([],{weekday:'short'})+' ')+fmtT(na);
  }else if(mode==='timer'){
   const r=trem();k='Timer · '+lab(T.dur);
@@ -528,7 +547,9 @@ const SCHEMA=[
   {k:'img',t:'img',when:s=>s.bg==='image'},
   {k:'dim',t:'range',l:'Photo dimming',min:0,max:85,step:1,u:'%',when:s=>s.bg==='image'},
   {k:'showDate',t:'tog',l:'Show the date'},
-  {k:'showDay',t:'tog',l:'Day progress bar'}
+  {k:'showDay',t:'tog',l:'Day progress',note:'How much of today, your working day and the year has passed.'},
+  {k:'wFrom',t:'time',l:'Working day from',when:s=>s.showDay},
+  {k:'wTo',t:'time',l:'Until',when:s=>s.showDay}
  ]],
  ['Clock',[
   {k:'h24',t:'tog',l:'24-hour time'},
@@ -612,7 +633,7 @@ PB.addEventListener('input',e=>{
  else if(el.type==='range'){v=+el.value;el.nextElementSibling.textContent=v+it.u}
  else if(el.type==='number'){if(el.value==='')return;v=Math.round(+el.value);if(isNaN(v))return;v=Math.min(it.max,Math.max(it.min,v))}
  else v=el.value;
- if((k==='nFrom'||k==='nTo')&&!/^\d\d:\d\d$/.test(v))return;
+ if((k==='nFrom'||k==='nTo'||k==='wFrom'||k==='wTo')&&!/^\d\d:\d\d$/.test(v))return;
  if(k==='tick'&&v==='custom'&&!CUST.tick){toast('Choose your tick sound below first');return}
  if(k==='alarmSound'&&v==='custom'&&!CUST.alarm){toast('Choose your alarm sound below first');return}
  setS(k,v);
@@ -1161,6 +1182,7 @@ window.addEventListener('message',e=>{
  }
  else if(d.cmd==='countdowns'){EXTCD=(Array.isArray(d.list)?d.list:[]).map(x=>({title:String(x.title||'').slice(0,60),date:String(x.date||'')})).filter(x=>/^\d{4}-\d\d-\d\d$/.test(x.date));chipsKey='';loop(false)}
  else if(d.cmd==='goal'){if(+d.min>0){S.goal=Math.round(+d.min);save()}}
+ else if(d.cmd==='workday'){const ok=v=>/^\d\d:\d\d$/.test(v||'');if(ok(d.from)&&ok(d.to)){S.wFrom=d.from;S.wTo=d.to;DPK='';save()}}
  else if(d.cmd==='state')bridge('state',{mode,timerMs:trem(),timerDurMs:T.dur,timerRunning:T.running,watchMs:wel(),watchRunning:W.running,laps:W.laps.slice(),focusPhase:F.phase,focusMs:frem(),focusRunning:F.running,focusSessions:F.n});
 });
 
