@@ -242,7 +242,7 @@ function actualItemHTML(x,i){
   const top=x.start/60*HOUR_H,h=Math.max(22,(x.end-x.start)/60*HOUR_H-3),compact=h<38;
   const what={plan:"Focus session",manual:"Recorded time",unplanned:"Unplanned focus",live:"Running now",logged:"Logged, select to edit"}[x.kind];
   const tag=x.kind==="logged"?"button":"div";
-  return `<${tag} ${tag==="button"?`type="button" data-action="bl-edit" data-id="${esc(x.b.id)}"`:'role="listitem"'} class="tl-actual k-${x.kind}${compact?" compact":""}" aria-label="${esc(`${what}: ${x.title}, ${minFmt(x.start)} to ${minFmt(x.end)}, ${pvaDur(x.mins)}`)}" style="left:${mob?"66%":"58%"};right:${mob?"6px":"10px"};top:${top}px;height:${h}px;${x.b?`background:${bg};border-color:${bd}99;`:""}--d:${(i||0)*60+120}ms">
+  return `<${tag} ${tag==="button"?`type="button" data-action="bl-edit" data-id="${esc(x.b.id)}"`:'role="listitem"'} class="tl-actual k-${x.kind}${compact?" compact":""}" aria-label="${esc(`${what}: ${x.title}, ${minFmt(x.start)} to ${minFmt(x.end)}, ${pvaDur(x.mins)}`)}" style="left:${tlGeom().al};right:${tlGeom().ar};top:${top}px;height:${h}px;${x.b?`background:${bg};border-color:${bd}99;`:""}--d:${(i||0)*60+120}ms">
     <span class="tt">${x.kind==="live"?"● ":x.kind==="unplanned"?"Unplanned · ":x.kind==="logged"?"✓ ":""}${esc(x.title)}</span><span class="tm mono">${pvaRange(x.start,x.end)} · ${pvaDur(x.mins)}</span></${tag}>`;
 }
 function tlInnerHTML(date){

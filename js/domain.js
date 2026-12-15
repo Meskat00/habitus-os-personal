@@ -227,6 +227,8 @@ function plannerBlocks(date){
 }
 /* Narrow screens keep both tracks, with more room for the plan. */
 const isMobileTl=()=>{try{return window.matchMedia&&matchMedia("(max-width:640px)").matches;}catch(e){return false;}};
+/* the timeline's tracks: plan on the left, what really happened on the right, a gap between for the drift ribbons */
+const tlGeom=()=>isMobileTl()?{pl:"48px",pr:"38%",al:"66%",ar:"6px",x1:62,x2:66}:{pl:"64px",pr:"46%",al:"62%",ar:"10px",x1:54,x2:62};
 function blockHTML(b,i,date,acts){
   date=date||b.date;acts=acts||pvaActuals(date);
   const[bg,bd]=dColor(b.domain);
@@ -234,7 +236,7 @@ function blockHTML(b,i,date,acts){
   const mob=isMobileTl();
   const vt=w?pvaStartText(w.start-b.start):"",h=Math.max(34,b.dur/60*HOUR_H-6),compact=h<50;
   const chip=`<span class="pva-chip ${stC}">${stL}${vt&&st!=="now"?" · "+vt:""}</span>`;
-  return `<div class="tl-block st-${st} ${b.done?"done":""}" data-bl="${b.id}" role="listitem" style="left:${mob?"48px":"64px"};right:${mob?"36%":"44%"};top:${b.start/60*HOUR_H}px;height:${h}px;background:${bg};border-color:${bd}66;border-left:3px solid ${bd};--d:${(i||0)*70}ms" aria-label="${esc(b.title)}, planned ${minFmt(b.start)} for ${b.dur} minutes, ${stL}${w?`, ran ${minFmt(w.start)} to ${minFmt(w.end)}`:""}">
+  return `<div class="tl-block st-${st} ${b.done?"done":""}" data-bl="${b.id}" role="listitem" style="left:${tlGeom().pl};right:${tlGeom().pr};top:${b.start/60*HOUR_H}px;height:${h}px;background:${bg};border-color:${bd}66;border-left:3px solid ${bd};--d:${(i||0)*70}ms" aria-label="${esc(b.title)}, planned ${minFmt(b.start)} for ${b.dur} minutes, ${stL}${w?`, ran ${minFmt(w.start)} to ${minFmt(w.end)}`:""}">
     <div style="display:flex;justify-content:space-between;gap:.4rem;align-items:center"><button type="button" class="tt bl-edit" data-action="bl-edit" data-id="${b.id}" title="Edit block">${esc(b.title)}</button>${compact?chip:""}
     <span style="flex-shrink:0"><button class="icon-btn good" data-action="bl-done" data-id="${b.id}" title="${b.done?"Reopen block":"Close block and record what happened"}" style="font-size:.75rem" aria-label="${b.done?"Reopen block":"Close block"}">${b.done?UI_I.check:"○"}</button><button class="icon-btn danger" data-action="bl-del" data-id="${b.id}" title="Delete block" aria-label="Delete block">${UI_I.trash}</button></span></div>
     ${compact?"":`<div class="tm mono">${pvaRange(b.start,b.start+b.dur)} · ${b.dur}m${chip}</div>`}</div>`;

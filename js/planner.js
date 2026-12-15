@@ -89,7 +89,7 @@ blockHTML = function (b, i, date, acts) {
     compact = h < 50;
   const chip = `<span class="pva-chip ${stC}">${stL}${vt && st !== "now" ? " · " + vt : ""}</span>`;
   const sel = PL_SEL === b.id;
-  return `<div class="tl-block st-${st}${b.done ? " done" : ""}${sel ? " is-sel" : ""}${compact ? " compact" : ""}" data-bl="${b.id}" role="listitem" tabindex="-1" style="left:${mob ? "48px" : "64px"};right:${mob ? "36%" : "44%"};top:${(b.start / 60) * HOUR_H}px;height:${h}px;background:${bg};border-color:${bd}66;border-left:3px solid ${bd};--d:${(i || 0) * 70}ms" aria-label="${esc(b.title)}, planned ${minFmt(b.start)} for ${b.dur} minutes, ${stL}${w ? `, ran ${minFmt(w.start)} to ${minFmt(w.end)}` : ""}">
+  return `<div class="tl-block st-${st}${b.done ? " done" : ""}${sel ? " is-sel" : ""}${compact ? " compact" : ""}" data-bl="${b.id}" role="listitem" tabindex="-1" style="left:${tlGeom().pl};right:${tlGeom().pr};top:${(b.start / 60) * HOUR_H}px;height:${h}px;background:${bg};border-color:${bd}66;border-left:3px solid ${bd};--d:${(i || 0) * 70}ms" aria-label="${esc(b.title)}, planned ${minFmt(b.start)} for ${b.dur} minutes, ${stL}${w ? `, ran ${minFmt(w.start)} to ${minFmt(w.end)}` : ""}">
     <div class="tl-row">${plIcon(b)}<button type="button" class="tt" data-action="pl-sel" data-id="${b.id}" aria-pressed="${sel}" title="Select (double-click to edit)">${esc(b.title)}</button>${compact ? chip : ""}
     <button class="icon-btn good tl-done" data-action="bl-done" data-id="${b.id}" title="${b.done ? "Reopen block" : "Close block and record what happened"}" aria-label="${b.done ? "Reopen block" : "Close block"}">${b.done ? UI_I.check : "○"}</button></div>
     ${compact ? "" : `<div class="tm mono">${pvaRange(b.start, b.start + b.dur)} · ${b.dur}m${chip}</div>`}
@@ -695,8 +695,8 @@ function plGhost(tl, start, dur, cls) {
   const g = document.createElement("div");
   g.className = "tl-ghost " + (cls || "");
   const mob = isMobileTl();
-  g.style.left = mob ? "48px" : "64px";
-  g.style.right = mob ? "36%" : "44%";
+  g.style.left = tlGeom().pl;
+  g.style.right = tlGeom().pr;
   tl.querySelector("#tlBlocks").appendChild(g);
   const set = (s, d) => {
     g.style.top = (s / 60) * HOUR_H + "px";

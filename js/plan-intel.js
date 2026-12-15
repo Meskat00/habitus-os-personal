@@ -176,7 +176,7 @@ function piFitHTML() {
     .map((m) => {
       const b = byId(S.timelineBlocks, m.id);
       const mob = isMobileTl();
-      return `<div class="tl-ghost is-fit" style="left:${mob ? "48px" : "64px"};right:${mob ? "36%" : "44%"};top:${(m.to / 60) * HOUR_H}px;height:${Math.max(14, (m.dur / 60) * HOUR_H - 2)}px" aria-hidden="true"><span>${b ? plIcon(b) : ""}${esc(m.title)}</span><small>${minFmt(m.from)} → ${minFmt(m.to)}</small></div>`;
+      return `<div class="tl-ghost is-fit" style="left:${tlGeom().pl};right:${tlGeom().pr};top:${(m.to / 60) * HOUR_H}px;height:${Math.max(14, (m.dur / 60) * HOUR_H - 2)}px" aria-hidden="true"><span>${b ? plIcon(b) : ""}${esc(m.title)}</span><small>${minFmt(m.from)} → ${minFmt(m.to)}</small></div>`;
     })
     .join("");
   return ghosts;
