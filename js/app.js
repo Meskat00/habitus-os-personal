@@ -502,33 +502,7 @@ document.addEventListener("keydown",e=>{
     e.preventDefault();Cmdk.open();
   }
 });
-/* Timeline drag: transform-based, clamped, commit-on-release */
-document.addEventListener("pointerdown",e=>{
-  if(route!=="planner")return;
-  const blk=e.target.closest(".tl-block");
-  if(!blk||e.target.closest("button"))return;
-  const b=byId(S.timelineBlocks,blk.dataset.bl);if(!b)return;
-  e.preventDefault();
-  const startY=e.clientY,origTop=b.start/60*HOUR_H;
-  const maxTop=Math.max(0,(24*60-b.dur)/60*HOUR_H);
-  blk.style.transition="none";blk.style.zIndex="9";
-  let curTop=origTop;
-  blk.classList.add("lifting");
-  const move=ev=>{curTop=clamp(0,maxTop,origTop+(ev.clientY-startY));blk.style.transform=`translateY(${curTop-origTop}px) scale(1.02)`;};
-  const up=()=>{
-    blk.removeEventListener("pointermove",move);
-    blk.removeEventListener("pointerup",up);
-    blk.removeEventListener("pointercancel",up);
-    blk.style.transition="";blk.style.zIndex="";blk.style.transform="";blk.classList.remove("lifting");
-    window.__tlDrop=Date.now(); /* the block is already where you dropped it: no slide (js/motion.js) */
-    const snapped=clamp(0,24*60-b.dur,Math.round((curTop/(HOUR_H/60))/15)*15);
-    if(snapped!==b.start){commit("block-move",()=>{b.start=snapped;});Regions.plannerBlocks();Regions.exec();toast(`Moved to ${minFmt(snapped)}`);}
-  };
-  blk.addEventListener("pointermove",move);
-  blk.addEventListener("pointerup",up);
-  blk.addEventListener("pointercancel",up);
-  try{blk.setPointerCapture(e.pointerId);}catch(err){hwarn("app.up",err);}
-});
+/* Timeline drag, resize, copy and create: js/planner.js */
 
 /* ================================================================
    LAYER 12 — Focus timer (timestamp-based, drift-proof)

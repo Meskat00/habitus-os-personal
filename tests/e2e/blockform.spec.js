@@ -30,6 +30,7 @@ test("add block: log what happened, plan what's next, and edit it", async ({
       .screenshot({ path: "test-results/bf-done.png" });
   await form.locator('button[type="submit"]').click();
   await expect(page.locator(".tl-actual.k-logged")).toContainText("Slept");
+  await page.locator('[data-action="pl-tab"][data-v="review"]').click();
   await expect(page.locator("#pvaReview")).toContainText("Logged");
 
   // "I wanted to study 11:00-1:00 WKB", planned for tomorrow
@@ -53,8 +54,9 @@ test("add block: log what happened, plan what's next, and edit it", async ({
   const block = page.locator(".tl-block", { hasText: "Study WKB" });
   await expect(block).toBeVisible();
 
-  // edit it from its title
-  await block.locator('[data-action="bl-edit"]').click();
+  // select it, then Edit in the inspector
+  await block.locator(".tt").click();
+  await page.locator('#plInsp [data-action="bl-edit"]').click();
   await expect(form.locator("h2")).toHaveText("Edit block");
   await form.locator('input[name="end"]').fill("13:30");
   await form.locator('button[type="submit"]').click();

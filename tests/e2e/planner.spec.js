@@ -101,10 +101,9 @@ test("Plan vs Actual: tracks line up, sessions show at their times, variance is 
   await expect(page.locator('[data-bl="p2"].tl-block')).toContainText(
     "Worked, not closed",
   );
-  const stats = page.locator(".pva-stat b");
-  await expect(stats.nth(0)).toHaveText("3h 30m");
-  await expect(stats.nth(1)).toHaveText("2h 30m"); // 100 recorded + 50 from the session
-  await expect(stats.nth(2)).toHaveText("30m");
+  // a day that is over opens the inspector on the blocks that need a decision
+  await expect(page.locator('[data-action="pl-tab"][data-v="review"]')).toHaveAttribute("aria-selected", "true");
+  await expect(page.locator(".pl-need li")).toHaveCount(2);
   await expect(page.locator("#pvaReview")).toContainText("20 min late");
   await expect(page.locator("#pvaReview")).toContainText("Not on the plan");
   // closing the block fills in the session's times, and the actual track stays drawn
@@ -120,7 +119,12 @@ test("Plan vs Actual: tracks line up, sessions show at their times, variance is 
   await page.locator('#modalRoot button[type="submit"]').click();
   await expect(page.locator('[data-bl="p2"].tl-block')).toContainText("Done");
   await expect(page.locator(".tl-actual")).toHaveCount(3);
-  await expect(page.locator(".pva-stat b").nth(4)).toHaveText("2 of 3");
+  await page.locator('[data-action="pl-tab"][data-v="day"]').click();
+  const stats = page.locator(".pl-sum-i b");
+  await expect(stats.nth(0)).toHaveText("3h 30m");
+  await expect(stats.nth(1)).toHaveText("2h 30m"); // 100 recorded + 50 from the session on p2
+  await expect(stats.nth(2)).toHaveText("30m");
+  await expect(page.locator(".pl-sum-sub")).toContainText("2 of 3 blocks done");
   expect(errors).toEqual([]);
 });
 
