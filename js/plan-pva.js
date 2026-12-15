@@ -276,7 +276,7 @@ tlConnectorsHTML = function (blocks, acts) {
       const top = `M${x1} ${a0} C${xm} ${a0} ${xm} ${x.start} ${x2} ${x.start}`,
         bot = `M${x2} ${x.end} C${xm} ${x.end} ${xm} ${a1} ${x1} ${a1}`;
       bands.push(
-        `<g class="rib-g t-${tone}" data-of="${esc(b.id)}" style="--d:${Math.min(i, 10) * 90 + 150}ms"><path class="rib-band" d="${top} L${x2} ${x.end} C${xm} ${x.end} ${xm} ${a1} ${x1} ${a1} Z" fill="url(#${id})"/><path class="rib-edge" d="${top}" vector-effect="non-scaling-stroke"/><path class="rib-edge" d="${bot}" vector-effect="non-scaling-stroke"/></g>`,
+        `<g class="rib-g t-${tone}" data-of="${esc(b.id)}" data-s="${x.start}" data-e="${x.end}" style="--d:${Math.min(i, 10) * 90 + 150}ms"><path class="rib-band" d="${top} L${x2} ${x.end} C${xm} ${x.end} ${xm} ${a1} ${x1} ${a1} Z" fill="url(#${id})"/><path class="rib-edge" d="${top}" vector-effect="non-scaling-stroke"/><path class="rib-edge" d="${bot}" vector-effect="non-scaling-stroke"/></g>`,
       );
       i++;
     }

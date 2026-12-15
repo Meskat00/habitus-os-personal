@@ -1,7 +1,7 @@
 /* Habitus OS service worker — app-shell caching only.
    Never caches: Firebase Auth, Firestore, personal records, tokens, backups. */
 "use strict";
-const CACHE_VERSION = "habitus-os-v5-27-planner-motion"; /* bump on every release so installed copies update */
+const CACHE_VERSION = "habitus-os-v5-28-planner-views"; /* bump on every release so installed copies update */
 /* Config files that must never be served stale from cache. */
 const NEVER_CACHE_PATHS = ["owner.json"];
 function neverCache(url){
@@ -45,9 +45,9 @@ const APP_SHELL = [
   "./js/insights.js",
   "./js/connections.js",
   "./css/connections.css",
-  "./js/apps.js","./js/places.js","./js/gre.js","./js/gre-bank.js","./js/motion.js","./js/vlab-entry.js","./js/portfolio.js","./js/vlab-core.js","./js/vlab.js","./js/qpath.js","./js/qpath-bank.js","./js/studio.js","./js/today.js","./js/quotes.js","./js/drip.js","./js/focus.js","./js/planner.js","./js/plan-intel.js","./js/plan-pva.js","./js/plan-motion.js","./js/navmotion.js",
+  "./js/apps.js","./js/places.js","./js/gre.js","./js/gre-bank.js","./js/motion.js","./js/vlab-entry.js","./js/portfolio.js","./js/vlab-core.js","./js/vlab.js","./js/qpath.js","./js/qpath-bank.js","./js/studio.js","./js/today.js","./js/quotes.js","./js/drip.js","./js/focus.js","./js/planner.js","./js/plan-intel.js","./js/plan-pva.js","./js/plan-motion.js","./js/plan-views.js","./js/navmotion.js",
   "./vendor/katex/0.16.47/katex.min.js","./vendor/katex/0.16.47/katex.min.css",
-  "./css/apps.css","./css/places.css","./css/gre.css","./css/vlab.css","./css/portfolio.css","./css/qpath.css","./css/studio.css","./css/motion.css","./css/navmotion.css","./css/today.css","./css/focus.css","./css/planner.css","./css/plan-intel.css","./css/plan-pva.css","./css/plan-motion.css","./css/foundations.css","./css/quotes.css",
+  "./css/apps.css","./css/places.css","./css/gre.css","./css/vlab.css","./css/portfolio.css","./css/qpath.css","./css/studio.css","./css/motion.css","./css/navmotion.css","./css/today.css","./css/focus.css","./css/planner.css","./css/plan-intel.css","./css/plan-pva.css","./css/plan-motion.css","./css/plan-views.css","./css/foundations.css","./css/quotes.css",
   "./css/insights.css",
   "./css/reading.css",
   "./css/learn.css",
