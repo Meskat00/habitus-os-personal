@@ -37,6 +37,8 @@ const Cloud={
     quantumExercises:"quantumExercises",quantumProjects:"quantumProjects",
     quantumExperiments:"quantumExperiments",quantumReviews:"quantumReviews"},
   LONGFORM:["notes","journalEntries","papers","manuscripts","quantumExperiments","problems","studioItems","resources"],
+  /* the settings doc: Firestore refuses undefined, so a preference not set yet is left out */
+  prefsDoc(){const prefs={};for(const k of this.PREF_SYNC)if(S[k]!==undefined)prefs[k]=S[k];return prefs;},
   PREF_SYNC:["theme","motion","clock","quantum","scoreWeights","identity","roles","focusAreas",
     "preferredStudy","deepWorkTarget","studyTarget","waterTarget","showScore","retention","onboarded",
     "weeklyPlan","monthlyPlan","reading","restDays","countdowns","workHours","dayEnd","breakPrefs","highlights","insDismiss","grad","gre","portfolio","qpath","manimScenes","showQuote","dayClosed","focusLen","deepWorkGoal","autoBuffer","blockTemplates"],
@@ -134,7 +136,7 @@ const Cloud={
         }
       }
       // settings doc
-      const prefs={};for(const k of this.PREF_SYNC)prefs[k]=S[k];
+      const prefs=this.prefsDoc();
       const ph=this.stable(prefs);
       if(this.meta["profile:settings"]!==ph)ops.push({settings:true,prefs});
       if(!ops.length){this.setStatus("synced");return;}
@@ -338,7 +340,7 @@ const Cloud={
         }
         if(items.length){await this.api.batchSet(items);this.stats.writes+=items.length;}
       }
-      const prefs={};for(const k of this.PREF_SYNC)prefs[k]=S[k];
+      const prefs=this.prefsDoc();
       await this.api.setOne("profile","settings",{prefs,_uAt:Date.now(),_rev:1,_schema:1,_owner:this.uid,updatedAt:this.api.serverTs()});
       this.meta["profile:settings"]=this.stable(prefs);this.meta["profile:settings:rev"]=1;
       this.saveMeta();this.lastSyncAt=Date.now();

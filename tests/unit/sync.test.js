@@ -65,3 +65,15 @@ describe("Cloud.mergeKind", () => {
     expect(ev("Cloud.conflicts.length")).toBe(1);
   });
 });
+
+describe("Cloud.prefsDoc", () => {
+  it("leaves out preferences that are not set, so Firestore accepts the settings doc", () => {
+    ev("delete S.blockTemplates; S.autoBuffer = false;");
+    const keys = ev("Object.keys(Cloud.prefsDoc())");
+    expect(keys).not.toContain("blockTemplates");
+    expect(keys).toContain("autoBuffer");
+    expect(ev("Object.values(Cloud.prefsDoc()).some(v => v === undefined)")).toBe(false);
+    ev('S.blockTemplates = [{ title: "GRE drill", dur: 60, domain: "GRE Physics" }]');
+    expect(ev("Cloud.prefsDoc().blockTemplates.length")).toBe(1);
+  });
+});
