@@ -8,7 +8,7 @@ const ENTITY_KINDS=["habits","tasks","projects","notes","focusSessions","timelin
   "breaks","presentations","quantumPaths","quantumTopics","quantumSkills","quantumExercises","quantumProjects","quantumExperiments","quantumReviews","trash"];
 function idbReq(rq){return new Promise((res,rej)=>{rq.onsuccess=()=>res(rq.result);rq.onerror=()=>rej(rq.error||new Error("indexeddb"));});}
 const DB_KINDS=ENTITY_KINDS.filter(k=>k!=="trash");
-const PREF_KEYS=["theme","scoreWeights","identity","roles","focusAreas","preferredStudy","deepWorkTarget","studyTarget","waterTarget","showScore","onboarded","water","blocksDate","trash","retention","lastExternalBackup","lastVerified","motion","navOpen","clock","quantum","schemaVersion","weeklyPlan","monthlyPlan","reading","restDays","countdowns","workHours","dayEnd","breakPrefs","highlights","insDismiss","grad","gre","greSession","portfolio","figImages","qpath","manimScenes","showQuote","dayClosed","focusLen","deepWorkGoal","autoBuffer","blockTemplates"];
+const PREF_KEYS=["theme","scoreWeights","identity","roles","focusAreas","preferredStudy","deepWorkTarget","studyTarget","waterTarget","showScore","onboarded","water","blocksDate","trash","retention","lastExternalBackup","lastVerified","motion","navOpen","clock","quantum","schemaVersion","weeklyPlan","monthlyPlan","reading","restDays","countdowns","workHours","dayEnd","breakPrefs","highlights","insDismiss","grad","gre","greSession","portfolio","figImages","qpath","manimScenes","showQuote","dayClosed","focusLen","deepWorkGoal","autoBuffer","blockTemplates","focusDrip","focusDripSound"];
 const DB={
   db:null,available:false,NAME:"habitus-os",VER:3, /* v3: quantum + breaks + presentations stores */
   kstore:k=>"k_"+k,
@@ -354,6 +354,7 @@ function normalizeState(st){
   if(!(st.focusLen==="block"||[25,50,90].includes(+st.focusLen)))st.focusLen=50;else if(st.focusLen!=="block")st.focusLen=+st.focusLen;
   st.deepWorkGoal=Math.max(0,Math.min(80,Math.round((+st.deepWorkGoal||0)*2)/2));
   st.autoBuffer=st.autoBuffer===true;
+  st.focusDrip=st.focusDrip!==false;st.focusDripSound=st.focusDripSound===true;
   if(Array.isArray(st.blockTemplates))st.blockTemplates=st.blockTemplates.filter(x=>x&&typeof x.title==="string"&&x.title.trim()).slice(0,12)
     .map(x=>({title:String(x.title).trim().slice(0,80),dur:clamp(15,480,Math.round((+x.dur||60)/15)*15),domain:String(x.domain||"General").slice(0,120)}));
   else delete st.blockTemplates;

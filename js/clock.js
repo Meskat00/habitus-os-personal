@@ -418,11 +418,11 @@ function fDone(){
  const next=F.n%S.fEvery===0?'long':'short';
  toast('Session saved · '+fmtM(ms)+'. Time for a '+(next==='long'?'long':'short')+' break'+(had?'. You can add the pages you read.':'.'));
  F.phase=next;F.rem=fdur();jump=true;
- if(S.fAuto)fGo();else{changed();readUI()}
+ if(S.fAuto&&!E)fGo();else{changed();readUI()}
 }
 function fReset(){if(F.phase==='focus')finalize(false);F.running=false;F.rem=fdur();jump=true;changed();readUI()}
 function fPhase(p){if(!PH[p])return;if(F.phase==='focus')finalize(false);F.phase=p;F.running=false;F.rem=fdur();jump=true;changed();readUI()}
-function fSkip(){if(F.phase==='focus')finalize(false);F.phase=F.phase==='focus'?'short':'focus';F.running=false;F.rem=fdur();if(S.fAuto)fGo();else{changed();readUI()}}
+function fSkip(){if(F.phase==='focus')finalize(false);F.phase=F.phase==='focus'?'short':'focus';F.running=false;F.rem=fdur();if(S.fAuto&&!E)fGo();else{changed();readUI()}}
 function focusEnd(){
  if(!F.running)return;if(F.endAt-Date.now()>40){arm();return}
  if(BARE){F.running=false;F.rem=0;changed();readUI();return}
@@ -430,7 +430,7 @@ function focusEnd(){
  if(F.phase==='focus'){const had=F.cur&&F.cur.sid;finalize(true,F.endAt);F.n++;next=F.n%S.fEvery===0?'long':'short';toast('Session saved. Time for a '+(next==='long'?'long':'short')+' break'+(had?'. You can add the pages you read.':'.'))}
  else{next='focus';toast('Break over. Back to focus')}
  chime('focus');F.phase=next;F.running=false;F.rem=fdur();
- if(S.fAuto)fGo();else{changed();readUI()}
+ if(S.fAuto&&!E)fGo();else{changed();readUI()}
 }
 let CAUGHT=null;
 function catchUp(){

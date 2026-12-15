@@ -327,7 +327,19 @@ function fxMoreMenu() {
       ? [[`Take 5 minutes off`, 'data-action="fc-adj" data-v="-5"']]
       : []),
     [`${UI_I.book} What I'm reading…`, 'data-action="fx-read"'],
-    [`${UI_I.maximize} Full screen`, 'data-action="fx-full"'],
+    [`${UI_I.maximize} Full screen (F)`, 'data-action="fx-full"'],
+    [
+      `${UI_I.drop} ${S.focusDrip !== false ? "Hide" : "Show"} the water clock`,
+      'data-action="fx-water"',
+    ],
+    ...(S.focusDrip !== false
+      ? [
+          [
+            `${UI_I.drop} Drip sound: ${S.focusDripSound ? "on" : "off"}`,
+            'data-action="fx-drip-sound"',
+          ],
+        ]
+      : []),
     [
       `${UI_I.clock} Sounds and clock modes`,
       'data-action="fc-open" data-v="countdown"',
@@ -352,17 +364,20 @@ focusActiveHTML = function () {
   const book = f.bookId ? byId(S.books, f.bookId) : null;
   setHTML(
     "#view",
-    `<div class="fx" id="fx" data-state="${fxState()}">
+    `<div class="fx${S.focusDrip !== false ? " has-water" : ""}" id="fx" data-state="${fxState()}">
     <div class="fx-top">
       <button type="button" class="btn btn-ghost btn-sm fx-back" data-action="fx-back">${FX_ICO.back} Back</button>
       <span class="fx-kind sub">${esc(f.type)}${block ? ` · ${esc(minFmt(block.start))} block` : ""}${book ? ` · ${esc(book.title)}` : ""}</span>
       ${fxMoreMenu()}
     </div>
     <div class="fx-stage">
+      <div class="fx-hero">
       <div class="fx-frame">
         ${fxRingRect()}
         <iframe class="fc-clock-frame fx-clock" tabindex="-1" title="Your flip clock, counting down this session" src="./clock.html?embed=1&mode=focus&bare=1${still ? "&still=1" : ""}"></iframe>
         <span class="fx-state" id="fcFocusState" aria-live="polite">${fxState() === "running" ? "" : fxState()}</span>
+      </div>
+      ${S.focusDrip !== false ? `<div class="fx-water"><canvas id="fxDrip" aria-hidden="true"></canvas><span class="fx-water-l mono" id="fxWaterL"></span></div>` : ""}
       </div>
       <p class="fx-ot mono" id="fxOt" hidden></p>
       <h2 class="font-display fx-task">${esc(title)}</h2>
@@ -372,13 +387,15 @@ focusActiveHTML = function () {
     <div class="fx-bar" role="group" aria-label="Session controls">
       <button type="button" class="btn fx-b" data-action="f-pause" aria-keyshortcuts="Space">${f.paused ? UI_I.play + " Resume" : FX_ICO.pause + " Pause"} <kbd>Space</kbd></button>
       <button type="button" class="btn btn-primary fx-b" data-action="fx-done" aria-keyshortcuts="D">${FX_ICO.done} Done <kbd>D</kbd></button>
-      <button type="button" class="btn fx-b fx-dist" data-action="fx-dist" aria-keyshortcuts="X">${UI_I.zap} Distraction <b class="mono" id="fDistN2">${f.distractions || 0}</b> <kbd>X</kbd></button>
+      <button type="button" class="btn fx-b fx-dist" data-action="fx-dist" aria-keyshortcuts="X">${UI_I.zap} <span class="fx-dist-l">Distraction</span> <b class="mono" id="fDistN2">${f.distractions || 0}</b> <kbd>X</kbd></button>
     </div>
     <button type="button" class="btn btn-primary fx-ten" data-action="fx-add10" id="fxTen" hidden>${UI_I.plus} 10 more minutes</button>
     <form class="fx-park" id="fxPark" hidden><input class="input" id="fxParkIn" maxlength="200" autocomplete="off" placeholder="Park a thought in the Inbox, then Enter" aria-label="Park a thought in the Inbox"/></form>
   </div>`,
   );
   fxTick();
+  fxWaterMount();
+  fxWake(true);
 };
 /* the ring, the overtime line, the cyan last minutes and the tab title */
 function fxTick() {
@@ -408,6 +425,13 @@ function fxTick() {
   if (ten) ten.hidden = !f.overtime;
   const lab = document.getElementById("fcFocusState");
   if (lab) lab.textContent = st === "running" ? "" : st;
+  const wl = document.getElementById("fxWaterL");
+  if (wl) {
+    const d = fxDripState();
+    wl.textContent = f.overtime
+      ? `Full, and running over · ${Math.floor(d.overSec)} more drops`
+      : `${d.landed.toLocaleString()} of ${Math.round(f.total).toLocaleString()} drops`;
+  }
 }
 let FX_SYNC_KEY = "";
 /* the clock in the frame shows what Habitus counts: never a second timer of its own */
@@ -710,9 +734,13 @@ document.addEventListener("keydown", (e) => {
   if (document.querySelector(".gre-session")) return;
   const k = e.key.toLowerCase();
   if (FOCUS && route === "focus" && document.getElementById("fx")) {
-    const act = { " ": "f-pause", d: "fx-done", x: "fx-dist", q: "fx-park" }[
-      e.key === " " ? " " : k
-    ];
+    const act = {
+      " ": "f-pause",
+      d: "fx-done",
+      x: "fx-dist",
+      q: "fx-park",
+      f: "fx-full",
+    }[e.key === " " ? " " : k];
     if (act) {
       e.preventDefault();
       e.stopImmediatePropagation();
@@ -722,12 +750,25 @@ document.addEventListener("keydown", (e) => {
     if (
       e.key === "Escape" &&
       !document.fullscreenElement &&
+      Date.now() - FX_FS_LEFT >
+        400 /* the same Esc that left full screen does not also go back */ &&
       !(typeof Menu !== "undefined" && Menu.el)
     ) {
       e.preventDefault();
       Actions["fx-back"]();
       return;
     }
+  }
+  if (
+    route === "focus" &&
+    !FOCUS &&
+    (FX_BREAK_OFFER || FC_BREAK.active) &&
+    (k === "b" || (k === "escape" && FC_BREAK.active))
+  ) {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    Actions[FC_BREAK.active ? "fx-break-end" : "fx-break"]();
+    return;
   }
   if (k === "f" && !e.shiftKey) {
     e.preventDefault();
@@ -899,11 +940,15 @@ function fxSave(f, rec, v) {
         .slice(0, 20)
         .map((s) => ({ t: String(s.t).slice(0, 160), done: !!s.done }));
   });
+  /* a break is offered on the Focus page, never started by itself */
   if (S.clock.breakAfter && !FC_BREAK.active) {
     const n = S.focusSessions.filter(
       (s) => s.date === dayKey() && isFocusSession(s),
     ).length;
-    fcStartBreak(n > 0 && n % S.clock.sessionsBeforeLong === 0);
+    FX_BREAK_OFFER = {
+      long: n > 0 && n % S.clock.sessionsBeforeLong === 0,
+      sid: sess.id,
+    };
   }
   Regions.sessions();
   Regions.exec();
@@ -949,6 +994,11 @@ viewFocus = function () {
     focusActiveHTML();
     return;
   }
+  if (FC_BREAK.active) {
+    fxBreakHTML();
+    return;
+  }
+  fxWake(false);
   const t = dayKey(),
     today = S.focusSessions.filter((s) => s.date === t),
     min = today.reduce((a, s) => a + (+s.minutes || 0), 0);
@@ -956,6 +1006,7 @@ viewFocus = function () {
     "#view",
     `<div class="stack fx-page">
   ${viewHead("Focus", `<span class="fx-line">Today ${min ? pvaDur(min) : "0 min"} · ${today.length} session${today.length === 1 ? "" : "s"}</span> ${fxGoalHTML()}`)}
+  ${fxBreakOfferHTML()}
   <form class="card fx-start" id="fxInline" autocomplete="off">
     <h2 class="font-display fx-q-h">What deserves your full attention?</h2>
     ${fxFormHTML(true)}
@@ -1065,5 +1116,310 @@ function fxGoalItem(date) {
         pdRender();
       }
     }
+  };
+}
+
+/* ================================================================
+   v5.25 Focus, calmer and fuller.
+   - The water clock beside your flip clock (js/drip.js).
+   - Pause and resume without reloading the screen.
+   - A break is offered after a session, never started by itself, and it
+     runs here on the Focus page; when it ends nothing new starts.
+   - Full screen: the clock and the water grow to fill the screen, and the
+     controls fade until you move the mouse. F toggles it.
+   - The screen stays awake while a session runs.
+================================================================ */
+let FX_BREAK_OFFER = null,
+  FX_DRIP = null;
+/* where the session stands, for the water clock: drops land on the second boundaries of the countdown */
+function fxDripState() {
+  const f = FOCUS;
+  const still = document.documentElement.dataset.motionEffective === "reduced";
+  if (!f)
+    return {
+      status: "idle",
+      total: 1,
+      landed: 0,
+      tickAt: 0,
+      overSec: 0,
+      still,
+      sound: false,
+    };
+  const now = Date.now(),
+    total = Math.max(1, Math.round(f.total));
+  if (f.overtime) {
+    const ot = Math.max(0, (now - f.overtimeStart) / 1000);
+    return {
+      status: f.paused ? "paused" : "overtime",
+      total,
+      landed: total,
+      overSec: ot,
+      tickAt: f.paused ? 0 : now + (1 - (ot % 1)) * 1000,
+      still,
+      sound: !!S.focusDripSound,
+    };
+  }
+  const left = Math.max(0, fcFocusLeft(now) || 0);
+  const landed = Math.min(total, Math.max(0, Math.floor(total - left + 1e-6)));
+  const frac = left % 1;
+  return {
+    status: f.paused ? "paused" : "running",
+    total,
+    landed,
+    overSec: 0,
+    tickAt: f.paused ? 0 : now + (frac > 1e-3 ? frac : 1) * 1000,
+    still,
+    sound: !!S.focusDripSound,
+  };
+}
+function fxWaterMount() {
+  if (FX_DRIP) FX_DRIP.stop();
+  FX_DRIP = null;
+  const c = document.getElementById("fxDrip");
+  if (c && typeof dripMount === "function")
+    FX_DRIP = dripMount(c, () =>
+      FOCUS && document.getElementById("fxDrip") === c ? fxDripState() : null,
+    );
+}
+/* keep the screen awake while a session runs */
+let FX_WAKE = null;
+async function fxWake(on) {
+  try {
+    if (
+      on &&
+      FOCUS &&
+      !FX_WAKE &&
+      navigator.wakeLock &&
+      document.visibilityState === "visible"
+    ) {
+      FX_WAKE = await navigator.wakeLock.request("screen");
+      FX_WAKE.addEventListener("release", () => (FX_WAKE = null));
+    } else if (!on && FX_WAKE) {
+      const w = FX_WAKE;
+      FX_WAKE = null;
+      await w.release();
+    }
+  } catch (e) {
+    FX_WAKE = null;
+  }
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && FOCUS && route === "focus")
+    fxWake(true);
+});
+/* Pause and Resume change the screen in place: the clock and the water keep running */
+Actions["f-pause"] = () => {
+  const f = FOCUS;
+  if (!f) return;
+  if (f.paused) {
+    f.pausedTotal += Date.now() - f.pauseStart;
+    f.paused = false;
+    f.status = "running";
+    a11yAnnounce("Session resumed.");
+  } else {
+    f.paused = true;
+    f.pauseStart = Date.now();
+    f.left = Math.max(0, (f.endsAt + f.pausedTotal - f.pauseStart) / 1000);
+    f.status = "paused";
+    a11yAnnounce("Session paused.");
+  }
+  TE.kick();
+  persistFocusSoon();
+  try {
+    if (window.Cloud && Cloud.enabled && FOCUS)
+      Cloud.claimTimer({
+        kind: "focus",
+        label: FOCUS.subject,
+        paused: FOCUS.paused,
+      });
+  } catch (e) {
+    hwarn("focus.pause", e);
+  }
+  const b = document.querySelector('.fx-bar [data-action="f-pause"]');
+  if (b)
+    b.innerHTML = `${f.paused ? UI_I.play + " Resume" : FX_ICO.pause + " Pause"} <kbd>Space</kbd>`;
+  if (document.getElementById("fx")) {
+    fxTick();
+    fxSyncClock(true);
+  } else if (route === "focus") viewFocus();
+};
+/* the break: offered after a session, started only by you */
+function fxBreakMins(long) {
+  return long ? S.clock.longBreakMin : S.clock.breakMin;
+}
+function fxBreakOfferHTML() {
+  const o = FX_BREAK_OFFER;
+  if (!o || FC_BREAK.active) return "";
+  const m = fxBreakMins(o.long);
+  return `<div class="card fx-offer" role="region" aria-label="Break">
+    <span class="fx-offer-ico" aria-hidden="true">${UI_I.coffee}</span>
+    <div class="fx-offer-t"><b>Session saved. ${o.long ? "You've earned a long break" : "Time for a short break"}.</b><span class="sub">${m} minutes away from the screen. Nothing starts until you choose.</span></div>
+    <div class="fx-offer-a"><button type="button" class="btn btn-ghost btn-sm" data-action="fx-break-no">Not now</button><button type="button" class="btn btn-sm" data-action="fx-break">${UI_I.coffee} Start a ${m}-minute break <kbd>B</kbd></button></div>
+  </div>`;
+}
+const FX_BREAK_TIPS = [
+  "Stand up and stretch your back and shoulders.",
+  "Look at something 6 metres away for 20 seconds.",
+  "Drink a glass of water.",
+  "Walk to the window and breathe slowly: in for 4, out for 6.",
+  "Let your eyes close for a minute.",
+];
+function fxBreakHTML() {
+  fxWake(false);
+  const left = Math.max(0, (FC_BREAK.endsAt - Date.now()) / 1000);
+  const tip =
+    FX_BREAK_TIPS[Math.floor(Date.now() / 60000) % FX_BREAK_TIPS.length];
+  const still = document.documentElement.dataset.motionEffective === "reduced";
+  setHTML(
+    "#view",
+    `<div class="fx is-break" id="fxBreak" data-state="break">
+    <div class="fx-top"><button type="button" class="btn btn-ghost btn-sm fx-back" data-action="fx-back">${FX_ICO.back} Back</button><span class="fx-kind sub">${esc(FC_BREAK.label || "Break")}</span></div>
+    <div class="fx-stage">
+      <div class="fx-hero"><div class="fx-frame">
+        ${fxRingRect()}
+        <iframe class="fc-clock-frame fx-clock" tabindex="-1" title="Your flip clock, counting down the break" src="./clock.html?embed=1&mode=focus&bare=1${still ? "&still=1" : ""}"></iframe>
+      </div></div>
+      <h2 class="font-display fx-task">Rest. The next session waits for you.</h2>
+      <p class="fx-intent">${UI_I.coffee} ${esc(tip)}</p>
+    </div>
+    <div class="fx-bar"><button type="button" class="btn fx-b" data-action="fx-break-end">End the break <kbd>Esc</kbd></button></div>
+  </div>`,
+  );
+  fxBreakSync(true, left);
+}
+let FX_BREAK_KEY = "";
+function fxBreakSync(force) {
+  const fr = document.querySelector("#fxBreak .fx-clock");
+  if (!fr || !FC_BREAK.active) return;
+  const key = String(Math.round(FC_BREAK.endsAt / 1000));
+  if (!force && key === FX_BREAK_KEY) return;
+  FX_BREAK_KEY = key;
+  fcClockCmd(
+    "sync-focus",
+    { remMs: Math.max(0, FC_BREAK.endsAt - Date.now()), running: true },
+    fr,
+  );
+  const p =
+    1 -
+    Math.max(0, FC_BREAK.endsAt - Date.now()) /
+      1000 /
+      Math.max(1, FC_BREAK.total);
+  const ring = document.getElementById("fxRing");
+  if (ring)
+    ring.setAttribute(
+      "stroke-dashoffset",
+      (100 * (1 - Math.min(1, p))).toFixed(2),
+    );
+}
+window.addEventListener("message", (e) => {
+  const d = e.data || {};
+  if (d.type !== "habitus-clock" || d.event !== "ready") return;
+  const fr = document.querySelector("#fxBreak .fx-clock");
+  if (fr && fr.contentWindow === e.source)
+    setTimeout(() => fxBreakSync(true), 0);
+});
+function fxStartBreak(long) {
+  /* the same record the clock keeps, without opening the clock panel or starting anything after it */
+  const mins = fxBreakMins(long);
+  FC_BREAK.active = true;
+  FC_BREAK.total = mins * 60;
+  FC_BREAK.endsAt = Date.now() + mins * 60000;
+  FC_BREAK.startedAt = Date.now();
+  FC_BREAK.label = long ? "Long break" : "Break";
+  const rec = meta51({
+    id: uid(),
+    linkedFocusSessionId: (FX_BREAK_OFFER && FX_BREAK_OFFER.sid) || null,
+    type: long ? "long" : "short",
+    plannedSeconds: mins * 60,
+    actualSeconds: 0,
+    startedAt: Date.now(),
+    endedAt: null,
+    status: "running",
+  });
+  FC_BREAK.recId = rec.id;
+  commit("break-start", () => S.breaks.push(rec));
+  FC_Audio.breakStart(S.clock.volume);
+  a11yAnnounce(`${FC_BREAK.label} started. ${mins} minutes.`);
+  TE.kick();
+  TE.persistSoon();
+}
+Object.assign(Actions, {
+  "fx-break": () => {
+    const o = FX_BREAK_OFFER || { long: false };
+    fxStartBreak(o.long);
+    FX_BREAK_OFFER = null;
+    if (route !== "focus") go("focus");
+    else viewFocus();
+  },
+  "fx-break-no": () => {
+    FX_BREAK_OFFER = null;
+    viewFocus();
+  },
+  "fx-break-end": () => {
+    if (FC_BREAK.active) Actions["fc-break-skip"]();
+    FX_BREAK_OFFER = null;
+    if (route === "focus") viewFocus();
+  },
+  "fx-water": () => {
+    commit("focus-water", () => (S.focusDrip = S.focusDrip === false));
+    if (route === "focus") viewFocus();
+  },
+  "fx-drip-sound": () => {
+    commit("focus-drip-sound", () => (S.focusDripSound = !S.focusDripSound));
+    toast(S.focusDripSound ? "Drip sound on" : "Drip sound off");
+  },
+});
+/* the Focus page follows the break: its clock stays in step, and when it ends the page comes back */
+setInterval(() => {
+  if (route !== "focus") return;
+  if (document.getElementById("fxBreak")) {
+    if (!FC_BREAK.active) viewFocus();
+    else fxBreakSync(false);
+  }
+}, 500);
+/* full screen: the controls fade until the mouse moves */
+let FX_IDLE_T = 0,
+  FX_FS_LEFT = 0;
+function fxWakeControls() {
+  const fx = document.querySelector(".fx");
+  if (!fx) return;
+  fx.classList.remove("idle");
+  clearTimeout(FX_IDLE_T);
+  if (document.fullscreenElement === fx)
+    FX_IDLE_T = setTimeout(() => {
+      const a = document.activeElement;
+      if (
+        document.fullscreenElement === fx &&
+        !(a && a.tagName === "INPUT" && fx.contains(a))
+      )
+        fx.classList.add("idle");
+    }, 2600);
+}
+document.addEventListener("mousemove", fxWakeControls, { passive: true });
+document.addEventListener("keydown", fxWakeControls, true);
+document.addEventListener("fullscreenchange", () => {
+  if (!document.fullscreenElement) FX_FS_LEFT = Date.now();
+  fxWakeControls();
+  if (!document.fullscreenElement) {
+    const fx = document.querySelector(".fx");
+    if (fx) fx.classList.remove("idle");
+  }
+});
+/* when a session ends, the water stops and the screen may sleep */
+{
+  const base = endFocusSession;
+  endFocusSession = function () {
+    if (FX_DRIP) FX_DRIP.stop();
+    FX_DRIP = null;
+    fxWake(false);
+    return base.apply(this, arguments);
+  };
+}
+/* starting a new session clears an old break offer */
+{
+  const base = startFocusSession;
+  startFocusSession = function () {
+    FX_BREAK_OFFER = null;
+    return base.apply(this, arguments);
   };
 }

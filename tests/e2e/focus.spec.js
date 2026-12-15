@@ -1,4 +1,4 @@
-/* global Habitus, S, dayKey, byId, FOCUS, applyMotion */
+/* global Habitus, S, dayKey, byId, FOCUS, applyMotion, FC_BREAK */
 // v5.20 Focus: two presses to start, three buttons while it runs, a short close-out
 // that lands on the plan block, overtime with +10 min, and reduced motion.
 import { test, expect } from "@playwright/test";
@@ -51,6 +51,13 @@ test("Space, X and Q work while it runs; D closes out onto the plan block", asyn
   await page.keyboard.press(" ");
   await expect(page.locator("#fx")).toHaveAttribute("data-state", "paused");
   await page.keyboard.press(" ");
+  await expect(page.locator("#fx")).toHaveAttribute("data-state", "running");
+  // a late "paused" echo from the embedded clock does not undo the resume
+  await page.evaluate(() => {
+    const fr = document.querySelector(".fx-clock");
+    window.dispatchEvent(new MessageEvent("message", { data: { type: "habitus-clock", event: "focus-paused", phase: "focus" }, source: fr.contentWindow, origin: location.origin }));
+  });
+  await page.waitForTimeout(300);
   await expect(page.locator("#fx")).toHaveAttribute("data-state", "running");
 
   await page.keyboard.press("x");
@@ -131,4 +138,51 @@ test("on a phone the running screen fits without sideways scroll", async ({ page
   await expect(page.locator("#fx")).toBeVisible();
   for (const b of await page.locator(".fx-bar button").all()) await expect(b).toBeInViewport();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+});
+
+test("Done saves the session and starts nothing: the break is offered, and only runs if you start it", async ({ page }) => {
+  await openAt(page, 10, 20);
+  await page.keyboard.press("f");
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#fx")).toBeVisible();
+  const frame = await page.locator(".fx-clock").elementHandle();
+  // pause and resume happen in place: the clock is not reloaded
+  await page.keyboard.press(" ");
+  await expect(page.locator("#fx")).toHaveAttribute("data-state", "paused");
+  await page.keyboard.press(" ");
+  expect(await page.evaluate((el) => el.isConnected, frame)).toBe(true);
+  await page.keyboard.press("d");
+  await page.locator("#fxReflect").press("Enter");
+  await expect(page.locator("#modalRoot .modal")).toHaveCount(0);
+  await page.waitForTimeout(1500);
+  expect(await page.evaluate(() => [!!FOCUS, FC_BREAK.active, !!document.getElementById("fcOverlay")])).toEqual([false, false, false]);
+  await expect(page.locator(".fx-offer")).toBeVisible();
+  await page.keyboard.press("b");
+  await expect(page.locator("#fxBreak")).toBeVisible();
+  expect(await page.evaluate(() => FC_BREAK.active)).toBe(true);
+  await page.locator('[data-action="fx-break-end"]').click();
+  await expect(page.locator("#fxInline")).toBeVisible();
+  await page.waitForTimeout(1200);
+  expect(await page.evaluate(() => [!!FOCUS, FC_BREAK.active])).toEqual([false, false]);
+});
+
+test("the water clock fills as the session runs, and F makes the session full screen", async ({ page }, info) => {
+  await openAt(page, 10, 20);
+  await page.keyboard.press("f");
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#fxDrip")).toBeVisible();
+  await page.evaluate(() => {
+    FOCUS.endsAt -= 600 * 1000;
+  });
+  await expect(page.locator("#fxWaterL")).toContainText(/^6\d\d of /);
+  if (info.project.name === "phone") return;
+  await page.keyboard.press("f");
+  await expect.poll(() => page.evaluate(() => document.fullscreenElement && document.fullscreenElement.id)).toBe("fx");
+  // the water clock can be switched off from the menu
+  await page.evaluate(() => document.exitFullscreen());
+  await expect(page.locator("#fx")).toBeVisible();
+  await page.locator(".fx-top [data-menu]").click();
+  await page.locator('[data-action="fx-water"]').click();
+  await expect(page.locator("#fxDrip")).toHaveCount(0);
+  expect(await page.evaluate(() => S.focusDrip)).toBe(false);
 });
