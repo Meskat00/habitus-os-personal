@@ -419,9 +419,6 @@ viewToday = function () {
     rest = tdRest(),
     eve = tdEvening(),
     closed = tdClosed();
-  const qOn = S.showQuote !== false,
-    i = physQuoteIdx(),
-    Q = PHYS_QUOTES[i];
   const dow = new Date().getDay(),
     hr = new Date().getHours();
   const week =
@@ -438,15 +435,11 @@ viewToday = function () {
   setHTML(
     "#view",
     `<div class="stack today td">
-  <div class="today-head">${viewHead(
-    esc(greeting()),
-    `${fmtDT(t)}${S.identity ? ` · ${esc(S.identity)}` : ""}${
-      qOn
-        ? `<br><span class="today-quote" id="physQuote" data-qidx="${i}" title="${esc(Q[0] + " — " + Q[1])}"><span class="pq-text">${esc(Q[0])}</span> <span class="pq-by">&mdash; ${esc(Q[1])}</span></span>`
-        : ""
-    }`,
-    `<button class="btn" data-action="add-task">${UI_I.plus} New task</button>`,
-  )}</div>
+  <div class="today-head"><div class="view-head td-vh">
+    <div class="td-hello"><h1 class="font-display">${esc(greeting())}</h1><p>${fmtDT(t)}${S.identity ? ` · ${esc(S.identity)}` : ""}</p></div>
+    ${typeof tqHTML === "function" ? tqHTML() : ""}
+    <div class="head-actions"><button class="btn" data-action="add-task">${UI_I.plus} New task</button></div>
+  </div></div>
   ${eve && !closed && !rest ? tdShutdownHTML() : oneThingHTML()}
   ${eve ? "" : tdNoticeHTML()}
   <div class="today-grid">
