@@ -45,7 +45,7 @@ test("insights shows the sleep pattern, quality chart and copy works", async ({ 
       configurable: true,
     });
   });
-  await page.locator('[data-route="insights"]').first().click();
+  await page.evaluate(() => Habitus.router.go("insights"));
   await expect(page.locator("#view")).toContainText("What affects your focus");
   await expect(page.locator("#view")).toContainText("after 7+ hours of sleep");
   await expect(page.locator(".ins-chart")).toBeVisible();

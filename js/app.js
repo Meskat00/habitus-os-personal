@@ -131,6 +131,7 @@ function applySetting(key,input){
     case "identity":S.identity=v;setOut("identityMini",v);break;
     case "convProject":convProject=v||null;Regions.labMatrix();break;
     case "showScore":S.showScore=!!input.checked;updateMiniScore();break;
+    case "showQuote":S.showQuote=!!input.checked;break;
     default:return;
   }
   saveSoon();
@@ -447,7 +448,7 @@ document.addEventListener("submit",e=>{
     if(!raw)return;
     /* Smart quick add (js/premium.js): dates and !priority in plain words. */
     const q=parseQuickAdd(raw);const title=q.title||raw;
-    commit("quick-add",()=>{S.tasks.unshift({id:uid(),title,priority:q.priority,due:q.due,top:q.top,done:false,doneDate:"",createdAt:dayKey()});});
+    commit("quick-add",()=>{S.tasks.unshift(Object.assign({id:uid(),title,priority:q.priority,due:q.due,top:q.top,done:false,doneDate:"",createdAt:dayKey()},q.evening?{evening:true}:{}));});
     e.target.reset();const hint=$("#quickAddHint");if(hint)hint.textContent="";
     Regions.tasks();Regions.dashStats();Regions.dashScore();updateMiniScore();
     toast(q.due===""?"Added to Inbox":q.parsed?"Task added · "+quickAddSummary(q):"Task added");

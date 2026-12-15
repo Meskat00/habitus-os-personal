@@ -183,7 +183,7 @@ function habitsTodayHTML(){
 }
 function todaySessHTML(){
   const todaySess=S.focusSessions.filter(s=>s.date===dayKey());
-  return `<h3>Today's sessions</h3><div class="sub" style="margin-bottom:.6rem">${todaySess.length?todaySess.length+" session(s) · "+todaySess.reduce((a,s)=>a+(+s.minutes||0),0)+" min":"No sessions yet today."}</div>
+  return `<h3>Today's sessions</h3><div class="sub" style="margin-bottom:.6rem">${todaySess.length?todaySess.length+(todaySess.length===1?" session · ":" sessions · ")+todaySess.reduce((a,s)=>a+(+s.minutes||0),0)+" min":"No sessions yet today."}</div>
     <div id="dashSess">${todaySess.map(sessRowHTML).join("")}</div>`;
 }
 /* ---------- Today: decision-focused ----------
@@ -963,6 +963,7 @@ function viewSettings(){
       <label class="f" for="setWater">Water target · glasses</label><div class="slider-row"><input type="range" id="setWater" data-set="waterTarget" min="2" max="16" value="${S.waterTarget}"/><output id="waterOut" class="mono">${S.waterTarget}</output></div>
       <div style="margin-top:1.2rem"><h3>Daily Alignment Tuning</h3>
       <label class="checkline"><input type="checkbox" data-set="showScore" ${S.showScore?"checked":""}/> Show overall daily alignment</label>
+      <label class="checkline"><input type="checkbox" data-set="showQuote" ${S.showQuote!==false?"checked":""}/> Show a physicist's quote on Today</label>
       <div class="sub" style="margin:.25rem 0 .4rem">Components with no applicable data are excluded — shown as "No data", never counted as 0%. Set a weight to 0 to remove a component. <a href="#" data-action="score-formula" style="color:var(--accent)">How is this computed?</a></div>
       ${["execution","focus","learning","wellbeing"].map(k=>`<label class="f" for="setW_${k}" style="text-transform:capitalize">${k} weight</label><div class="slider-row"><input type="range" id="setW_${k}" data-set="weight" data-k="${k}" min="0" max="60" value="${w[k]??20}"/><output id="wOut_${k}" class="mono">${w[k]??20}</output></div>`).join("")}
       </div>
@@ -1039,9 +1040,10 @@ function taskModal(x){
     <div><label class="f" for="mTGoal">Goal</label><select class="input" id="mTGoal" name="goalId" style="margin-top:.32rem"><option value="">—</option>${S.goals.map(g=>`<option value="${g.id}"${x.goalId===g.id?" selected":""}>${esc(g.title)}</option>`).join("")}</select></div></div>`+
     `<div class="field-row"><div><label class="f">Energy needed</label><div class="seg" id="eSeg" role="group" aria-label="Energy needed" style="margin-top:.32rem">${[["low","Low"],["med","Med"],["high","High"]].map(([vv,ll])=>`<button type="button" data-e="${vv}" class="${(x.energy||"med")===vv?"sel":""}" aria-pressed="${(x.energy||"med")===vv}">${ll}</button>`).join("")}</div><input type="hidden" name="energy" id="eVal" value="${x.energy||"med"}"/></div>
     <div>${field("Actual minutes","actualMin",x.actualMin??"","","number")}</div></div>`+
-    `<label class="checkline"><input type="checkbox" name="oneThing" ${wasOne?"checked":""}/> Make this today's one thing</label>`,
+    `<label class="checkline"><input type="checkbox" name="oneThing" ${wasOne?"checked":""}/> Make this today's one thing</label>
+    <label class="checkline"><input type="checkbox" name="evening" ${x.evening?"checked":""}/> Save it for this evening</label>`,
     v=>{const obj={title:String(v.title||"").trim()||"Untitled task",priority:v.priority,due:v.due,estimated:v.estimated,top:false,
-      projectId:v.projectId||null,goalId:v.goalId||null,energy:v.energy||"med",actualMin:v.actualMin===""||v.actualMin==null?null:clamp(0,10080,+v.actualMin||0)};
+      projectId:v.projectId||null,goalId:v.goalId||null,energy:v.energy||"med",evening:!!v.evening,actualMin:v.actualMin===""||v.actualMin==null?null:clamp(0,10080,+v.actualMin||0)};
       let id=orig?orig.id:uid();
       commit(isNew?"add-task":"edit-task",()=>{if(isNew)S.tasks.unshift(Object.assign({id,done:false,doneDate:"",createdAt:dayKey(),mustWin:false},obj));else Object.assign(orig,obj);
         if(v.oneThing&&!wasOne)oneThingSet(dayKey(),{taskId:id});
