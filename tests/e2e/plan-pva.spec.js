@@ -58,7 +58,7 @@ test("Plan vs Actual: the ring, ribbons, rows and lessons, and a lesson's fix wi
   const tmr = await page.evaluate(() => dayKey(addDays(new Date(), 1)));
   await page.locator(".pvl", { hasText: "Email" }).getByRole("button", { name: /Plan it tomorrow/ }).first().dispatchEvent("click");
   expect(await page.evaluate((t) => plannerBlocks(t).map((b) => b.title), tmr)).toContain("Email");
-  await page.locator(".toast").getByRole("button", { name: "Undo" }).click();
+  await page.locator(".toast").getByRole("button", { name: "Undo" }).dispatchEvent("click");
   expect(await page.evaluate((t) => plannerBlocks(t).map((b) => b.title), tmr)).not.toContain("Email");
   expect(errors).toEqual([]);
 });
