@@ -1,7 +1,7 @@
 /* v5.26 Plan vs Actual: the fidelity ring, variance rows, drift ribbons, lessons */
 
 /* ---------- the fidelity ring ---------- */
-.pvf{display:grid;grid-template-columns:128px 1fr;gap:1.1rem;align-items:center;margin:.2rem 0 .1rem}
+.pvf{display:grid;grid-template-columns:128px minmax(0,1fr);gap:1.1rem;align-items:center;margin:.2rem 0 .1rem}
 .pvf-ring{position:relative;width:128px;height:128px}
 .pvf-ring svg{width:100%;height:100%;transform:rotate(-90deg);overflow:visible}
 .pvf-ring circle{fill:none;transition:stroke-dasharray 1.15s cubic-bezier(.22,1,.36,1),stroke-dashoffset 1.15s cubic-bezier(.22,1,.36,1)}
@@ -36,7 +36,8 @@
 .pvr-key .k-act{background:linear-gradient(90deg,var(--accent),var(--accent2))}
 .pvr-scale{position:relative;height:14px;margin:0 .75rem .2rem;font-size:.6rem;color:var(--faint)}
 .pvr-scale span{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap}
-.pvr-list{display:grid;gap:.45rem}
+.pvr-list{display:grid;grid-template-columns:minmax(0,1fr);gap:.45rem}
+.pvr,.pvr-h,.pvf-k li{min-width:0}
 .pvr{--bd:var(--accent);padding:.6rem .75rem .55rem;border-radius:12px;border:1px solid var(--border);
   background:color-mix(in srgb,var(--surface2,var(--surface)) 60%,transparent);
   transition:border-color .2s,box-shadow .2s,transform .2s}
@@ -47,7 +48,7 @@
   background:color-mix(in srgb,var(--bd) 18%,transparent);color:var(--bd)}
 .pvr-ico svg{width:13px;height:13px}
 .pvr-t{flex:1;min-width:0;display:flex;flex-direction:column}
-.pvr-t b,.pvr-t .pva-link{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.86rem}
+.pvr-t b,.pvr-t .pva-link{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.86rem}
 .pvr-t small{color:var(--muted);font-size:.72rem}
 .pvr .pva-chip{margin-left:0;flex-shrink:0}
 .pvr-lane{position:relative;height:18px;margin:.5rem 0 .35rem;border-radius:6px;background:color-mix(in srgb,var(--text) 4%,transparent)}
@@ -97,8 +98,8 @@
 @media(max-width:640px){.tl-connect.rib{display:block}}
 
 /* ---------- lessons ---------- */
-.pvl-list{list-style:none;margin:0;padding:0;display:grid;gap:.5rem}
-.pvl{display:grid;grid-template-columns:30px 1fr auto;gap:.6rem;align-items:start;padding:.65rem .55rem .65rem .7rem;border-radius:12px;
+.pvl-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:minmax(0,1fr);gap:.5rem}
+.pvl{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:.6rem;align-items:start;padding:.65rem .55rem .65rem .7rem;border-radius:12px;
   border:1px solid color-mix(in srgb,var(--warn) 30%,var(--border));
   background:linear-gradient(135deg,color-mix(in srgb,var(--warn) 9%,transparent),transparent 70%)}
 .pvl.t-good{border-color:color-mix(in srgb,var(--good) 32%,var(--border));background:linear-gradient(135deg,color-mix(in srgb,var(--good) 10%,transparent),transparent 70%)}
@@ -113,7 +114,7 @@
 .pvl-teaser{margin-top:.8rem}
 
 @media(max-width:640px){
-  .pvf{grid-template-columns:108px 1fr;gap:.85rem}
+  .pvf{grid-template-columns:108px minmax(0,1fr);gap:.85rem}
   .pvf-ring{width:108px;height:108px}
   .pvf-c b{font-size:1.45rem}
 }
