@@ -26,7 +26,7 @@ function qaWeekday(word,anchored){
 function parseQuickAdd(text,today,opts){
   const base=today instanceof Date?new Date(today.getFullYear(),today.getMonth(),today.getDate()):new Date(new Date().setHours(0,0,0,0));
   let s=" "+String(text||"").replace(/\s+/g," ").trim()+" ";
-  let priority="med",top=false,due=opts&&opts.inbox?"":dayKey(base),dateLabel="";
+  let priority="med",top=false,evening=false,due=opts&&opts.inbox?"":dayKey(base),dateLabel="";
   const cut=(re,fn)=>{const m=s.match(re);if(!m)return false;fn(m);s=s.replace(re," ").replace(/ {2,}/g," ");return true;};
   /* priority */
   cut(/ !(high|hi|h|1)(?= )/i,()=>{priority="high";})||
@@ -41,7 +41,8 @@ function parseQuickAdd(text,today,opts){
       if(d.getFullYear()===+m[1]&&d.getMonth()===+m[2]-1&&d.getDate()===+m[3]){due=dayKey(d);dateLabel="date";}
     })||
     cut(/ (someday|no date)(?= )/i,()=>{due="";dateLabel="none";})||
-    cut(new RegExp(" "+pre+"(today|tonight|tod)(?= )","i"),()=>{due=dayKey(base);dateLabel="today";})||
+    cut(/ (tonight|this evening)(?= )/i,()=>{due=dayKey(base);evening=true;dateLabel="tonight";})||
+    cut(new RegExp(" "+pre+"(today|tod)(?= )","i"),()=>{due=dayKey(base);dateLabel="today";})||
     cut(new RegExp(" "+pre+"(tomorrow|tmrw|tmr)(?= )","i"),()=>{due=dayKey(addDays(base,1));dateLabel="tomorrow";})||
     cut(/ in (\d{1,3}) (day|days|week|weeks)(?= )/i,m=>{
       const n=+m[1]*(/^week/i.test(m[2])?7:1);due=dayKey(addDays(base,n));dateLabel="in";})||
@@ -61,11 +62,12 @@ function parseQuickAdd(text,today,opts){
     }
   }
   const title=s.replace(/\s+/g," ").trim();
-  return{title,priority,due,top,parsed:!!dateLabel||priority!=="med"||top};
+  return{title,priority,due,top,evening,parsed:!!dateLabel||priority!=="med"||top};
 }
 function quickAddSummary(r){
   const bits=[];
   if(r.due===""){bits.push("no date");}
+  else if(r.evening&&r.due===dayKey())bits.push("this evening");
   else if(r.due===dayKey())bits.push("due today");
   else bits.push("due "+fmtDT(r.due));
   if(r.priority!=="med")bits.push(r.priority+" priority");

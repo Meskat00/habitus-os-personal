@@ -8,7 +8,7 @@ const ENTITY_KINDS=["habits","tasks","projects","notes","focusSessions","timelin
   "breaks","presentations","quantumPaths","quantumTopics","quantumSkills","quantumExercises","quantumProjects","quantumExperiments","quantumReviews","trash"];
 function idbReq(rq){return new Promise((res,rej)=>{rq.onsuccess=()=>res(rq.result);rq.onerror=()=>rej(rq.error||new Error("indexeddb"));});}
 const DB_KINDS=ENTITY_KINDS.filter(k=>k!=="trash");
-const PREF_KEYS=["theme","scoreWeights","identity","roles","focusAreas","preferredStudy","deepWorkTarget","studyTarget","waterTarget","showScore","onboarded","water","blocksDate","trash","retention","lastExternalBackup","lastVerified","motion","navOpen","clock","quantum","schemaVersion","weeklyPlan","monthlyPlan","reading","restDays","countdowns","workHours","dayEnd","breakPrefs","highlights","insDismiss","grad","gre","greSession","portfolio","figImages","qpath","manimScenes"];
+const PREF_KEYS=["theme","scoreWeights","identity","roles","focusAreas","preferredStudy","deepWorkTarget","studyTarget","waterTarget","showScore","onboarded","water","blocksDate","trash","retention","lastExternalBackup","lastVerified","motion","navOpen","clock","quantum","schemaVersion","weeklyPlan","monthlyPlan","reading","restDays","countdowns","workHours","dayEnd","breakPrefs","highlights","insDismiss","grad","gre","greSession","portfolio","figImages","qpath","manimScenes","showQuote","dayClosed"];
 const DB={
   db:null,available:false,NAME:"habitus-os",VER:3, /* v3: quantum + breaks + presentations stores */
   kstore:k=>"k_"+k,
@@ -350,6 +350,8 @@ function normalizeState(st){
   if(!Array.isArray(st.roles))st.roles=[];
   if(!Array.isArray(st.focusAreas))st.focusAreas=[];
   if(typeof st.showScore!=="boolean")st.showScore=true;
+  if(typeof st.showQuote!=="boolean")st.showQuote=true;
+  st.dayClosed=[...new Set((Array.isArray(st.dayClosed)?st.dayClosed:[]).filter(k=>typeof k==="string"&&/^\d{4}-\d\d-\d\d$/.test(k)))].sort().slice(-60);
   if(!st.retention||typeof st.retention!=="object")st.retention={daily:7,weekly:8,monthly:12,manual:5};
   for(const k of["daily","weekly","monthly","manual"])st.retention[k]=clamp(1,60,+st.retention[k]||5);
   if(!["full","reduced","none"].includes(st.motion))st.motion="full";
@@ -632,7 +634,7 @@ function validateFields(k,it){
   R.push(k==="trash"?chk("tid",vId,true):chk("id",vId,true));
   switch(k){
     case "habits":R.push(chk("name",v=>vStr(v,300),true),chk("icon",v=>vStr(v,20)),chk("history",v=>typeof v==="object"));break;
-    case "tasks":R.push(chk("title",v=>vStr(v,500),true),chk("priority",v=>["high","med","low"].includes(v)),chk("top",vBool),chk("mustWin",vBool),chk("due",vDate),chk("done",vBool),chk("doneDate",vDate),chk("createdAt",vDate),chk("estimated",v=>vStr(v,20)),
+    case "tasks":R.push(chk("title",v=>vStr(v,500),true),chk("priority",v=>["high","med","low"].includes(v)),chk("top",vBool),chk("mustWin",vBool),chk("evening",vBool),chk("due",vDate),chk("done",vBool),chk("doneDate",vDate),chk("createdAt",vDate),chk("estimated",v=>vStr(v,20)),
       chk("projectId",vId),chk("goalId",vId),chk("blockId",vId),chk("energy",v=>["low","med","high"].includes(v)),chk("actualMin",v=>vNum(v,0,10080)),chk("tags",vArr),chk("status",v=>vStr(v,30)));break;
     case "projects":R.push(chk("title",v=>vStr(v,300),true),chk("desc",v=>vStr(v,20000)),chk("progress",v=>vNum(v,0,100)),chk("status",v=>vStr(v,40)),chk("tags",vArr),chk("next",v=>vStr(v,500)),
       chk("goalId",vId),chk("milestones",vArr));break;

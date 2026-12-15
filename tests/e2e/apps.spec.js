@@ -60,8 +60,7 @@ test("add a program: card, next due, tasks, Today, countdown and Planner", async
 
   // Today: the rail shows what is due and the countdown includes the deadline
   await page.evaluate(() => Habitus.router.go("today"));
-  await expect(page.locator(".ga-today")).toContainText("UC Berkeley");
-  await expect(page.locator(".rd-cd-card")).toContainText(
+  await expect(page.locator(".td-deadlines")).toContainText(
     "UC Berkeley deadline",
   );
 

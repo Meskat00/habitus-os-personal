@@ -108,7 +108,7 @@ function segSelect(el){
 function taskRow(x){
   return `<div class="row-item ${x.done?"done":""}">
     <button class="check ${x.done?"on":""}" role="checkbox" aria-checked="${!!x.done}" aria-label="Toggle task: ${esc(x.title)}" data-action="toggle-task" data-id="${x.id}">${x.done?UI_I.check:""}</button>
-    <div class="t"><b>${typeof isOneThingTask==="function"&&isOneThingTask(x)?`<span class="one-mark" title="Today's one thing">${UI_I.target}</span> `:""}${esc(x.title)}</b><small>${x.due?("Due "+fmtD(x.due)):"No due date"}${x.estimated?` · ~${esc(x.estimated)} min`:""}${x.projectId&&byId(S.projects,x.projectId)?` · ${UI_I.atom} ${esc(byId(S.projects,x.projectId).title)}`:""}</small></div>
+    <div class="t"><b>${typeof isOneThingTask==="function"&&isOneThingTask(x)?`<span class="one-mark" title="Today's one thing">${UI_I.target}</span> `:""}${esc(x.title)}</b><small>${x.evening&&!x.done?"This evening":x.due?("Due "+fmtD(x.due)):"No due date"}${x.estimated?` · ~${esc(x.estimated)} min`:""}${x.projectId&&byId(S.projects,x.projectId)?` · ${UI_I.atom} ${esc(byId(S.projects,x.projectId).title)}`:""}</small></div>
     <span class="pill ${x.due&&x.due<dayKey()&&!x.done?"pri-overdue":x.priority==="high"?"pri-high":esc(x.priority)}">${esc(x.priority)}${x.due&&x.due<dayKey()&&!x.done?" · overdue":""}</span>
     ${rowMenuHTML(x.title,[[UI_I.pen+" Edit",`data-action="edit-task" data-id="${x.id}"`],[UI_I.link+" Linked records",`data-action="record-open" data-kind="tasks" data-id="${x.id}"`],[UI_I.trash+" Delete",`data-action="del-task" data-id="${x.id}"`,true]])}</div>`;
 }

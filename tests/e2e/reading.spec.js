@@ -90,10 +90,14 @@ test("Today shows countdowns", async ({ page }) => {
   const d = new Date();
   d.setDate(d.getDate() + 30);
   const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-  await page.locator(".cd-empty summary").click();
+  // on a phone the deadlines sit in the "More about today" fold
+  const more = page.locator("details.td-more:not([open]) > summary");
+  if (await more.count()) await more.click();
+  await page.locator(".td-cd-add summary").click();
   await page.locator("#rdCdTitle").fill("GRE Physics");
   await page.locator("#rdCdDate").fill(iso);
   await page.locator("#rdCdForm button").click();
-  await expect(page.locator(".rd-cd")).toContainText("GRE Physics");
-  await expect(page.locator(".rd-cd b")).toHaveText("30");
+  const row = page.locator(".td-dl li", { hasText: "GRE Physics" });
+  await expect(row).toBeVisible();
+  await expect(row.locator("b")).toHaveText("30");
 });

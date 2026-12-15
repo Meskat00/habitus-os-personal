@@ -1,7 +1,7 @@
 "use strict";
 /* The one-line promise: first-run screen, sign-in screen and the installed app. */
 const HABITUS_PROMISE="Plan the day. Win the PhD. Teach what you learn.";
-const BUILD="5.18.1"; /* bump every release; shown in Settings + DB dialog */
+const BUILD="5.19.0"; /* bump every release; shown in Settings + DB dialog */
 const uiIco=(paths,size)=>`<svg class="ui-ico" width="${size||16}" height="${size||16}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
 const iconLabel=(s)=>{s=String(s||"");const i=s.indexOf("</svg>");return s.startsWith("<svg")&&i>=0?s.slice(0,i+6)+esc(s.slice(i+6)):esc(s);};
 const UI_I={
@@ -137,7 +137,7 @@ function seedState(){
     calcRuns:[], papers:[], manuscripts:[], resources:[], studioItems:[],
         water:{}, blocksDate:null, trash:[], showScore:true,
     reading:{goal:60,streakMin:15,filter:"reading",range:30},restDays:[],countdowns:[],
-    workHours:{start:540,end:1020},dayEnd:1320,breakPrefs:{between:10,long:15,longAfter:90},highlights:{},insDismiss:{},portfolio:{me:{name:"",email:"",school:"",field:"",web:""},figures:[],outputs:[]},figImages:{},qpath:{stages:{}},manimScenes:[],gre:{testDate:"",target:70,pace:103,lastSid:"",answers:[],mocks:[],cards:{},custom:[]},greSession:null,grad:{programs:[],profs:[],recs:[],sop:{base:"",versions:[],checks:{}}},
+    workHours:{start:540,end:1020},dayEnd:1320,breakPrefs:{between:10,long:15,longAfter:90},highlights:{},insDismiss:{},portfolio:{me:{name:"",email:"",school:"",field:"",web:""},figures:[],outputs:[]},figImages:{},qpath:{stages:{}},manimScenes:[],showQuote:true,dayClosed:[],gre:{testDate:"",target:70,pace:103,lastSid:"",answers:[],mocks:[],cards:{},custom:[]},greSession:null,grad:{programs:[],profs:[],recs:[],sop:{base:"",versions:[],checks:{}}},
     weeklyPlan:{weekKey:"",mits:[{text:"",done:false},{text:"",done:false},{text:"",done:false}],intention:"",ifThens:[]},
     monthlyPlan:{monthKey:"",theme:"",goals:[{text:"",done:false},{text:"",done:false},{text:"",done:false}]}
   };
