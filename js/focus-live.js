@@ -77,7 +77,10 @@
 
 /* ---------- each pause, kept with the session ---------- */
 function fxPauseList(f, now) {
-  const list = (f && Array.isArray(f.pauses) ? f.pauses : []).slice();
+  /* as [start, end] pairs, for reading; stored as {s, e} */
+  const list = (f && Array.isArray(f.pauses) ? f.pauses : [])
+    .map(pausePair)
+    .filter(Boolean);
   if (f && f.paused) list.push([f.pauseMark || f.pauseStart || now, now]);
   return list;
 }
@@ -91,7 +94,7 @@ function fxPauseList(f, now) {
       const p = fxPauseList(f, now)
         .filter((x) => x && +x[0] >= from && +x[1] - +x[0] >= 30000)
         .slice(-100)
-        .map((x) => [+x[0], +x[1]]);
+        .map((x) => ({ s: +x[0], e: +x[1] }));
       if (p.length) r.pauses = p;
     }
     return r;

@@ -1241,7 +1241,10 @@ Actions["f-pause"] = () => {
   const f = FOCUS;
   if (!f) return;
   if (f.paused) {
-    (f.pauses = f.pauses || []).push([f.pauseMark || f.pauseStart, Date.now()]);
+    (f.pauses = f.pauses || []).push({
+      s: f.pauseMark || f.pauseStart,
+      e: Date.now(),
+    });
     f.pauseMark = null;
     f.pausedTotal += Date.now() - f.pauseStart;
     f.paused = false;
