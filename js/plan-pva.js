@@ -176,6 +176,7 @@ pvaReviewHTML = function (date) {
         <div class="pvr-m mono"><span>${pvaRange(x.start, x.end)} · ${pvaDur(x.mins)}</span>${un ? delta("warn", "Not on the plan") : ""}</div></div>`;
     }
     const { b, w, st } = it;
+    const pp = typeof pvaPausedFor === "function" ? pvaPausedFor(b, date) : 0;
     const ds = w ? w.start - b.start : null,
       dl = w ? w.end - w.start - b.dur : null;
     const fix =
@@ -200,7 +201,7 @@ pvaReviewHTML = function (date) {
     return `<div class="pvr st-${st}${b.buffer ? " is-buf" : ""}" style="${d};--bd:${bd}" data-of="${esc(b.id)}">
       <div class="pvr-h"><span class="pvr-ico" aria-hidden="true">${typeof plIcon === "function" ? plIcon(b) : ""}</span><span class="pvr-t"><b>${esc(b.title)}</b>${b.varianceReason ? `<small>${esc(b.varianceReason)}</small>` : ""}</span>${chip(st)}${fix}</div>
       <div class="pvr-lane" aria-hidden="true"><i class="pvr-plan" style="left:${X(b.start)};width:${W(b.start, b.start + b.dur)}"></i>${w ? `<i class="pvr-act" style="left:${X(w.start)};width:${W(w.start, w.end)}"></i>` : ""}</div>
-      <div class="pvr-m mono"><span>${pvaRange(b.start, b.start + b.dur)}${w ? ` <span class="pvr-ar">→</span> ${pvaRange(w.start, w.end)}` : st === "missed" ? " · didn't happen" : ""}</span>${ds_}${dl_}</div></div>`;
+      <div class="pvr-m mono"><span>${pvaRange(b.start, b.start + b.dur)}${w ? ` <span class="pvr-ar">→</span> ${pvaRange(w.start, w.end)}` : st === "missed" ? " · didn't happen" : ""}</span>${ds_}${dl_}${pp >= 1 ? delta("", `paused ${pvaDur(pp)}`) : ""}</div></div>`;
   });
   const rowsIn = !pvaReduced() && !PVA_ROWS_SEEN[date];
   PVA_ROWS_SEEN[date] = 1;

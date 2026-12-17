@@ -466,7 +466,7 @@ window.addEventListener("message",e=>{
   }
   else if(d.event==="focus-resumed"){
     if(fr.classList.contains("fx-clock"))return;
-    if(FOCUS&&FOCUS.paused&&d.phase==="focus"){FOCUS.pausedTotal+=Date.now()-FOCUS.pauseStart;FOCUS.paused=false;FOCUS.status="running";FOCUS.endsAt=Date.now()+FOCUS.left*1000;a11yAnnounce("Session resumed.");}
+    if(FOCUS&&FOCUS.paused&&d.phase==="focus"){(FOCUS.pauses=FOCUS.pauses||[]).push([FOCUS.pauseMark||FOCUS.pauseStart,Date.now()]);FOCUS.pauseMark=null;FOCUS.pausedTotal+=Date.now()-FOCUS.pauseStart;FOCUS.paused=false;FOCUS.status="running";FOCUS.endsAt=Date.now()+FOCUS.left*1000;a11yAnnounce("Session resumed.");}
   }
   else if(d.event==="focus-complete"){
     if(FOCUS){

@@ -11,6 +11,7 @@
 const SI_MAX = 30;
 let SI_JUST = ""; /* the item that was just ticked, so it lands with a glow */
 let SI_FOLD_OPEN = false; /* whether Focus shows its finished sub-items */
+let SI_GAP = null; /* where a tick left a gap among the open items: {ctx, at} */
 document.addEventListener(
   "toggle",
   (e) => {
@@ -140,14 +141,22 @@ function siItemsHTML(list, ctx, o = {}) {
     .filter(([s]) => s && String(s.t || "").trim());
   const open = items.filter(([s]) => !s.done),
     done = items.filter(([s]) => s.done);
+  const gap = SI_GAP && SI_GAP.ctx === ctx ? SI_GAP.at : -1;
   const li = ([s, i], k) =>
-    `<li class="si-it${s.done ? " is-done" : ""}${SI_JUST === ctx + ":" + i ? " just" : ""}" data-i="${i}">
+    `<li class="si-it${s.done ? " is-done" : ""}${SI_JUST === ctx + ":" + i ? " just" : ""}${!s.done && gap >= 0 && k >= gap ? " si-up" : ""}${!s.done && gap >= 0 && gap <= 2 && k === 2 ? " si-fill" : ""}" data-i="${i}">
       <button type="button" class="si-box" data-action="si-tick" data-ctx="${ctx}" data-i="${i}" aria-pressed="${!!s.done}" aria-label="${s.done ? "Mark not done" : "Mark done"}: ${esc(s.t)}">${SI_CHECK}</button>
-      <span class="si-t"><span class="si-tx">${esc(s.t)}</span></span>${o.keys && !s.done && k < 9 ? `<kbd class="si-k" aria-hidden="true">${k + 1}</kbd>` : ""}${o.del ? `<button type="button" class="icon-btn si-x" data-action="si-del" data-ctx="${ctx}" data-i="${i}" aria-label="Remove: ${esc(s.t)}" title="Remove">${UI_I.x}</button>` : ""}</li>`;
+      <span class="si-t"${o.fx ? ` title="${esc(s.t)}"` : ""}><span class="si-tx">${esc(s.t)}</span></span>${o.keys && !s.done && k < 9 ? `<kbd class="si-k" aria-hidden="true">${k + 1}</kbd>` : ""}${o.del ? `<button type="button" class="icon-btn si-x" data-action="si-del" data-ctx="${ctx}" data-i="${i}" aria-label="Remove: ${esc(s.t)}" title="Remove">${UI_I.x}</button>` : ""}</li>`;
+  /* full screen shows three open items; the rest scroll, and a line says how many */
+  const more = o.fx && open.length > 3 ? open.length - 3 : 0;
+  const moreHTML = more
+    ? `<p class="si-more" aria-hidden="true">${more} more <span class="si-more-a">↓</span></p>`
+    : "";
   if (o.fold && open.length && done.length)
     /* in Focus the finished ones fold away, so what is left stays in view */
-    return `<ol class="si-list fx-steps">${open.map(li).join("")}</ol>
+    return `<ol class="si-list fx-steps${more ? " has-more" : ""}">${open.map(li).join("")}</ol>${moreHTML}
       <details class="si-done"${SI_FOLD_OPEN ? " open" : ""}><summary>${UI_I.check} ${done.length} done</summary><ol class="si-list">${done.map((x) => li(x, 99)).join("")}</ol></details>`;
+  if (o.fold && open.length)
+    return `<ol class="si-list fx-steps${more ? " has-more" : ""}">${open.map(li).join("")}</ol>${moreHTML}`;
   return `<ol class="si-list fx-steps">${open.map(li).join("")}${done.map((x) => li(x, 99)).join("")}</ol>`;
 }
 function siAddHTML(ctx, empty) {
@@ -209,6 +218,14 @@ function siTick(ctx, i, toDone) {
   if (!item) return;
   const on = toDone == null ? !item.done : !!toDone;
   if (on === !!item.done) return;
+  if (on) {
+    const openIdx = s
+      .get()
+      .map((x, k) => [x, k])
+      .filter(([x]) => x && String(x.t || "").trim() && !x.done)
+      .findIndex(([, k]) => k === i);
+    SI_GAP = { ctx, at: openIdx };
+  } else SI_GAP = null;
   /* the tick is kept at once; only the redraw waits for the animation */
   item.done = on;
   if (s.kind !== "session") siMirror();
@@ -219,7 +236,10 @@ function siTick(ctx, i, toDone) {
     siChange(ctx, on ? "subitem-done" : "subitem-undo", (l) => {
       if (l[i]) l[i].done = on;
     });
-    setTimeout(() => (SI_JUST = ""), 900);
+    setTimeout(() => {
+      SI_JUST = "";
+      SI_GAP = null;
+    }, 900);
   };
   /* ticked: the box fills and the line strikes through before the item moves down */
   const btn =

@@ -406,6 +406,7 @@ function normalizeState(st){
   for(const s of st.focusSessions){s.taskId=s.taskId||null;s.projectId=s.projectId||null;s.blockId=s.blockId||null;
     s.outcome=s.outcome||"";s.note=s.note||"";s.difficulty=s.difficulty??null;s.energy=s.energy??null;s.startedAt=s.startedAt||null;s.endedAt=s.endedAt||null;
     /* a session belongs to the day it started: repair ones saved under the day they ended (before 5.30) */
+    if(Array.isArray(s.pauses)){s.pauses=s.pauses.filter(p=>Array.isArray(p)&&+p[0]>0&&+p[1]>+p[0]).slice(0,100).map(p=>[+p[0],+p[1]]);if(!s.pauses.length)delete s.pauses;}else delete s.pauses;
     if(+s.startedAt>0&&+s.endedAt>0&&typeof dayKey==="function"){const sd=dayKey(new Date(+s.startedAt)),ed=dayKey(new Date(+s.endedAt));if(s.date===ed&&sd<ed)s.date=sd;}}
   for(const g of st.goals){g.motivation=g.motivation||"";g.metric=g.metric||"";g.baseline=g.baseline||"";g.target=g.target||"";g.status=g.status||(g.done?"done":"active");}
   for(const p of st.projects){p.goalId=p.goalId||null;if(!Array.isArray(p.milestones))p.milestones=[];}
@@ -974,8 +975,8 @@ function persistFocusNow(){
     adjustedTotalSeconds:Math.round(f.total),
     remainingSeconds:Math.max(0,Math.round(f.paused?f.left:(f.endsAt+f.pausedTotal-Date.now())/1000)),
     startedAt:f.startedAt,endsAt:f.endsAt,
-    paused:!!f.paused,pausedAt:f.paused?f.pauseStart||null:null,
-    accumulatedPausedMs:Math.round(f.pausedTotal||0),
+    paused:!!f.paused,pausedAt:f.paused?f.pauseMark||f.pauseStart||null:null,
+    accumulatedPausedMs:Math.round(f.pausedTotal||0),pauses:(f.pauses||[]).slice(-100),
     overtime:!!f.overtime,overtimeStartedAt:f.overtimeStart||null,
     distractions:f.distractions||0,status:f.status||"running",
     adjustments:(f.adjustments||[]).slice(-20),
@@ -1088,7 +1089,7 @@ const TR_ACTIONS={
     const total=r.adjustedTotalSeconds||r.total;
     FOCUS={id:r.id||uid(),type:r.type,subject:r.subject,total,left:r.remainingSeconds??r.left,
       distractions:r.distractions||0,
-      paused:!!r.paused,pausedTotal:r.accumulatedPausedMs||0,pauseStart:r.paused?Date.now():0,
+      paused:!!r.paused,pausedTotal:r.accumulatedPausedMs||0,pauseStart:r.paused?Date.now():0,pauses:Array.isArray(r.pauses)?r.pauses:[],pauseMark:r.paused?(r.pausedAt||null):null,
       endsAt:Date.now()+(r.remainingSeconds??r.left)*1000,
       startedAt:r.startedAt||Date.now()-Math.max(0,(total-(r.remainingSeconds??r.left))*1000),
       overtime:!!r.overtime,overtimeStart:r.overtimeStartedAt||(r.overtime?Date.now():0),
