@@ -28,6 +28,7 @@ const seed = (page) =>
 test("six places, quick add to the Inbox, and keys", async ({ page }, info) => {
   test.skip(info.project.name.includes("phone"), "the phone uses the tab bar");
   const errors = watchErrors(page);
+  await page.clock.setFixedTime(new Date(2026, 2, 11, 10, 0)); // the Today page has its evening view after 5 PM
   await startLocal(page);
   await seed(page);
 
@@ -85,6 +86,7 @@ test("today's one thing: name it, start focus with F, live Focus button", async 
   page,
 }, info) => {
   const errors = watchErrors(page);
+  await page.clock.setFixedTime(new Date(2026, 2, 11, 10, 0)); // the Today page has its evening view after 5 PM
   await startLocal(page);
   await seed(page);
 

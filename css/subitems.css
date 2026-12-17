@@ -83,6 +83,25 @@
 .fx.idle:fullscreen #fxSteps{opacity:.55}
 .fx.idle:fullscreen #fxSteps:hover{opacity:1}
 
+/* full screen: three open items in view, one line each; the rest scroll and snap */
+.si-more{display:none}
+.fx:fullscreen .si-fx{--si-row:2.25rem}
+.fx:fullscreen .si-fx .si-list.fx-steps{max-height:calc(var(--si-row) * 3 + .24rem);overflow-y:auto;overscroll-behavior:contain;
+  scroll-snap-type:y mandatory;scrollbar-width:thin}
+.fx:fullscreen .si-fx .si-list.fx-steps .si-it{height:var(--si-row);align-items:center;padding-block:0;scroll-snap-align:start}
+.fx:fullscreen .si-fx .si-list.fx-steps .si-box{margin-top:0}
+.fx:fullscreen .si-fx .si-list.fx-steps .si-t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-top:0}
+.fx:fullscreen .si-fx .si-list.has-more{-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 16px),rgba(0,0,0,.25));mask-image:linear-gradient(180deg,#000 calc(100% - 16px),rgba(0,0,0,.25))}
+.fx:fullscreen .si-more{display:flex;align-items:center;gap:.3rem;margin:.2rem 0 0 2.2rem;font-size:.72rem;color:var(--muted)}
+.si-more-a{display:inline-block;animation:siNudge 1.8s ease-in-out infinite}
+@keyframes siNudge{0%,100%{transform:none}50%{transform:translateY(2px)}}
+/* a tick: the rows below slide up into its place, and the next one fills the third row */
+.si-it.si-up{animation:siUp .26s cubic-bezier(.22,1,.36,1) both}
+.si-it.si-fill{animation:siUp .26s cubic-bezier(.22,1,.36,1) both,siFill .4s ease-out both}
+.fx:fullscreen .si-fx .si-it.si-up{--si-shift:var(--si-row)}
+@keyframes siUp{from{transform:translateY(var(--si-shift,.7rem))}}
+@keyframes siFill{from{opacity:0}}
+
 /* ---------- the block on the timeline ---------- */
 .tl-si{display:inline-flex;align-items:center;gap:.18rem;margin-left:.35rem;padding:0 .35rem;border-radius:99px;
   font:600 .66rem/1.55 Inter,system-ui,sans-serif;color:var(--text);background:color-mix(in srgb,var(--text) 10%,transparent);vertical-align:1px}
@@ -114,4 +133,7 @@ html[data-motion-effective="reduced"] .tl-si-bar{transition:none}
 html[data-motion-effective="reduced"] .si-it.is-ticking .si-box,
 html[data-motion-effective="reduced"] .si-it.is-ticking .si-box::after,
 html[data-motion-effective="reduced"] .si-it.just,
+html[data-motion-effective="reduced"] .si-it.si-up,
+html[data-motion-effective="reduced"] .si-it.si-fill,
+html[data-motion-effective="reduced"] .si-more-a,
 html[data-motion-effective="reduced"] .si.is-all{animation:none}

@@ -19,3 +19,17 @@
 .tl-block.tl-carry:hover{color:var(--text);border-color:color-mix(in srgb,var(--accent) 55%,transparent)}
 .tl-block.tl-carry .tl-ct{display:block;font-weight:600;font-size:.8rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .tl-block.tl-carry .tm{font-size:.66rem}
+
+/* v5.31 a pause: a hatched gap between stretches of work */
+.tl-pause{position:absolute;z-index:2;display:flex;align-items:center;justify-content:center;pointer-events:auto;border-radius:6px;
+  border:1px dashed color-mix(in srgb,var(--text) 26%,transparent);color:var(--muted);
+  background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--text) 9%,transparent) 0 5px,transparent 5px 10px)}
+.tl-pause-l{display:inline-flex;align-items:center;gap:.3rem;padding:.05rem .45rem;border-radius:99px;font-size:.66rem;font-weight:600;white-space:nowrap;
+  background:color-mix(in srgb,var(--bg,#0b0d12) 72%,transparent)}
+.tl-pause-l svg{width:11px;height:11px}
+.tl-pause.is-thin{border-style:none;border-top:1px dashed color-mix(in srgb,var(--text) 30%,transparent);border-bottom:1px dashed color-mix(in srgb,var(--text) 30%,transparent);border-radius:0}
+.tl-pause.is-thin .tl-pause-l{display:none}
+.tl-pause.is-live{border-color:color-mix(in srgb,var(--warn) 60%,transparent);color:var(--warn);animation:tlPausePulse 2.4s ease-in-out infinite}
+@keyframes tlPausePulse{50%{background-color:color-mix(in srgb,var(--warn) 9%,transparent)}}
+.timeline.is-replay .tl-pause{opacity:.35}
+html[data-motion-effective="reduced"] .tl-pause.is-live{animation:none}
