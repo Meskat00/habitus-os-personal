@@ -432,7 +432,7 @@ function fcClockCmd(cmd,data,frame){
 function fcLogClockSession({type,subject,minutes,note}){
   const mins=Math.max(1,Math.round(minutes));
   const now=Date.now();
-  const sess={id:uid(),date:dayKey(),type:type||fcTrack.type||"Deep Work",
+  const sess={id:uid(),date:dayKey(new Date(now-mins*60000)),type:type||fcTrack.type||"Deep Work",
     subject:subject||fcTrack.subject||"Clock session",minutes:mins,distractions:FOCUS?FOCUS.distractions||0:0,
     quality:4,taskId:null,projectId:null,blockId:null,outcome:"",difficulty:3,energy:3,
     note:note||"Logged from My Clock",startedAt:now-mins*60000,endedAt:now,status:"completed",

@@ -860,10 +860,12 @@ endFocusSession = function (finished) {
   const rec = buildSessionRecord(f, { status, finished });
   const mins = rec.minutes,
     lk = f.link || {};
+  /* the blocks of the day the session started, so a late night still lands on its evening's plan */
+  const sDay = +f.startedAt > 0 ? dayKey(new Date(+f.startedAt)) : dayKey();
   const dayBlocks = S.timelineBlocks
-    .filter((bl) => bl.date === dayKey() && !bl.logged)
+    .filter((bl) => bl.date === sDay && !bl.logged)
     .sort((a, b) => a.start - b.start);
-  const nowM = fxNowMin();
+  const nowM = sDay === dayKey() ? fxNowMin() : fxNowMin() + 1440;
   const sug =
     lk.blockId ||
     (

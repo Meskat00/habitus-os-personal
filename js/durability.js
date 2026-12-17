@@ -404,7 +404,9 @@ function normalizeState(st){
     t.projectId=t.projectId||null;t.goalId=t.goalId||null;t.blockId=t.blockId||null;
     t.energy=t.energy||"med";t.actualMin=t.actualMin??null;if(!Array.isArray(t.tags))t.tags=[];t.status=t.status||(t.done?"done":"open");}
   for(const s of st.focusSessions){s.taskId=s.taskId||null;s.projectId=s.projectId||null;s.blockId=s.blockId||null;
-    s.outcome=s.outcome||"";s.note=s.note||"";s.difficulty=s.difficulty??null;s.energy=s.energy??null;s.startedAt=s.startedAt||null;s.endedAt=s.endedAt||null;}
+    s.outcome=s.outcome||"";s.note=s.note||"";s.difficulty=s.difficulty??null;s.energy=s.energy??null;s.startedAt=s.startedAt||null;s.endedAt=s.endedAt||null;
+    /* a session belongs to the day it started: repair ones saved under the day they ended (before 5.30) */
+    if(+s.startedAt>0&&+s.endedAt>0&&typeof dayKey==="function"){const sd=dayKey(new Date(+s.startedAt)),ed=dayKey(new Date(+s.endedAt));if(s.date===ed&&sd<ed)s.date=sd;}}
   for(const g of st.goals){g.motivation=g.motivation||"";g.metric=g.metric||"";g.baseline=g.baseline||"";g.target=g.target||"";g.status=g.status||(g.done?"done":"active");}
   for(const p of st.projects){p.goalId=p.goalId||null;if(!Array.isArray(p.milestones))p.milestones=[];}
   for(const x of st.topics){x.parentId=x.parentId||null;x.mastery=x.mastery??20;x.confidence=x.confidence??3;x.notes=x.notes||"";
@@ -651,7 +653,7 @@ function validateFields(k,it){
       chk("taskId",vId),chk("projectId",vId),chk("blockId",vId),chk("outcome",v=>vStr(v,2000)),chk("note",v=>vStr(v,20000)),chk("difficulty",v=>vNum(v,1,5)),chk("energy",v=>vNum(v,1,5)),chk("startedAt",v=>vNum(v,0,1e15)),chk("endedAt",v=>vNum(v,0,1e15)),
       chk("bookId",vId),chk("pages",v=>vNum(v,0,100000)),chk("clockId",v=>vStr(v,40)),chk("intention",v=>vStr(v,500)));break;
     case "timelineBlocks":R.push(chk("date",vDate,true),chk("title",v=>vStr(v,300),true),chk("start",v=>vNum(v,0,1440)),chk("dur",v=>vNum(v,1,1440)),chk("done",vBool),chk("domain",v=>vStr(v,120)),
-      chk("taskId",vId),chk("projectId",vId),chk("intention",v=>vStr(v,500)),chk("buffer",vBool),chk("status",v=>vStr(v,30)),chk("actualStart",v=>vNum(v,0,1440)),chk("actualEnd",v=>vNum(v,0,1440)),chk("varianceReason",v=>vStr(v,80)),chk("outcome",v=>vStr(v,2000)),chk("sessionIds",vArr),chk("logged",vBool),chk("fixed",vBool),chk("icon",v=>vStr(v,20)),chk("items",vArr));break;
+      chk("taskId",vId),chk("projectId",vId),chk("intention",v=>vStr(v,500)),chk("buffer",vBool),chk("status",v=>vStr(v,30)),chk("actualStart",v=>vNum(v,0,1440)),chk("actualEnd",v=>vNum(v,0,2880)),chk("varianceReason",v=>vStr(v,80)),chk("outcome",v=>vStr(v,2000)),chk("sessionIds",vArr),chk("logged",vBool),chk("fixed",vBool),chk("icon",v=>vStr(v,20)),chk("items",vArr));break;
     case "journalEntries":R.push(chk("date",vDate,true),chk("mood",v=>vNum(v,1,5)),chk("accomplished",v=>vStr(v,20000)),chk("well",v=>vStr(v,20000)),chk("lessons",v=>vStr(v,20000)));break;
     case "weeklyReviews":R.push(chk("weekStart",vDate,true),chk("wentWell",v=>vStr(v,20000)),chk("improve",v=>vStr(v,20000)),chk("nextWeek",v=>vStr(v,20000)));break;
     case "goals":R.push(chk("title",v=>vStr(v,300),true),chk("targetDate",vDate),chk("nextAction",v=>vStr(v,500)),chk("progress",v=>vNum(v,0,100)),chk("done",vBool),

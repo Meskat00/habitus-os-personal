@@ -587,7 +587,8 @@ function endFocusSession(finished){
   const rec=buildSessionRecord(f,{status,finished});
   const mins=rec.minutes;
   const lk=f.link||{};
-  const dayBlocks=S.timelineBlocks.filter(bl=>bl.date===dayKey()&&!bl.logged).sort((a,b)=>a.start-b.start);
+  const sDay=f&&+f.startedAt>0?dayKey(new Date(+f.startedAt)):dayKey();
+  const dayBlocks=S.timelineBlocks.filter(bl=>bl.date===sDay&&!bl.logged).sort((a,b)=>a.start-b.start);
   const nowM=new Date().getHours()*60+new Date().getMinutes();
   const sug=lk.blockId||(dayBlocks.find(bl=>nowM>=bl.start-30&&nowM<=bl.start+bl.dur+30)||{}).id||"";
   const openTasks=S.tasks.filter(t=>!t.done);

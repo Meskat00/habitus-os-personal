@@ -1,0 +1,21 @@
+/* v5.30 After midnight: time that runs past 12:00 AM, and last night's carry-over */
+
+/* on its own day: drawn to midnight, fading out, with where it really ends */
+.tl-block.runs-over,.tl-actual.runs-over{border-bottom-left-radius:0;border-bottom-right-radius:0;
+  -webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 18px),rgba(0,0,0,.35));mask-image:linear-gradient(180deg,#000 calc(100% - 18px),rgba(0,0,0,.35))}
+.tl-over{position:absolute;right:6px;bottom:3px;z-index:2;padding:0 .4rem;border-radius:99px;font-size:.62rem;font-weight:700;
+  color:var(--text);background:color-mix(in srgb,var(--bg,#0b0d12) 70%,transparent);box-shadow:0 0 0 1px color-mix(in srgb,var(--accent2) 45%,transparent);pointer-events:none}
+
+/* on the next morning: carried over from last night, counted there */
+.tl-actual.k-carry{pointer-events:auto;cursor:pointer;text-align:left;font:inherit;color:inherit;
+  border-top-left-radius:0;border-top-right-radius:0;border-top:1.5px dashed color-mix(in srgb,var(--accent2) 70%,transparent);
+  -webkit-mask-image:linear-gradient(0deg,#000 calc(100% - 16px),rgba(0,0,0,.45));mask-image:linear-gradient(0deg,#000 calc(100% - 16px),rgba(0,0,0,.45))}
+.tl-actual.k-carry:hover{filter:brightness(1.12)}
+.tl-from{display:inline-block;margin-right:.3rem;padding:0 .38rem;border-radius:99px;font-size:.6rem;font-weight:700;letter-spacing:.01em;vertical-align:1px;
+  color:var(--accent2);background:color-mix(in srgb,var(--accent2) 15%,transparent)}
+.tl-block.tl-carry{display:flex;flex-direction:column;align-items:flex-start;gap:.1rem;padding:.3rem .55rem;cursor:pointer;text-align:left;font:inherit;color:var(--muted);
+  background:color-mix(in srgb,var(--text) 3%,transparent);border:1.5px dashed color-mix(in srgb,var(--text) 22%,transparent);border-top-style:none;
+  border-radius:0 0 10px 10px;box-shadow:none;animation:none;overflow:hidden}
+.tl-block.tl-carry:hover{color:var(--text);border-color:color-mix(in srgb,var(--accent) 55%,transparent)}
+.tl-block.tl-carry .tl-ct{display:block;font-weight:600;font-size:.8rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.tl-block.tl-carry .tm{font-size:.66rem}
