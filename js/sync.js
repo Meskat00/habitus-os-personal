@@ -90,9 +90,16 @@ const Cloud={
   stripSync(d){
     const o={};for(const k of Object.keys(d||{}))if(this.SYNC_EXCLUDE.indexOf(k)<0)o[k]=d[k];return o;
   },
+  /* Firestore stores no list inside a list, and one such value fails the whole upload:
+     an inner list is kept as an object {0: …, 1: …} instead (normalizeState reads it back) */
+  fsSafe(v){
+    if(Array.isArray(v))return v.map(x=>Array.isArray(x)?Object.assign({},x.map(y=>this.fsSafe(y))):this.fsSafe(x));
+    if(v&&typeof v==="object"&&Object.getPrototypeOf(v)===Object.prototype){const o={};for(const k of Object.keys(v))o[k]=this.fsSafe(v[k]);return o;}
+    return v;
+  },
   envelope(doc,prevRev,softDelete){
     const now=Date.now();
-    const data=Object.assign({},this.stripSync(doc));
+    const data=this.fsSafe(Object.assign({},this.stripSync(doc)));
     data._owner=this.uid;data._schema=1;
     data._rev=(prevRev||0)+1;data._uAt=now;data._dev=this.deviceId;
     data._cAt=(doc&&doc._cAt)||now;
@@ -147,7 +154,7 @@ const Cloud={
       const items=[];
       for(const o of batchable){
         if(o.settings){items.push({coll:"profile",id:"settings",
-          data:Object.assign({prefs:o.prefs,_uAt:Date.now(),_rev:(this.meta["profile:settings:rev"]||0)+1,_schema:1,_owner:this.uid},
+          data:Object.assign({prefs:this.fsSafe(o.prefs),_uAt:Date.now(),_rev:(this.meta["profile:settings:rev"]||0)+1,_schema:1,_owner:this.uid},
             {updatedAt:this.api.serverTs()})});continue;}
         const coll=this.KIND2COLL[o.kind],key=this.docKey(o.kind,o.id),m=this.meta[key]||{};
         if(o.hardDelete){items.push({coll,id:o.id,del:true});continue;}

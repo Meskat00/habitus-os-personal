@@ -24,9 +24,11 @@ const mnPrev = (date) => dayKey(addDays(parseD(date), -1));
 /* a session's pauses as minutes from the day's midnight, merged; [start, end] in ms in, minutes out */
 function mnPauseMins(pauses, d0) {
   const out = [];
-  for (const p of pauses || []) {
-    const a = (+p[0] - d0) / 60000,
-      b = (+p[1] - d0) / 60000;
+  for (const q of pauses || []) {
+    const p = pausePair(q);
+    if (!p) continue;
+    const a = (p[0] - d0) / 60000,
+      b = (p[1] - d0) / 60000;
     if (b - a >= 0.5) out.push([a, b]);
   }
   out.sort((x, y) => x[0] - y[0]);
@@ -74,7 +76,7 @@ const mnLivePauses = () =>
   typeof FOCUS !== "undefined" && FOCUS
     ? typeof fxPauseList === "function"
       ? fxPauseList(FOCUS, Date.now())
-      : FOCUS.pauses || []
+      : (FOCUS.pauses || []).map(pausePair).filter(Boolean)
     : [];
 
 /* ---------- what really happened on a day ---------- */
@@ -270,7 +272,10 @@ function pvaPausedFor(b, date) {
   let m = 0;
   for (const s of S.focusSessions)
     if (s.blockId === b.id && mnDay(s) === date && Array.isArray(s.pauses))
-      for (const p of s.pauses) m += Math.max(0, (+p[1] - +p[0]) / 60000);
+      for (const q of s.pauses) {
+        const p = pausePair(q);
+        if (p) m += (p[1] - p[0]) / 60000;
+      }
   if (
     typeof FOCUS !== "undefined" &&
     FOCUS &&

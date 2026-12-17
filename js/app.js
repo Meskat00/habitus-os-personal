@@ -258,7 +258,7 @@ const Actions={
     const task=taskId?byId(S.tasks,taskId):null;
     startFocusSession(type,subj,mins,{taskId,projectId:task&&task.projectId?task.projectId:null});},
   "f-pause":()=>{const f=FOCUS;if(!f)return;
-    if(f.paused){(f.pauses=f.pauses||[]).push([f.pauseMark||f.pauseStart,Date.now()]);f.pauseMark=null;f.pausedTotal+=Date.now()-f.pauseStart;f.paused=false;f.status="running";a11yAnnounce("Session resumed.");}
+    if(f.paused){(f.pauses=f.pauses||[]).push({s:f.pauseMark||f.pauseStart,e:Date.now()});f.pauseMark=null;f.pausedTotal+=Date.now()-f.pauseStart;f.paused=false;f.status="running";a11yAnnounce("Session resumed.");}
     else{f.paused=true;f.pauseStart=Date.now();f.status="paused";a11yAnnounce("Session paused.");}
     TE.kick();persistFocusSoon();
     try{if(window.Cloud&&Cloud.enabled&&FOCUS)Cloud.claimTimer({kind:"focus",label:FOCUS.subject,paused:FOCUS.paused});}catch(e){hwarn("app",e);}
